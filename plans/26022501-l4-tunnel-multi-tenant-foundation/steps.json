@@ -511,7 +511,7 @@
         "Help text is complete",
         "CLI skeleton tests pass"
       ],
-      "completed": false
+      "completed": true
     },
     {
       "serial": 40,

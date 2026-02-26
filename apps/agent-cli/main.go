@@ -1,11 +1,12 @@
 package main
 
 import (
-	"fmt"
+	"context"
+	"os"
 
-	controlbackend "github.com/remcode/l4-tunnel/packages/control-backend"
+	"github.com/remcode/l4-tunnel/apps/agent-cli/cmd"
 )
 
 func main() {
-	fmt.Printf("agent-cli bootstrapped with %s\n", controlbackend.PackageName)
+	os.Exit(cmd.Execute(context.Background(), os.Args[1:], os.Stdout, os.Stderr, cmd.DefaultDeps()))
 }
