@@ -258,7 +258,7 @@
         "Invalid frames fail predictably",
         "Compatibility tests run in CI"
       ],
-      "completed": false
+      "completed": true
     },
     {
       "serial": 17,

@@ -1,5 +1,13 @@
 # Foundation/Infra Learnings
 
+## 2026-02-26 - Protocol contract tests cover schema and compatibility
+
+- Context: Step 16 required automated protocol contract coverage for encode/decode, validation failures, and compatibility behavior.
+- Learning: Node built-in test runner plus Ajv gives fast schema contract coverage without adding runtime coupling to Go components.
+- Action taken: Added `@tidy-planet/protocol` test workspace with codec/negotiation tests and integrated it into `dev-smoke.sh`; marked step 16 complete.
+- Needs cross-track share: yes
+- Follow-up: Keep schema changes paired with contract test updates to preserve compatibility guarantees.
+
 ## 2026-02-26 - Wire schemas finalized with negotiation strategy
 
 - Context: Step 15 required field-complete message schemas and explicit compatibility behavior.

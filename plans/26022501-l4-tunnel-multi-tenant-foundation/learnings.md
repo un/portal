@@ -1,5 +1,13 @@
 # Shared Learnings
 
+## 2026-02-26 - Protocol contract suite added and smoke-gated
+
+- Agent/Track: foundation-infra
+- Context: M2 step 16 protocol contract testing.
+- Learning: Protocol contracts now have automated encode/decode, schema validation, and compatibility negotiation tests via `npm run test:protocol`.
+- Action taken: Added protocol test workspace and integrated protocol tests into shared smoke workflow.
+- Follow-up: CI smoke failures in protocol tests should block schema or negotiation contract drift.
+
 ## 2026-02-26 - v0alpha1 wire schemas now field-complete
 
 - Agent/Track: foundation-infra

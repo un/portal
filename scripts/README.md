@@ -5,7 +5,7 @@ Developer and CI helper scripts for bootstrapping, checks, and smoke workflows.
 - `check-ios-touch.sh`: validates iOS scaffold presence and macOS tool visibility.
 - `mock-control-backend.py`: lightweight local mock backend with `/healthz`.
 - `dev-up.sh`: single-command local stack bootstrap (`relay + mock backend + web`).
-- `dev-smoke.sh`: local smoke workflow for build, lint/typecheck/test, and startup checks.
+- `dev-smoke.sh`: local smoke workflow for build, lint/typecheck/test, protocol contract tests, and startup checks.
 
 `dev-smoke.sh` is also executed in CI by the `foundation-smoke` job.
 
