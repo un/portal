@@ -1,5 +1,13 @@
 # Shared Learnings
 
+## 2026-02-26 - Monorepo skeleton is now canonical
+
+- Agent/Track: foundation-infra
+- Context: M1 step 3 repository scaffolding.
+- Learning: Top-level boundaries and placeholder docs are now established for parallel delivery tracks.
+- Action taken: Added `apps/*`, `packages/*`, `infra/*`, and `scripts/*` README structure.
+- Follow-up: Place new work in these folders to keep ownership and CI targeting predictable.
+
 ## 2026-02-26 - System boundary contract baseline
 
 - Agent/Track: foundation-infra

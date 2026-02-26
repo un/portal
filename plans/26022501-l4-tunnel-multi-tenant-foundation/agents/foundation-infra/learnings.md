@@ -1,5 +1,13 @@
 # Foundation/Infra Learnings
 
+## 2026-02-26 - Directory scaffolding enables parallel tracks
+
+- Context: Step 3 required architecture-aligned monorepo layout with discoverable boundaries.
+- Learning: Lightweight README placeholders at each area root are enough to unblock parallel agents before code exists.
+- Action taken: Added `apps/`, `packages/`, `infra/`, and `scripts/` structure with per-area README files; marked step 3 complete.
+- Needs cross-track share: yes
+- Follow-up: Keep new code under these boundaries unless a shared contract update requires exceptions.
+
 ## 2026-02-26 - Boundary ownership document reduces overlap
 
 - Context: Step 2 required explicit non-overlapping responsibilities across relay, runtime, control plane, and surfaces.
