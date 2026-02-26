@@ -1,5 +1,13 @@
 # Shared Learnings
 
+## 2026-02-26 - v0alpha1 wire schemas now field-complete
+
+- Agent/Track: foundation-infra
+- Context: M2 step 15 wire protocol finalization.
+- Learning: Open/data/close/lease-renew/error/version-negotiation schemas and compatibility notes are now the canonical protocol contract for early implementation.
+- Action taken: Replaced placeholders with full JSON schema definitions and added negotiation/compatibility documentation.
+- Follow-up: Protocol implementers should validate frames against these schemas before runtime handling.
+
 ## 2026-02-26 - Connection state machine locked with validator
 
 - Agent/Track: foundation-infra

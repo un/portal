@@ -2,8 +2,32 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://tidy-planet.dev/protocol/v0alpha1/data.schema.json",
   "title": "DATA",
-  "description": "Placeholder schema for stream payload frame",
+  "description": "Schema for stream payload frame",
   "type": "object",
   "additionalProperties": false,
-  "properties": {}
+  "properties": {
+    "message_type": {
+      "const": "DATA"
+    },
+    "protocol_version": {
+      "type": "string",
+      "pattern": "^v[0-9]+(alpha|beta|rc)[0-9]+$"
+    },
+    "stream_id": {
+      "type": "string",
+      "pattern": "^[a-zA-Z0-9_-]{4,128}$"
+    },
+    "seq": {
+      "type": "integer",
+      "minimum": 0
+    },
+    "payload_base64": {
+      "type": "string",
+      "contentEncoding": "base64"
+    },
+    "end_of_stream": {
+      "type": "boolean"
+    }
+  },
+  "required": ["message_type", "protocol_version", "stream_id", "seq", "payload_base64", "end_of_stream"]
 }

@@ -2,8 +2,32 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://tidy-planet.dev/protocol/v0alpha1/close.schema.json",
   "title": "CLOSE",
-  "description": "Placeholder schema for stream close frame",
+  "description": "Schema for stream close frame",
   "type": "object",
   "additionalProperties": false,
-  "properties": {}
+  "properties": {
+    "message_type": {
+      "const": "CLOSE"
+    },
+    "protocol_version": {
+      "type": "string",
+      "pattern": "^v[0-9]+(alpha|beta|rc)[0-9]+$"
+    },
+    "stream_id": {
+      "type": "string",
+      "pattern": "^[a-zA-Z0-9_-]{4,128}$"
+    },
+    "reason": {
+      "type": "string",
+      "enum": ["NORMAL", "ERROR", "POLICY_REVOKE", "IDLE_TIMEOUT", "SHUTDOWN"]
+    },
+    "error_code": {
+      "type": "string",
+      "pattern": "^[A-Z0-9_]{3,64}$"
+    },
+    "retryable": {
+      "type": "boolean"
+    }
+  },
+  "required": ["message_type", "protocol_version", "stream_id", "reason", "retryable"]
 }

@@ -1,5 +1,13 @@
 # Foundation/Infra Learnings
 
+## 2026-02-26 - Wire schemas finalized with negotiation strategy
+
+- Context: Step 15 required field-complete message schemas and explicit compatibility behavior.
+- Learning: Keeping negotiation and compatibility guidance in dedicated docs next to JSON schemas helps prevent implicit protocol assumptions.
+- Action taken: Finalized v0alpha1 schemas for open/data/close/renew/error/version-negotiation and added compatibility notes; marked step 15 complete.
+- Needs cross-track share: yes
+- Follow-up: Step 16 tests should validate both valid envelopes and strict rejection paths against these schemas.
+
 ## 2026-02-26 - State transition contract codified
 
 - Context: Step 14 required finalized lifecycle transitions, ownership clarity, and invalid transition rejection.

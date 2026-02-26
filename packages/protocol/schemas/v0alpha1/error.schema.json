@@ -2,8 +2,42 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://tidy-planet.dev/protocol/v0alpha1/error.schema.json",
   "title": "ERROR",
-  "description": "Placeholder schema for protocol error frame",
+  "description": "Schema for protocol error frame",
   "type": "object",
   "additionalProperties": false,
-  "properties": {}
+  "properties": {
+    "message_type": {
+      "const": "ERROR"
+    },
+    "protocol_version": {
+      "type": "string",
+      "pattern": "^v[0-9]+(alpha|beta|rc)[0-9]+$"
+    },
+    "scope": {
+      "type": "string",
+      "enum": ["SESSION", "STREAM", "ROUTE", "POLICY", "AUTH", "PROTOCOL"]
+    },
+    "code": {
+      "type": "string",
+      "pattern": "^[A-Z0-9_]{3,64}$"
+    },
+    "message": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 1024
+    },
+    "stream_id": {
+      "type": "string",
+      "pattern": "^[a-zA-Z0-9_-]{4,128}$"
+    },
+    "request_id": {
+      "type": "string",
+      "minLength": 8,
+      "maxLength": 128
+    },
+    "retryable": {
+      "type": "boolean"
+    }
+  },
+  "required": ["message_type", "protocol_version", "scope", "code", "message", "retryable"]
 }

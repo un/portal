@@ -2,8 +2,67 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://tidy-planet.dev/protocol/v0alpha1/open-stream.schema.json",
   "title": "OPEN_STREAM",
-  "description": "Placeholder schema for stream-open request envelope",
+  "description": "Schema for stream-open request envelope",
   "type": "object",
   "additionalProperties": false,
-  "properties": {}
+  "properties": {
+    "message_type": {
+      "const": "OPEN_STREAM"
+    },
+    "protocol_version": {
+      "type": "string",
+      "pattern": "^v[0-9]+(alpha|beta|rc)[0-9]+$"
+    },
+    "request_id": {
+      "type": "string",
+      "minLength": 8,
+      "maxLength": 128
+    },
+    "stream_id": {
+      "type": "string",
+      "pattern": "^[a-zA-Z0-9_-]{4,128}$"
+    },
+    "route_key": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "org_id": {
+          "type": "string",
+          "pattern": "^[a-z0-9][a-z0-9_-]{1,62}$"
+        },
+        "network_id": {
+          "type": "string",
+          "pattern": "^[a-z0-9][a-z0-9_-]{1,62}$"
+        },
+        "server_node_id": {
+          "type": "string",
+          "pattern": "^[a-z0-9][a-z0-9_-]{1,62}$"
+        },
+        "remote_port": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 65535
+        }
+      },
+      "required": ["org_id", "network_id", "server_node_id", "remote_port"]
+    },
+    "client_identity": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "subject": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 256
+        },
+        "session_id": {
+          "type": "string",
+          "minLength": 8,
+          "maxLength": 128
+        }
+      },
+      "required": ["subject", "session_id"]
+    }
+  },
+  "required": ["message_type", "protocol_version", "request_id", "stream_id", "route_key", "client_identity"]
 }
