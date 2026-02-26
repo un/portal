@@ -357,7 +357,7 @@
         "Config validation is enforced",
         "Lifecycle hooks are testable"
       ],
-      "completed": false
+      "completed": true
     },
     {
       "serial": 26,

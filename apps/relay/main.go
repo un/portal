@@ -1,30 +1,31 @@
 package main
 
 import (
+	"context"
+	"errors"
 	"log"
-	"net/http"
-	"os"
+	"os/signal"
+	"syscall"
 
-	controlbackend "github.com/remcode/l4-tunnel/packages/control-backend"
+	"github.com/remcode/l4-tunnel/apps/relay/internal/relay"
 )
 
 func main() {
-	addr := envOrDefault("RELAY_METRICS_ADDR", "127.0.0.1:9100")
-	mux := http.NewServeMux()
-	mux.HandleFunc("/healthz", func(w http.ResponseWriter, _ *http.Request) {
-		w.WriteHeader(http.StatusOK)
-		_, _ = w.Write([]byte(controlbackend.PackageName))
-	})
+	ctx, cancel := signal.NotifyContext(context.Background(), syscall.SIGINT, syscall.SIGTERM)
+	defer cancel()
 
-	log.Printf("relay bootstrap listening on %s", addr)
-	if err := http.ListenAndServe(addr, mux); err != nil {
-		log.Fatalf("relay server exited: %v", err)
+	config, err := relay.LoadConfigFromEnv()
+	if err != nil {
+		log.Fatalf("load relay config: %v", err)
 	}
-}
 
-func envOrDefault(key, fallback string) string {
-	if v := os.Getenv(key); v != "" {
-		return v
+	service, err := relay.NewService(config, relay.LifecycleHooks{})
+	if err != nil {
+		log.Fatalf("build relay service: %v", err)
 	}
-	return fallback
+
+	log.Printf("relay starting bind_addr=%s metrics_addr=%s", config.BindAddr, config.MetricsAddr)
+	if err := service.Run(ctx); err != nil && !errors.Is(err, context.Canceled) {
+		log.Fatalf("relay run failed: %v", err)
+	}
 }
