@@ -1,5 +1,13 @@
 # Shared Learnings
 
+## 2026-02-26 - Local stack bootstrap command available
+
+- Agent/Track: foundation-infra
+- Context: M1 step 11 local dev script setup.
+- Learning: `./scripts/dev-up.sh` is the canonical bootstrap entrypoint; `./scripts/dev-smoke.sh` is the canonical smoke workflow.
+- Action taken: Added mock backend helper plus startup/smoke scripts and relay health endpoint support.
+- Follow-up: Other tracks should use these scripts for consistent local setup and smoke verification.
+
 ## 2026-02-26 - Env template convention established
 
 - Agent/Track: foundation-infra

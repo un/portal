@@ -203,7 +203,7 @@
         "Script docs include prerequisites",
         "Developers can run smoke workflow"
       ],
-      "completed": false
+      "completed": true
     },
     {
       "serial": 12,

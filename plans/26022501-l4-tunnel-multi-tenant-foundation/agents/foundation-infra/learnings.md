@@ -1,5 +1,13 @@
 # Foundation/Infra Learnings
 
+## 2026-02-26 - Local bootstrap and smoke scripts standardized
+
+- Context: Step 11 required one-command local startup plus documented smoke workflow.
+- Learning: A `--check` mode on bootstrap scripts makes it easy to validate startup behavior in CI-like runs without long-lived processes.
+- Action taken: Added `dev-up.sh`, `dev-smoke.sh`, and `mock-control-backend.py`; updated relay to expose `/healthz`; documented prerequisites and usage; marked step 11 complete.
+- Needs cross-track share: yes
+- Follow-up: Step 12 should call `dev-smoke.sh` as the baseline foundation smoke gate.
+
 ## 2026-02-26 - Env templates and secret guardrails in place
 
 - Context: Step 10 required template-driven env setup and explicit secret handling instructions.

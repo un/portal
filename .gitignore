@@ -12,3 +12,6 @@ npm-debug.log*
 .env.test.local
 .env.production.local
 apps/**/.env.local
+
+# Local script artifacts
+.tmp/
