@@ -1,5 +1,13 @@
 # Shared Learnings
 
+## 2026-02-26 - Env template convention established
+
+- Agent/Track: foundation-infra
+- Context: M1 step 10 env and secret template setup.
+- Learning: Use per-app `.env.example` files and central `infra/secrets-guidance.md` as the source of truth for local+CI variable names.
+- Action taken: Added templates for root/web/relay/agent and ignored local `.env` variants.
+- Follow-up: Any new configuration variable should be added to both template and guidance docs in the same change.
+
 ## 2026-02-26 - CODEOWNERS and review gate policy committed
 
 - Agent/Track: foundation-infra

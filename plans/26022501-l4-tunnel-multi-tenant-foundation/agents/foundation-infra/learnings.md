@@ -1,5 +1,13 @@
 # Foundation/Infra Learnings
 
+## 2026-02-26 - Env templates and secret guardrails in place
+
+- Context: Step 10 required template-driven env setup and explicit secret handling instructions.
+- Learning: Keeping per-app `.env.example` files plus one central guidance doc reduces accidental secret sprawl across tracks.
+- Action taken: Added root/app env templates, `.gitignore` env protections, and `infra/secrets-guidance.md`; marked step 10 complete.
+- Needs cross-track share: yes
+- Follow-up: Future runtime changes should update the relevant `.env.example` and CI secret name list together.
+
 ## 2026-02-26 - CODEOWNERS paths now guard sensitive contracts
 
 - Context: Step 9 required explicit ownership and review gates for protocol/security/control boundaries.

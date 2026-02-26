@@ -4,3 +4,11 @@ apps/web/coverage/
 apps/web/.turbo/
 apps/web/tsconfig.tsbuildinfo
 npm-debug.log*
+
+# Environment files (local only)
+.env
+.env.local
+.env.development.local
+.env.test.local
+.env.production.local
+apps/**/.env.local
