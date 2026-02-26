@@ -25,13 +25,20 @@ func TestExecutePrintsHelpWithNoArgs(t *testing.T) {
 }
 
 func TestExecuteKnownCommandsParse(t *testing.T) {
-	commands := []string{"login", "enroll", "run-client", "run-server", "status", "diagnostics"}
+	commands := [][]string{
+		{"login", "--auth-code", "demo-code"},
+		{"enroll"},
+		{"run-client"},
+		{"run-server"},
+		{"status"},
+		{"diagnostics"},
+	}
 
 	for _, command := range commands {
-		t.Run(command, func(t *testing.T) {
+		t.Run(command[0], func(t *testing.T) {
 			var out bytes.Buffer
 			var errOut bytes.Buffer
-			code := Execute(context.Background(), []string{command}, &out, &errOut, DefaultDeps())
+			code := Execute(context.Background(), command, &out, &errOut, DefaultDeps())
 			if code != 0 {
 				t.Fatalf("expected exit 0, got %d with stderr=%q", code, errOut.String())
 			}

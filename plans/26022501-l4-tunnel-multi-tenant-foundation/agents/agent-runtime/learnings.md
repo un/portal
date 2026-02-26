@@ -4,6 +4,14 @@ Track scope: CLI commands, client/server runtime, bind manager, on-demand connec
 
 Prepend new entries at the top.
 
+## 2026-02-26 - Login flow persists refresh-capable session bundle
+
+- Context: Step 41 implemented `agent login` web-flow exchange and token persistence.
+- Learning: Storing a JSON session bundle (access, refresh, identity) under one secure key keeps refresh and status reads simple.
+- Action taken: Added login command handler with start/exchange/validate flow, expired-token refresh retry, and session persistence tests.
+- Needs cross-track share: no
+- Follow-up: Reuse the same stored session bundle for runtime auth and diagnostics commands.
+
 ## 2026-02-26 - Credential store uses keychain plus memory fallback
 
 - Context: Step 40 required secure storage abstraction with macOS support and a test-friendly backend.

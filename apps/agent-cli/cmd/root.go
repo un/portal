@@ -7,14 +7,23 @@ import (
 	"io"
 	"sort"
 	"strings"
+
+	"github.com/remcode/l4-tunnel/apps/agent-cli/internal/auth"
+	"github.com/remcode/l4-tunnel/apps/agent-cli/internal/credentials"
 )
 
 type Handler func(context.Context, []string, io.Writer, io.Writer, Deps) error
 
-type Deps struct{}
+type Deps struct {
+	CredentialStore credentials.Store
+	AuthProvider    auth.Provider
+}
 
 func DefaultDeps() Deps {
-	return Deps{}
+	return Deps{
+		CredentialStore: credentials.NewDefaultStore("l4-tunnel-agent"),
+		AuthProvider:    auth.NewDemoProvider(),
+	}
 }
 
 func Execute(ctx context.Context, args []string, stdout, stderr io.Writer, deps Deps) int {
@@ -51,7 +60,7 @@ var errUsage = errors.New("usage")
 
 func commandHandlers() map[string]Handler {
 	return map[string]Handler{
-		"login":       stub("login", "Authenticate this device via browser flow"),
+		"login":       loginHandler,
 		"enroll":      stub("enroll", "Exchange bootstrap credentials for node identity"),
 		"run-client":  stub("run-client", "Run local client runtime mode"),
 		"run-server":  stub("run-server", "Run remote server runtime mode"),

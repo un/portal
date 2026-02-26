@@ -533,7 +533,7 @@
         "Token refresh path is supported",
         "Login flow tests pass"
       ],
-      "completed": false
+      "completed": true
     },
     {
       "serial": 42,
