@@ -1,5 +1,21 @@
 # Foundation/Infra Learnings
 
+## 2026-02-26 - Boundary ownership document reduces overlap
+
+- Context: Step 2 required explicit non-overlapping responsibilities across relay, runtime, control plane, and surfaces.
+- Learning: Stating both responsibilities and non-responsibilities per system makes interface drift easier to catch in review.
+- Action taken: Added `system-boundaries.md` with ownership matrix and cross-system dependency rules; marked step 2 complete.
+- Needs cross-track share: yes
+- Follow-up: Use this matrix when defining CODEOWNERS and contract test ownership.
+
+## 2026-02-26 - Blocker: no git remote configured
+
+- Context: Post-step push/rebase requirement after S1 commit.
+- Learning: This worktree has no configured `origin`, so `git fetch origin && git rebase origin/main` and `git push` cannot run.
+- Action taken: Attempted both commands; both failed due missing remote/push destination.
+- Needs cross-track share: no
+- Follow-up: Integrator should add a remote (or provide alternate sync instructions) before enforcing per-step push/rebase.
+
 ## 2026-02-26 - Scope and SLO lock artifact
 
 - Context: Step 1 required explicit scope and measurable targets for early milestones.

@@ -1,5 +1,13 @@
 # Shared Learnings
 
+## 2026-02-26 - System boundary contract baseline
+
+- Agent/Track: foundation-infra
+- Context: M1 step 2 ownership definition across relay/runtime/control/surfaces.
+- Learning: `system-boundaries.md` is the authoritative responsibility split and interface ownership matrix.
+- Action taken: Added boundary definitions, explicit non-responsibilities, and cross-system dependency list.
+- Follow-up: Other tracks should align PR scopes and reviewers to this ownership map.
+
 ## 2026-02-26 - Scope and SLO source of truth
 
 - Agent/Track: foundation-infra

@@ -104,7 +104,7 @@
         "Interface ownership is assigned",
         "Cross-system dependencies are listed"
       ],
-      "completed": false
+      "completed": true
     },
     {
       "serial": 3,
