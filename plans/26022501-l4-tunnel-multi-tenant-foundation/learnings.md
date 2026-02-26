@@ -1,5 +1,13 @@
 # Shared Learnings
 
+## 2026-02-26 - Realtime reconnect cursor contract
+
+- Agent/Track: control-plane (M5/S60)
+- Context: Convex realtime subscriptions now emit active-port/policy/revocation events with replay.
+- Learning: Reconnect behavior should request replay using "last seen version" and expect only events with `version > cursor` in stable order.
+- Action taken: Added scoped event log + subscribe-with-cursor tests in `packages/control-backend/convex`.
+- Follow-up: Runtime subscription clients should store cursor durably between reconnect attempts.
+
 ## 2026-02-26 - Membership checks must be centralized
 
 - Agent/Track: control-plane (M5/S58)

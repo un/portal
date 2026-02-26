@@ -3,6 +3,7 @@ package convex
 import (
 	"context"
 	"fmt"
+	"strconv"
 	"strings"
 	"sync"
 
@@ -18,7 +19,32 @@ type FunctionStore struct {
 	policies    map[string]controlbackend.Policy
 	activePorts map[string]controlbackend.ActivePort
 	leases      map[string]controlbackend.Lease
+
+	events           []scopedEvent
+	nextEventVersion uint64
+	nextSubscriberID uint64
+	subscribers      map[uint64]subscription
 }
+
+type scopedEvent struct {
+	orgID     string
+	networkID string
+	nodeID    string
+	event     controlbackend.Event
+}
+
+type subscription struct {
+	scope controlbackend.SubscriptionScope
+	ch    chan controlbackend.Event
+}
+
+const (
+	topicActivePortUpsert = "active-port.upsert"
+	topicActivePortDelete = "active-port.delete"
+	topicPolicyChange     = "policy.change"
+	topicTokenRevocation  = "token.revoke"
+	topicLeaseRenew       = "lease.renew"
+)
 
 func NewFunctionStore() *FunctionStore {
 	return &FunctionStore{
@@ -28,6 +54,8 @@ func NewFunctionStore() *FunctionStore {
 		policies:    map[string]controlbackend.Policy{},
 		activePorts: map[string]controlbackend.ActivePort{},
 		leases:      map[string]controlbackend.Lease{},
+		events:      []scopedEvent{},
+		subscribers: map[uint64]subscription{},
 	}
 }
 
@@ -180,6 +208,7 @@ func (f *Functions) UpsertActivePort(ctx context.Context, token string, activePo
 	f.store.mu.Lock()
 	defer f.store.mu.Unlock()
 	f.store.activePorts[fmt.Sprintf("%s::%s", canonical, advertiser)] = activePort
+	f.store.appendEventLocked(topicActivePortUpsert, normalized.OrgID, normalized.NetworkID, normalized.ServerNodeID, nil)
 	return nil
 }
 
@@ -200,6 +229,7 @@ func (f *Functions) DeleteActivePort(ctx context.Context, token string, key cont
 	f.store.mu.Lock()
 	defer f.store.mu.Unlock()
 	delete(f.store.activePorts, fmt.Sprintf("%s::%s", canonical, advertiser))
+	f.store.appendEventLocked(topicActivePortDelete, normalized.OrgID, normalized.NetworkID, normalized.ServerNodeID, nil)
 	return nil
 }
 
@@ -255,8 +285,94 @@ func (f *Functions) RenewLease(ctx context.Context, token, orgID string, renewal
 		lease.ExpiresAtMS = renewal.TTLSecond * 1000
 	}
 	f.store.leases[leaseID] = lease
+	f.store.appendEventLocked(topicLeaseRenew, strings.ToLower(strings.TrimSpace(orgID)), "", "", nil)
 
 	return lease, nil
+}
+
+func (f *Functions) PublishPolicyChange(ctx context.Context, token string, key controlbackend.RouteKey) error {
+	normalized, _, err := canonicalizeKey(key)
+	if err != nil {
+		return controlbackend.NewBackendError("convex.publishPolicyChange", controlbackend.ErrorPolicyDenied, "invalid route key", err)
+	}
+	if _, err := f.authz.RequireTokenMembership(ctx, token, normalized.OrgID); err != nil {
+		return err
+	}
+
+	f.store.mu.Lock()
+	defer f.store.mu.Unlock()
+	f.store.appendEventLocked(topicPolicyChange, normalized.OrgID, normalized.NetworkID, normalized.ServerNodeID, nil)
+	return nil
+}
+
+func (f *Functions) PublishTokenRevocation(ctx context.Context, token string, scope controlbackend.SubscriptionScope) error {
+	scope = normalizeScope(scope)
+	if _, err := f.authz.RequireTokenMembership(ctx, token, scope.OrgID); err != nil {
+		return err
+	}
+	if scope.NetworkID == "" {
+		return controlbackend.NewBackendError("convex.publishTokenRevocation", controlbackend.ErrorPolicyDenied, "network_id is required", nil)
+	}
+
+	f.store.mu.Lock()
+	defer f.store.mu.Unlock()
+	f.store.appendEventLocked(topicTokenRevocation, scope.OrgID, scope.NetworkID, scope.NodeID, nil)
+	return nil
+}
+
+func (f *Functions) Subscribe(ctx context.Context, token string, scope controlbackend.SubscriptionScope, cursor string) (<-chan controlbackend.Event, error) {
+	scope = normalizeScope(scope)
+	if _, err := f.authz.RequireTokenMembership(ctx, token, scope.OrgID); err != nil {
+		return nil, err
+	}
+	if scope.NetworkID == "" {
+		return nil, controlbackend.NewBackendError("convex.subscribe", controlbackend.ErrorPolicyDenied, "network_id is required", nil)
+	}
+
+	fromVersion, err := parseCursorVersion(cursor)
+	if err != nil {
+		return nil, controlbackend.NewBackendError("convex.subscribe", controlbackend.ErrorUnknown, "invalid cursor", err)
+	}
+
+	f.store.mu.Lock()
+	history := make([]controlbackend.Event, 0)
+	for _, event := range f.store.events {
+		version, ok := parseEventVersion(event.event)
+		if !ok || version <= fromVersion {
+			continue
+		}
+		if scopeMatches(scope, event) {
+			history = append(history, event.event)
+		}
+	}
+
+	bufferSize := len(history) + 16
+	if bufferSize < 16 {
+		bufferSize = 16
+	}
+	ch := make(chan controlbackend.Event, bufferSize)
+	for _, event := range history {
+		ch <- event
+	}
+
+	f.store.nextSubscriberID++
+	subscriberID := f.store.nextSubscriberID
+	f.store.subscribers[subscriberID] = subscription{scope: scope, ch: ch}
+	f.store.mu.Unlock()
+
+	go func() {
+		<-ctx.Done()
+		f.store.mu.Lock()
+		defer f.store.mu.Unlock()
+		subscriber, ok := f.store.subscribers[subscriberID]
+		if !ok {
+			return
+		}
+		delete(f.store.subscribers, subscriberID)
+		close(subscriber.ch)
+	}()
+
+	return ch, nil
 }
 
 func canonicalizeKey(key controlbackend.RouteKey) (controlbackend.RouteKey, string, error) {
@@ -279,4 +395,66 @@ func membershipKey(orgID, subject string) string {
 
 func policyKey(subject, canonicalRoute string) string {
 	return strings.ToLower(strings.TrimSpace(subject)) + "::" + canonicalRoute
+}
+
+func (s *FunctionStore) appendEventLocked(topic, orgID, networkID, nodeID string, payload []byte) {
+	s.nextEventVersion++
+	event := controlbackend.Event{
+		Topic:   topic,
+		Version: strconv.FormatUint(s.nextEventVersion, 10),
+		Payload: payload,
+	}
+	scoped := scopedEvent{
+		orgID:     strings.ToLower(strings.TrimSpace(orgID)),
+		networkID: strings.ToLower(strings.TrimSpace(networkID)),
+		nodeID:    strings.ToLower(strings.TrimSpace(nodeID)),
+		event:     event,
+	}
+	s.events = append(s.events, scoped)
+
+	for _, subscriber := range s.subscribers {
+		if scopeMatches(subscriber.scope, scoped) {
+			subscriber.ch <- event
+		}
+	}
+}
+
+func scopeMatches(scope controlbackend.SubscriptionScope, event scopedEvent) bool {
+	if event.orgID != scope.OrgID {
+		return false
+	}
+	if event.networkID != "" && event.networkID != scope.NetworkID {
+		return false
+	}
+	if scope.NodeID != "" && event.nodeID != "" && scope.NodeID != event.nodeID {
+		return false
+	}
+	return true
+}
+
+func normalizeScope(scope controlbackend.SubscriptionScope) controlbackend.SubscriptionScope {
+	return controlbackend.SubscriptionScope{
+		OrgID:     strings.ToLower(strings.TrimSpace(scope.OrgID)),
+		NetworkID: strings.ToLower(strings.TrimSpace(scope.NetworkID)),
+		NodeID:    strings.ToLower(strings.TrimSpace(scope.NodeID)),
+	}
+}
+
+func parseEventVersion(event controlbackend.Event) (uint64, bool) {
+	if strings.TrimSpace(event.Version) == "" {
+		return 0, false
+	}
+	version, err := strconv.ParseUint(event.Version, 10, 64)
+	if err != nil {
+		return 0, false
+	}
+	return version, true
+}
+
+func parseCursorVersion(cursor string) (uint64, error) {
+	cursor = strings.TrimSpace(cursor)
+	if cursor == "" {
+		return 0, nil
+	}
+	return strconv.ParseUint(cursor, 10, 64)
 }

@@ -742,7 +742,7 @@
         "Reconnect and replay semantics are defined",
         "Realtime tests pass"
       ],
-      "completed": false
+      "completed": true
     },
     {
       "serial": 61,
