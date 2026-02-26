@@ -4,6 +4,14 @@ Track scope: CLI commands, client/server runtime, bind manager, on-demand connec
 
 Prepend new entries at the top.
 
+## 2026-02-26 - Server runtime split into session, heartbeat, and accept loop seams
+
+- Context: Step 43 introduced remote server runtime lifecycle and stream accept plumbing.
+- Learning: A `ServerRunner` abstraction with explicit registry/source/handler dependencies keeps runtime loop testable without relay internals.
+- Action taken: Added `run-server` command flow, server runtime skeleton with heartbeat/session registration, and runtime unit tests.
+- Needs cross-track share: no
+- Follow-up: Plug real stream source/handler when relay protocol wiring lands.
+
 ## 2026-02-26 - Enrollment stores node identity and enforces one-time bootstrap
 
 - Context: Step 42 required secure one-time enrollment for server runtime bootstrap.

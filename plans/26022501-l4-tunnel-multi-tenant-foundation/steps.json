@@ -555,7 +555,7 @@
         "Session registration works",
         "Server runtime tests pass"
       ],
-      "completed": false
+      "completed": true
     },
     {
       "serial": 44,

@@ -7,10 +7,12 @@ import (
 	"io"
 	"sort"
 	"strings"
+	"time"
 
 	"github.com/remcode/l4-tunnel/apps/agent-cli/internal/auth"
 	"github.com/remcode/l4-tunnel/apps/agent-cli/internal/credentials"
 	"github.com/remcode/l4-tunnel/apps/agent-cli/internal/enroll"
+	runtimepkg "github.com/remcode/l4-tunnel/apps/agent-cli/internal/runtime"
 )
 
 type Handler func(context.Context, []string, io.Writer, io.Writer, Deps) error
@@ -19,6 +21,7 @@ type Deps struct {
 	CredentialStore credentials.Store
 	AuthProvider    auth.Provider
 	EnrollProvider  enroll.Provider
+	ServerRuntime   runtimepkg.ServerRunner
 }
 
 func DefaultDeps() Deps {
@@ -26,6 +29,12 @@ func DefaultDeps() Deps {
 		CredentialStore: credentials.NewDefaultStore("l4-tunnel-agent"),
 		AuthProvider:    auth.NewDemoProvider(),
 		EnrollProvider:  enroll.NewDemoProvider(),
+		ServerRuntime: &runtimepkg.ServerRuntime{
+			Registry:          runtimepkg.NewMemoryServerSessionRegistry(),
+			Source:            &runtimepkg.BlockingStreamSource{},
+			Handler:           &runtimepkg.DiscardStreamHandler{},
+			HeartbeatInterval: 15 * time.Second,
+		},
 	}
 }
 
@@ -66,7 +75,7 @@ func commandHandlers() map[string]Handler {
 		"login":       loginHandler,
 		"enroll":      enrollHandler,
 		"run-client":  stub("run-client", "Run local client runtime mode"),
-		"run-server":  stub("run-server", "Run remote server runtime mode"),
+		"run-server":  runServerHandler,
 		"status":      stub("status", "Print runtime status and active mappings"),
 		"diagnostics": stub("diagnostics", "Print runtime diagnostics bundle"),
 	}

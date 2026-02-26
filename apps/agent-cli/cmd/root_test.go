@@ -5,13 +5,37 @@ import (
 	"context"
 	"strings"
 	"testing"
+
+	"github.com/remcode/l4-tunnel/apps/agent-cli/internal/auth"
+	"github.com/remcode/l4-tunnel/apps/agent-cli/internal/credentials"
+	"github.com/remcode/l4-tunnel/apps/agent-cli/internal/enroll"
+	runtimepkg "github.com/remcode/l4-tunnel/apps/agent-cli/internal/runtime"
 )
+
+func testDeps(t *testing.T) Deps {
+	t.Helper()
+	store := credentials.NewMemoryStore()
+	if err := enroll.SaveIdentity(context.Background(), store, enroll.NodeIdentity{NodeID: "node-test", OrgID: "org-test", NetworkID: "net-test"}); err != nil {
+		t.Fatalf("seed identity: %v", err)
+	}
+	return Deps{
+		CredentialStore: store,
+		AuthProvider:    auth.NewDemoProvider(),
+		EnrollProvider:  enroll.NewDemoProvider(),
+		ServerRuntime: &runtimepkg.ServerRuntime{
+			Registry:          runtimepkg.NewMemoryServerSessionRegistry(),
+			Source:            &runtimepkg.BlockingStreamSource{},
+			Handler:           &runtimepkg.DiscardStreamHandler{},
+			HeartbeatInterval: 5,
+		},
+	}
+}
 
 func TestExecutePrintsHelpWithNoArgs(t *testing.T) {
 	var out bytes.Buffer
 	var errOut bytes.Buffer
 
-	code := Execute(context.Background(), nil, &out, &errOut, DefaultDeps())
+	code := Execute(context.Background(), nil, &out, &errOut, testDeps(t))
 	if code != 0 {
 		t.Fatalf("expected exit 0, got %d", code)
 	}
@@ -29,7 +53,7 @@ func TestExecuteKnownCommandsParse(t *testing.T) {
 		{"login", "--auth-code", "demo-code"},
 		{"enroll", "--bootstrap-token", "demo-bootstrap"},
 		{"run-client"},
-		{"run-server"},
+		{"run-server", "--dry-run"},
 		{"status"},
 		{"diagnostics"},
 	}
@@ -38,7 +62,7 @@ func TestExecuteKnownCommandsParse(t *testing.T) {
 		t.Run(command[0], func(t *testing.T) {
 			var out bytes.Buffer
 			var errOut bytes.Buffer
-			code := Execute(context.Background(), command, &out, &errOut, DefaultDeps())
+			code := Execute(context.Background(), command, &out, &errOut, testDeps(t))
 			if code != 0 {
 				t.Fatalf("expected exit 0, got %d with stderr=%q", code, errOut.String())
 			}
@@ -50,7 +74,7 @@ func TestExecuteUnknownCommand(t *testing.T) {
 	var out bytes.Buffer
 	var errOut bytes.Buffer
 
-	code := Execute(context.Background(), []string{"wat"}, &out, &errOut, DefaultDeps())
+	code := Execute(context.Background(), []string{"wat"}, &out, &errOut, testDeps(t))
 	if code != 2 {
 		t.Fatalf("expected exit 2, got %d", code)
 	}
