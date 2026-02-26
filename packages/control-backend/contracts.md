@@ -47,3 +47,8 @@ This document defines expected behavior for `ControlBackend` operations.
   - Returns ordered event stream for scope.
   - Closing context must close stream promptly.
   - Reconnect behavior and replay policy are adapter-defined but must be documented.
+
+## Error Contract
+
+- All interface methods should return `BackendError` (or wrapped equivalent) on failure.
+- Retry behavior must follow `error-model.md` code-to-retry mapping.

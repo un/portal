@@ -1,5 +1,13 @@
 # Foundation/Infra Learnings
 
+## 2026-02-26 - Typed backend errors now encode retry policy
+
+- Context: Step 18 required exhaustive error categories with explicit retry semantics and mapping tests.
+- Learning: Centralizing code-to-retry mapping in one helper (`RetryCategoryForCode`) prevents inconsistent retry behavior across adapters.
+- Action taken: Added `BackendError`, code/retry model docs, and unit tests for wrapping/mapping behavior; marked step 18 complete.
+- Needs cross-track share: yes
+- Follow-up: Mock and Convex adapters should wrap all external failures via `WrapError`.
+
 ## 2026-02-26 - ControlBackend operations now split by concern
 
 - Context: Step 17 required complete interface coverage and explicit method semantics.

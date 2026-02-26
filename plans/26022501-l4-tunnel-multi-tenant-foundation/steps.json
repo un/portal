@@ -280,7 +280,7 @@
         "Retry vs fail-fast rules are explicit",
         "Error mapping tests are added"
       ],
-      "completed": false
+      "completed": true
     },
     {
       "serial": 19,

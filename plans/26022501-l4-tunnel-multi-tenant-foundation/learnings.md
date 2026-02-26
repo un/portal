@@ -1,5 +1,13 @@
 # Shared Learnings
 
+## 2026-02-26 - ControlBackend error taxonomy established
+
+- Agent/Track: foundation-infra
+- Context: M2 step 18 error model definition.
+- Learning: Backend failures now map to stable error codes with retry categories (`NEVER`, `IMMEDIATE`, `BACKOFF`).
+- Action taken: Added typed backend error model, retry mapping documentation, and mapping unit tests.
+- Follow-up: Adapter implementations should normalize raw failures to this taxonomy for consistent runtime handling.
+
 ## 2026-02-26 - ControlBackend interface surface finalized for M2
 
 - Agent/Track: foundation-infra
