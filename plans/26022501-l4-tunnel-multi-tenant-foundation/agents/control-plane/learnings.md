@@ -4,6 +4,14 @@ Track scope: Convex schema/functions, Go Convex client parity, adapter integrati
 
 Prepend new entries at the top.
 
+## 2026-02-26 - Realtime replay cursor semantics locked
+
+- Context: Step 60 added Convex-style realtime subscriptions and reconnect replay behavior.
+- Learning: Cursor semantics are now `replay events where version > cursor` with monotonic numeric versions and scope filtering by org/network/node.
+- Action taken: Added scoped event log, subscribe-with-cursor, and ordering/reconnect tests in `packages/control-backend/convex`.
+- Needs cross-track share: yes
+- Follow-up: Runtime reconnect logic should persist last seen version and resubscribe using that cursor.
+
 ## 2026-02-26 - Convex function surface matches backend contracts
 
 - Context: Step 59 added query/mutation functions for mappings, policies, active ports, and leases.

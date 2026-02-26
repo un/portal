@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"testing"
+	"time"
 
 	controlbackend "github.com/remcode/l4-tunnel/packages/control-backend"
 )
@@ -96,6 +97,93 @@ func TestQueriesAndMutationsDenyUnauthorizedAccess(t *testing.T) {
 	if backendErr.Code != controlbackend.ErrorPolicyDenied {
 		t.Fatalf("expected policy denied, got %s", backendErr.Code)
 	}
+}
+
+func TestRealtimeSubscriptionOrdering(t *testing.T) {
+	t.Parallel()
+
+	store := NewFunctionStore()
+	seedFunctionsStore(t, store)
+	fn := NewFunctions(store)
+
+	scope := controlbackend.SubscriptionScope{OrgID: "org_01", NetworkID: "net_01"}
+	ctx, cancel := context.WithCancel(context.Background())
+	defer cancel()
+
+	stream, err := fn.Subscribe(ctx, "token_a", scope, "")
+	if err != nil {
+		t.Fatalf("subscribe failed: %v", err)
+	}
+
+	key := controlbackend.RouteKey{OrgID: "org_01", NetworkID: "net_01", ServerNodeID: "node_01", RemotePort: 3000}
+	if err := fn.UpsertActivePort(context.Background(), "token_a", controlbackend.ActivePort{Key: key, Advertiser: "node_01"}); err != nil {
+		t.Fatalf("upsert active port failed: %v", err)
+	}
+	if err := fn.PublishPolicyChange(context.Background(), "token_a", key); err != nil {
+		t.Fatalf("publish policy change failed: %v", err)
+	}
+	if err := fn.PublishTokenRevocation(context.Background(), "token_a", scope); err != nil {
+		t.Fatalf("publish token revoke failed: %v", err)
+	}
+
+	events := readEvents(t, stream, 3)
+	expectedTopics := []string{"active-port.upsert", "policy.change", "token.revoke"}
+	for i, topic := range expectedTopics {
+		if events[i].Topic != topic {
+			t.Fatalf("expected event %d topic %q, got %q", i, topic, events[i].Topic)
+		}
+		expectedVersion := []string{"1", "2", "3"}[i]
+		if events[i].Version != expectedVersion {
+			t.Fatalf("expected event %d version %s, got %s", i, expectedVersion, events[i].Version)
+		}
+	}
+}
+
+func TestRealtimeReconnectReplaysMissedEvents(t *testing.T) {
+	t.Parallel()
+
+	store := NewFunctionStore()
+	seedFunctionsStore(t, store)
+	fn := NewFunctions(store)
+	key := controlbackend.RouteKey{OrgID: "org_01", NetworkID: "net_01", ServerNodeID: "node_01", RemotePort: 3000}
+
+	if err := fn.UpsertActivePort(context.Background(), "token_a", controlbackend.ActivePort{Key: key, Advertiser: "node_01"}); err != nil {
+		t.Fatalf("seed event 1 failed: %v", err)
+	}
+	if err := fn.DeleteActivePort(context.Background(), "token_a", key, "node_01"); err != nil {
+		t.Fatalf("seed event 2 failed: %v", err)
+	}
+
+	ctx, cancel := context.WithCancel(context.Background())
+	defer cancel()
+
+	stream, err := fn.Subscribe(ctx, "token_a", controlbackend.SubscriptionScope{OrgID: "org_01", NetworkID: "net_01"}, "1")
+	if err != nil {
+		t.Fatalf("subscribe from cursor failed: %v", err)
+	}
+
+	events := readEvents(t, stream, 1)
+	if events[0].Topic != "active-port.delete" {
+		t.Fatalf("expected replayed delete event, got %s", events[0].Topic)
+	}
+	if events[0].Version != "2" {
+		t.Fatalf("expected replayed version 2, got %s", events[0].Version)
+	}
+}
+
+func readEvents(t *testing.T, stream <-chan controlbackend.Event, want int) []controlbackend.Event {
+	t.Helper()
+
+	out := make([]controlbackend.Event, 0, want)
+	for len(out) < want {
+		select {
+		case event := <-stream:
+			out = append(out, event)
+		case <-time.After(2 * time.Second):
+			t.Fatalf("timed out waiting for event %d", len(out)+1)
+		}
+	}
+	return out
 }
 
 func seedFunctionsStore(t *testing.T, store *FunctionStore) {
