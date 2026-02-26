@@ -1,5 +1,13 @@
 # Shared Learnings
 
+## 2026-02-26 - Deterministic mock backend storage introduced
+
+- Agent/Track: foundation-infra
+- Context: M2 step 19 mock backend storage.
+- Learning: Mock state now uses in-memory maps with fixture loading and deterministic snapshot ordering to keep tests stable.
+- Action taken: Added `packages/control-backend/mock` storage primitives and fixture tests.
+- Follow-up: Query/mutation/subscription steps should reuse this storage layer for consistent behavior.
+
 ## 2026-02-26 - ControlBackend error taxonomy established
 
 - Agent/Track: foundation-infra

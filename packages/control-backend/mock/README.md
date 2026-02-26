@@ -1,0 +1,7 @@
+# Mock Control Backend Storage
+
+Deterministic in-memory storage primitives for backend-agnostic runtime development.
+
+- No external services or network dependencies.
+- Fixture-first loading for repeatable tests.
+- Stable snapshot ordering for predictable assertions.

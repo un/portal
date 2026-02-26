@@ -291,7 +291,7 @@
         "Test fixtures are easy to load",
         "No external dependency is required"
       ],
-      "completed": false
+      "completed": true
     },
     {
       "serial": 20,

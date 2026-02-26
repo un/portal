@@ -1,5 +1,13 @@
 # Foundation/Infra Learnings
 
+## 2026-02-26 - Mock storage foundation supports deterministic fixtures
+
+- Context: Step 19 required in-memory backend storage with easy fixture loading and no external dependencies.
+- Learning: Using fixture slices plus sorted snapshot output gives deterministic assertions while keeping internal maps efficient.
+- Action taken: Added `mock` storage primitives, fixture loader, deterministic snapshot logic, and storage tests; marked step 19 complete.
+- Needs cross-track share: yes
+- Follow-up: Step 20 should layer query methods on this storage without bypassing canonical route-key handling.
+
 ## 2026-02-26 - Typed backend errors now encode retry policy
 
 - Context: Step 18 required exhaustive error categories with explicit retry semantics and mapping tests.
