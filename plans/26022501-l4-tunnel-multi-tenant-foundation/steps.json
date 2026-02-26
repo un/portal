@@ -720,7 +720,7 @@
         "Unauthorized access is denied",
         "Auth tests pass"
       ],
-      "completed": false
+      "completed": true
     },
     {
       "serial": 59,
