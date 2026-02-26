@@ -126,7 +126,7 @@
         "Shared packages resolve correctly",
         "Toolchain version is pinned"
       ],
-      "completed": false
+      "completed": true
     },
     {
       "serial": 5,

@@ -1,5 +1,13 @@
 # Foundation/Infra Learnings
 
+## 2026-02-26 - Pin Go toolchain at workspace root
+
+- Context: Step 4 required a working Go workspace for relay and agent CLI with shared package resolution.
+- Learning: A root `go.work` plus per-module `go.mod` entries keeps runtime binaries and shared contracts independently evolvable while still testable from root.
+- Action taken: Added `.go-version`, `go.work`, and Go modules for `apps/relay`, `apps/agent-cli`, and `packages/control-backend`; marked step 4 complete.
+- Needs cross-track share: yes
+- Follow-up: Keep new Go modules in `go.work` as they are introduced to preserve root-level testability.
+
 ## 2026-02-26 - Directory scaffolding enables parallel tracks
 
 - Context: Step 3 required architecture-aligned monorepo layout with discoverable boundaries.

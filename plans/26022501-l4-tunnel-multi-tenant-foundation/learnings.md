@@ -1,5 +1,13 @@
 # Shared Learnings
 
+## 2026-02-26 - Go workspace baseline established
+
+- Agent/Track: foundation-infra
+- Context: M1 step 4 Go workspace initialization.
+- Learning: Root `go.work` and pinned `1.26.0` toolchain now define the baseline for relay, agent CLI, and shared backend contracts.
+- Action taken: Added `.go-version`, `go.work`, and initial module scaffolds under `apps/*` and `packages/control-backend`.
+- Follow-up: New Go code should align to these module paths and root workspace checks.
+
 ## 2026-02-26 - Monorepo skeleton is now canonical
 
 - Agent/Track: foundation-infra
