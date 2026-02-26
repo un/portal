@@ -37,9 +37,7 @@ func Model() Schema {
 				Name:     "orgs",
 				Fields:   []string{"id", "slug", "name", "created_at"},
 				Required: []string{"id", "slug", "name", "created_at"},
-				Indexes: []IndexSchema{
-					{Name: "by_slug", Fields: []string{"slug"}},
-				},
+				Indexes:  []IndexSchema{{Name: "by_slug", Fields: []string{"slug"}}},
 			},
 			"memberships": {
 				Name:     "memberships",

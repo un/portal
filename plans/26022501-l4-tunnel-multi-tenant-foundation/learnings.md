@@ -1,5 +1,13 @@
 # Shared Learnings
 
+## 2026-02-26 - Membership checks must be centralized
+
+- Agent/Track: control-plane (M5/S58)
+- Context: Convex auth and membership enforcement added for org-scoped operations.
+- Learning: Query and mutation paths should share one membership authorizer that verifies token identity, tenant match, and membership to prevent policy drift.
+- Action taken: Added `MembershipAuthorizer` in `packages/control-backend/convex` with explicit deny-path tests.
+- Follow-up: Runtime/relay-facing adapters should call this check before any org/network read or write.
+
 ## 2026-02-26 - Relay resilience test scenarios established
 
 - Agent/Track: relay-data-plane
