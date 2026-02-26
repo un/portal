@@ -33,13 +33,19 @@ type LeaseFixture struct {
 	Lease controlbackend.Lease
 }
 
+type EnrollmentFixture struct {
+	NodeID   string
+	Enrolled bool
+}
+
 type Fixture struct {
-	Identities []IdentityFixture
-	Routes     []RouteFixture
-	Policies   []PolicyFixture
-	Active     []ActivePortFixture
-	Leases     []LeaseFixture
-	Events     []controlbackend.Event
+	Identities  []IdentityFixture
+	Routes      []RouteFixture
+	Policies    []PolicyFixture
+	Active      []ActivePortFixture
+	Leases      []LeaseFixture
+	Enrollments []EnrollmentFixture
+	Events      []controlbackend.Event
 }
 
 type Storage struct {
@@ -50,6 +56,7 @@ type Storage struct {
 	policies   map[string]controlbackend.Policy
 	active     map[string]controlbackend.ActivePort
 	leases     map[string]controlbackend.Lease
+	enrollment map[string]bool
 	events     []controlbackend.Event
 }
 
@@ -60,6 +67,7 @@ func NewStorage() *Storage {
 		policies:   map[string]controlbackend.Policy{},
 		active:     map[string]controlbackend.ActivePort{},
 		leases:     map[string]controlbackend.Lease{},
+		enrollment: map[string]bool{},
 		events:     []controlbackend.Event{},
 	}
 }
@@ -81,6 +89,7 @@ func (s *Storage) LoadFixture(fixture Fixture) error {
 	policies := map[string]controlbackend.Policy{}
 	active := map[string]controlbackend.ActivePort{}
 	leases := map[string]controlbackend.Lease{}
+	enrollment := map[string]bool{}
 	events := append([]controlbackend.Event{}, fixture.Events...)
 
 	for _, item := range fixture.Identities {
@@ -127,11 +136,20 @@ func (s *Storage) LoadFixture(fixture Fixture) error {
 		leases[item.Lease.LeaseID] = item.Lease
 	}
 
+	for _, item := range fixture.Enrollments {
+		nodeID := strings.ToLower(strings.TrimSpace(item.NodeID))
+		if nodeID == "" {
+			return fmt.Errorf("enrollment fixture node_id is required")
+		}
+		enrollment[nodeID] = item.Enrolled
+	}
+
 	s.identities = identities
 	s.routes = routes
 	s.policies = policies
 	s.active = active
 	s.leases = leases
+	s.enrollment = enrollment
 	s.events = events
 
 	return nil
@@ -167,6 +185,11 @@ func (s *Storage) Snapshot() Fixture {
 	leaseKeys := sortedKeysFromLeaseMap(s.leases)
 	for _, key := range leaseKeys {
 		fixture.Leases = append(fixture.Leases, LeaseFixture{Lease: s.leases[key]})
+	}
+
+	enrollmentKeys := sortedKeysFromEnrollmentMap(s.enrollment)
+	for _, nodeID := range enrollmentKeys {
+		fixture.Enrollments = append(fixture.Enrollments, EnrollmentFixture{NodeID: nodeID, Enrolled: s.enrollment[nodeID]})
 	}
 
 	fixture.Events = append([]controlbackend.Event{}, s.events...)
@@ -263,6 +286,97 @@ func (s *Storage) ListActivePorts(_ context.Context, scope controlbackend.Subscr
 	return active, nil
 }
 
+func (s *Storage) UpsertActivePort(_ context.Context, activePort controlbackend.ActivePort) error {
+	canonical, err := controlbackend.CanonicalRouteKey(activePort.Key)
+	if err != nil {
+		return controlbackend.NewBackendError("mock.upsertActivePort", controlbackend.ErrorUnknown, "invalid active port key", err)
+	}
+	if strings.TrimSpace(activePort.Advertiser) == "" {
+		return controlbackend.NewBackendError("mock.upsertActivePort", controlbackend.ErrorUnknown, "advertiser is required", nil)
+	}
+
+	advertiser := strings.ToLower(strings.TrimSpace(activePort.Advertiser))
+	activePort.Advertiser = advertiser
+
+	s.mu.Lock()
+	defer s.mu.Unlock()
+
+	s.active[fmt.Sprintf("%s::%s", canonical, advertiser)] = activePort
+	s.events = append(s.events, controlbackend.Event{Topic: "active-port.upsert", Version: "1"})
+	return nil
+}
+
+func (s *Storage) DeleteActivePort(_ context.Context, key controlbackend.RouteKey, advertiser string) error {
+	canonical, err := controlbackend.CanonicalRouteKey(key)
+	if err != nil {
+		return controlbackend.NewBackendError("mock.deleteActivePort", controlbackend.ErrorUnknown, "invalid active port key", err)
+	}
+	advertiser = strings.ToLower(strings.TrimSpace(advertiser))
+	if advertiser == "" {
+		return controlbackend.NewBackendError("mock.deleteActivePort", controlbackend.ErrorUnknown, "advertiser is required", nil)
+	}
+
+	s.mu.Lock()
+	defer s.mu.Unlock()
+
+	delete(s.active, fmt.Sprintf("%s::%s", canonical, advertiser))
+	s.events = append(s.events, controlbackend.Event{Topic: "active-port.delete", Version: "1"})
+	return nil
+}
+
+func (s *Storage) RenewLease(_ context.Context, renewal controlbackend.LeaseRenewal) (controlbackend.Lease, error) {
+	if strings.TrimSpace(renewal.LeaseID) == "" {
+		return controlbackend.Lease{}, controlbackend.NewBackendError("mock.renewLease", controlbackend.ErrorLeaseExpired, "lease_id is required", nil)
+	}
+	if renewal.TTLSecond <= 0 {
+		return controlbackend.Lease{}, controlbackend.NewBackendError("mock.renewLease", controlbackend.ErrorLeaseExpired, "ttl_seconds must be positive", nil)
+	}
+
+	s.mu.Lock()
+	defer s.mu.Unlock()
+
+	leaseID := strings.TrimSpace(renewal.LeaseID)
+	lease := s.leases[leaseID]
+	lease.LeaseID = leaseID
+	lease.ExpiresAtMS = lease.ExpiresAtMS + renewal.TTLSecond*1000
+	if lease.ExpiresAtMS == 0 {
+		lease.ExpiresAtMS = renewal.TTLSecond * 1000
+	}
+
+	s.leases[leaseID] = lease
+	s.events = append(s.events, controlbackend.Event{Topic: "lease.renew", Version: "1"})
+
+	return lease, nil
+}
+
+func (s *Storage) RevokeLease(_ context.Context, leaseID string) error {
+	leaseID = strings.TrimSpace(leaseID)
+	if leaseID == "" {
+		return controlbackend.NewBackendError("mock.revokeLease", controlbackend.ErrorUnknown, "lease_id is required", nil)
+	}
+
+	s.mu.Lock()
+	defer s.mu.Unlock()
+
+	delete(s.leases, leaseID)
+	s.events = append(s.events, controlbackend.Event{Topic: "lease.revoke", Version: "1"})
+	return nil
+}
+
+func (s *Storage) SetEnrollmentState(nodeID string, enrolled bool) error {
+	nodeID = strings.ToLower(strings.TrimSpace(nodeID))
+	if nodeID == "" {
+		return controlbackend.NewBackendError("mock.setEnrollmentState", controlbackend.ErrorUnknown, "node_id is required", nil)
+	}
+
+	s.mu.Lock()
+	defer s.mu.Unlock()
+
+	s.enrollment[nodeID] = enrolled
+	s.events = append(s.events, controlbackend.Event{Topic: "enrollment.update", Version: "1"})
+	return nil
+}
+
 func sortedKeysFromIdentityMap(values map[string]controlbackend.Identity) []string {
 	keys := make([]string, 0, len(values))
 	for key := range values {
@@ -300,6 +414,15 @@ func sortedKeysFromActiveMap(values map[string]controlbackend.ActivePort) []stri
 }
 
 func sortedKeysFromLeaseMap(values map[string]controlbackend.Lease) []string {
+	keys := make([]string, 0, len(values))
+	for key := range values {
+		keys = append(keys, key)
+	}
+	sort.Strings(keys)
+	return keys
+}
+
+func sortedKeysFromEnrollmentMap(values map[string]bool) []string {
 	keys := make([]string, 0, len(values))
 	for key := range values {
 		keys = append(keys, key)

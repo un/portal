@@ -1,5 +1,13 @@
 # Foundation/Infra Learnings
 
+## 2026-02-26 - Mock mutations are idempotent and lease-safe
+
+- Context: Step 21 required active-port, lease, and enrollment mutations with consistent behavior.
+- Learning: Treating upsert/delete operations as idempotent by canonical key makes sync-applier retries safe.
+- Action taken: Added mutation methods for active ports, leases, and enrollment state plus mutation-focused tests; marked step 21 complete.
+- Needs cross-track share: yes
+- Follow-up: Step 22 should expose deterministic event subscriptions over these mutation events.
+
 ## 2026-02-26 - Mock query layer now enforces tenant scope
 
 - Context: Step 20 required route/policy/active-port query methods with tenant-safe behavior.

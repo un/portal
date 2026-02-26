@@ -313,7 +313,7 @@
         "Lease updates behave consistently",
         "Mutation tests pass"
       ],
-      "completed": false
+      "completed": true
     },
     {
       "serial": 22,

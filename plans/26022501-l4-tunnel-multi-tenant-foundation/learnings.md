@@ -1,5 +1,13 @@
 # Shared Learnings
 
+## 2026-02-26 - Mock mutation semantics now defined
+
+- Agent/Track: foundation-infra
+- Context: M2 step 21 mutation implementation.
+- Learning: Active-port upsert/delete are now idempotent by canonical key, lease renewals are consistent, and enrollment state updates are persisted in-memory.
+- Action taken: Added mutation APIs and mutation unit tests in the mock backend package.
+- Follow-up: Event subscription layer should stream these mutations in deterministic order.
+
 ## 2026-02-26 - Mock backend query contract implemented
 
 - Agent/Track: foundation-infra

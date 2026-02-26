@@ -6,3 +6,4 @@ Deterministic in-memory storage primitives for backend-agnostic runtime developm
 - Fixture-first loading for repeatable tests.
 - Stable snapshot ordering for predictable assertions.
 - Query helpers enforce org/network scope filtering.
+- Mutation helpers support idempotent active-port updates and lease renewals.
