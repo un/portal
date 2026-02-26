@@ -1,5 +1,13 @@
 # Shared Learnings
 
+## 2026-02-26 - Canonical route key contract locked
+
+- Agent/Track: foundation-infra
+- Context: M2 step 13 route key definition.
+- Learning: Canonical route keys must use normalized `<org>/<network>/<node>/<port>` form with strict ID regex and non-zero port validation.
+- Action taken: Added route key contract doc and matching Go normalization/canonicalization helpers with tests.
+- Follow-up: All route lookups and active-port writes should normalize keys before use.
+
 ## 2026-02-26 - Foundation smoke gate established
 
 - Agent/Track: foundation-infra

@@ -1,5 +1,13 @@
 # Foundation/Infra Learnings
 
+## 2026-02-26 - Route key contract now machine-checkable
+
+- Context: Step 13 required canonical route key format and strict normalization rules.
+- Learning: Pairing a written contract with helper functions/tests reduces drift between documentation and runtime key handling.
+- Action taken: Added `route-key-contract.md` plus `NormalizeRouteKey`/`CanonicalRouteKey` helpers and tests; marked step 13 complete.
+- Needs cross-track share: yes
+- Follow-up: Relay/runtime lookup paths should use canonicalized keys before map/table operations.
+
 ## 2026-02-26 - Foundation smoke suite wired to CI
 
 - Context: Step 12 required baseline smoke coverage for builds, lint, and startup behavior.

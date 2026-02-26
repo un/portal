@@ -225,7 +225,7 @@
         "Validation and normalization rules are explicit",
         "Cross-tenant ambiguity is impossible"
       ],
-      "completed": false
+      "completed": true
     },
     {
       "serial": 14,
