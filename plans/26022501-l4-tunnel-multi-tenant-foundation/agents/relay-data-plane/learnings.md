@@ -4,6 +4,14 @@ Track scope: relay auth/session, routing, stream lifecycle, limits, and observab
 
 Prepend new entries at the top.
 
+## 2026-02-26 - Step 31 close and drain enforcement
+
+- Context: Step 31 required CLOSE handling with half-close behavior and drain deadlines.
+- Learning: Closing write sides first (`CloseWrite` when available) preserves half-close semantics while a bounded drain timer prevents stuck streams from blocking resource cleanup.
+- Action taken: Added `StreamTerminator` and `DrainUntil` helpers plus tests for half-close usage and deadline-enforced force close.
+- Needs cross-track share: yes
+- Follow-up: Runtime should enter drain mode with explicit timeout and treat relay drain-timeout close as expected forced shutdown.
+
 ## 2026-02-26 - Step 30 duplex forwarding loop behavior
 
 - Context: Step 30 required DATA frame forwarding with deadlock-safe backpressure handling.

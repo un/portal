@@ -1,5 +1,13 @@
 # Shared Learnings
 
+## 2026-02-26 - Relay CLOSE drain deadline contract
+
+- Agent/Track: relay-data-plane
+- Context: M3 step 31 CLOSE/drain semantics.
+- Learning: Relay close path now half-closes both directions first and enforces a bounded drain deadline before force-close.
+- Action taken: Added close/drain helpers with tests for half-close behavior and timeout-based cleanup.
+- Follow-up: Runtime should expect forced close after drain timeout and avoid retrying already-draining streams.
+
 ## 2026-02-26 - Relay DATA forwarding cancellation semantics
 
 - Agent/Track: relay-data-plane
