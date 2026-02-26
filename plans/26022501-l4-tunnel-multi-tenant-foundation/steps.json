@@ -1,0 +1,990 @@
+{
+  "plan": "26022501-l4-tunnel-multi-tenant-foundation",
+  "milestones": [
+    {
+      "id": "M1",
+      "name": "Foundation and repo setup",
+      "step_range": [1, 12],
+      "depends_on": []
+    },
+    {
+      "id": "M2",
+      "name": "Contracts and mock backend",
+      "step_range": [13, 24],
+      "depends_on": ["M1"]
+    },
+    {
+      "id": "M3",
+      "name": "Relay data plane",
+      "step_range": [25, 38],
+      "depends_on": ["M2"]
+    },
+    {
+      "id": "M4",
+      "name": "Agent runtime",
+      "step_range": [39, 56],
+      "depends_on": ["M2"]
+    },
+    {
+      "id": "M5",
+      "name": "Convex and Go client integration",
+      "step_range": [57, 66],
+      "depends_on": ["M2"]
+    },
+    {
+      "id": "M6",
+      "name": "Security hardening",
+      "step_range": [67, 68],
+      "depends_on": ["M3", "M4", "M5"]
+    },
+    {
+      "id": "M7",
+      "name": "Surfaces and platform delivery",
+      "step_range": [69, 77],
+      "depends_on": ["M4", "M5"]
+    },
+    {
+      "id": "M8",
+      "name": "Performance ops and rollout",
+      "step_range": [78, 82],
+      "depends_on": ["M6", "M7"]
+    }
+  ],
+  "agent_tracks": [
+    {
+      "id": "foundation-infra",
+      "milestones": ["M1", "M2"],
+      "local_learnings": "plans/26022501-l4-tunnel-multi-tenant-foundation/agents/foundation-infra/learnings.md"
+    },
+    {
+      "id": "relay-data-plane",
+      "milestones": ["M3"],
+      "local_learnings": "plans/26022501-l4-tunnel-multi-tenant-foundation/agents/relay-data-plane/learnings.md"
+    },
+    {
+      "id": "agent-runtime",
+      "milestones": ["M4"],
+      "local_learnings": "plans/26022501-l4-tunnel-multi-tenant-foundation/agents/agent-runtime/learnings.md"
+    },
+    {
+      "id": "control-plane",
+      "milestones": ["M5"],
+      "local_learnings": "plans/26022501-l4-tunnel-multi-tenant-foundation/agents/control-plane/learnings.md"
+    },
+    {
+      "id": "surfaces-platform",
+      "milestones": ["M7"],
+      "local_learnings": "plans/26022501-l4-tunnel-multi-tenant-foundation/agents/surfaces-platform/learnings.md"
+    },
+    {
+      "id": "perf-ops",
+      "milestones": ["M8"],
+      "local_learnings": "plans/26022501-l4-tunnel-multi-tenant-foundation/agents/perf-ops/learnings.md"
+    }
+  ],
+  "shared_learnings": "plans/26022501-l4-tunnel-multi-tenant-foundation/learnings.md",
+  "steps": [
+    {
+      "serial": 1,
+      "name": "Lock scope and SLOs",
+      "description": "Finalize a short scope record for TCP-only tunneling, on-demand connect, and 15-minute warm idle reuse. Include measurable targets for first-connect latency and reliability.",
+      "success_factors": [
+        "Scope document is approved",
+        "Sub-2s connect target is explicit",
+        "Out-of-scope boundaries are clear"
+      ],
+      "completed": false
+    },
+    {
+      "serial": 2,
+      "name": "Define four system boundaries",
+      "description": "Document exact responsibilities and interfaces for relay, agent runtime, Convex control plane plus Go client, and web/iOS delivery surfaces.",
+      "success_factors": [
+        "Boundaries are written and non-overlapping",
+        "Interface ownership is assigned",
+        "Cross-system dependencies are listed"
+      ],
+      "completed": false
+    },
+    {
+      "serial": 3,
+      "name": "Scaffold monorepo layout",
+      "description": "Create monorepo folders for apps, shared packages, infra, and scripts matching the architecture plan.",
+      "success_factors": [
+        "Folder structure matches plan",
+        "Placeholder READMEs exist per top-level area",
+        "Team can navigate component boundaries"
+      ],
+      "completed": false
+    },
+    {
+      "serial": 4,
+      "name": "Initialize Go workspace",
+      "description": "Set up Go modules/workspace for relay and agent CLI with shared internal packages and consistent toolchain version pinning.",
+      "success_factors": [
+        "Go workspace builds locally",
+        "Shared packages resolve correctly",
+        "Toolchain version is pinned"
+      ],
+      "completed": false
+    },
+    {
+      "serial": 5,
+      "name": "Initialize web workspace",
+      "description": "Set up Next.js TypeScript workspace for control panel, including lint, typecheck, and test scripts.",
+      "success_factors": [
+        "Web app boots locally",
+        "Lint and typecheck run from root",
+        "Test command scaffold exists"
+      ],
+      "completed": false
+    },
+    {
+      "serial": 6,
+      "name": "Create protocol package scaffold",
+      "description": "Add a shared package for versioned tunnel protocol docs, message schemas, and compatibility notes.",
+      "success_factors": [
+        "Protocol package is discoverable",
+        "Versioning file exists",
+        "Schema placeholders are created"
+      ],
+      "completed": false
+    },
+    {
+      "serial": 7,
+      "name": "Create control-backend package scaffold",
+      "description": "Add shared Go interfaces for control-plane operations so runtime code is backend-agnostic before Convex adapter integration.",
+      "success_factors": [
+        "Interfaces compile",
+        "No direct Convex dependency in runtime path",
+        "Package has usage examples"
+      ],
+      "completed": false
+    },
+    {
+      "serial": 8,
+      "name": "Add root CI matrix",
+      "description": "Create CI workflows for Go, TypeScript, and iOS-touching checks with clear required gates.",
+      "success_factors": [
+        "CI runs by language matrix",
+        "Required checks are documented",
+        "Failing checks block merge"
+      ],
+      "completed": false
+    },
+    {
+      "serial": 9,
+      "name": "Define CODEOWNERS and review gates",
+      "description": "Protect protocol, security, and control-backend paths with ownership rules and mandatory reviews.",
+      "success_factors": [
+        "CODEOWNERS file exists",
+        "Sensitive paths are protected",
+        "Review requirements are explicit"
+      ],
+      "completed": false
+    },
+    {
+      "serial": 10,
+      "name": "Add env and secrets templates",
+      "description": "Create example env templates and secret handling guidance for local development and CI.",
+      "success_factors": [
+        "No secrets are hardcoded",
+        "Template files are present",
+        "Setup instructions are clear"
+      ],
+      "completed": false
+    },
+    {
+      "serial": 11,
+      "name": "Setup local dev scripts",
+      "description": "Add scripts for local startup of relay, mock backend, and web app to reduce setup friction.",
+      "success_factors": [
+        "Single command bootstraps local stack",
+        "Script docs include prerequisites",
+        "Developers can run smoke workflow"
+      ],
+      "completed": false
+    },
+    {
+      "serial": 12,
+      "name": "Run foundation smoke tests",
+      "description": "Create and execute baseline smoke checks for repo health: builds, lint, and empty-runtime startup.",
+      "success_factors": [
+        "Smoke checks pass in CI",
+        "Build and lint pass across workspaces",
+        "Startup scripts run without errors"
+      ],
+      "completed": false
+    },
+    {
+      "serial": 13,
+      "name": "Define route key contract",
+      "description": "Document canonical routing key format `(org_id, network_id, server_node_id, remote_port)` and validation rules.",
+      "success_factors": [
+        "Contract includes examples",
+        "Validation and normalization rules are explicit",
+        "Cross-tenant ambiguity is impossible"
+      ],
+      "completed": false
+    },
+    {
+      "serial": 14,
+      "name": "Finalize connection state machine",
+      "description": "Lock DISCONNECTED, CONNECTING, ACTIVE, WARM_IDLE, DRAINING, and ERROR_BACKOFF transitions with trigger conditions.",
+      "success_factors": [
+        "All transitions are documented",
+        "Timer and timeout ownership is clear",
+        "Invalid transitions are rejected"
+      ],
+      "completed": false
+    },
+    {
+      "serial": 15,
+      "name": "Finalize wire protocol messages",
+      "description": "Specify frame/message schemas for open, data, close, renew, errors, and version negotiation.",
+      "success_factors": [
+        "Field-level schema is complete",
+        "Version negotiation strategy exists",
+        "Compatibility notes are documented"
+      ],
+      "completed": false
+    },
+    {
+      "serial": 16,
+      "name": "Add contract tests for protocol",
+      "description": "Create automated tests for protocol encoding/decoding, schema validation, and backward compatibility behavior.",
+      "success_factors": [
+        "Encode/decode tests pass",
+        "Invalid frames fail predictably",
+        "Compatibility tests run in CI"
+      ],
+      "completed": false
+    },
+    {
+      "serial": 17,
+      "name": "Define ControlBackend interfaces",
+      "description": "Specify interfaces for auth validation, mapping queries, policy reads, active-port writes, leases, and realtime subscriptions.",
+      "success_factors": [
+        "Interfaces cover required operations",
+        "Method semantics are documented",
+        "Runtime code compiles against interface"
+      ],
+      "completed": false
+    },
+    {
+      "serial": 18,
+      "name": "Create ControlBackend error model",
+      "description": "Define typed errors and retry categories so agents can distinguish auth failures, transient errors, and policy denies.",
+      "success_factors": [
+        "Error categories are exhaustive",
+        "Retry vs fail-fast rules are explicit",
+        "Error mapping tests are added"
+      ],
+      "completed": false
+    },
+    {
+      "serial": 19,
+      "name": "Implement mock backend storage",
+      "description": "Build in-memory storage for identities, policies, active ports, and events to support backend-agnostic runtime development.",
+      "success_factors": [
+        "Mock backend is deterministic",
+        "Test fixtures are easy to load",
+        "No external dependency is required"
+      ],
+      "completed": false
+    },
+    {
+      "serial": 20,
+      "name": "Implement mock backend queries",
+      "description": "Add query methods for route lookup, policy reads, and active mapping retrieval.",
+      "success_factors": [
+        "Query methods return expected shapes",
+        "Tenant scoping is enforced",
+        "Query unit tests pass"
+      ],
+      "completed": false
+    },
+    {
+      "serial": 21,
+      "name": "Implement mock backend mutations",
+      "description": "Add mutation methods for active-port updates, lease renewals, and enrollment state changes.",
+      "success_factors": [
+        "Mutations are idempotent where required",
+        "Lease updates behave consistently",
+        "Mutation tests pass"
+      ],
+      "completed": false
+    },
+    {
+      "serial": 22,
+      "name": "Implement mock backend subscriptions",
+      "description": "Add realtime event stream behavior for policy changes, active-port updates, and token revocations.",
+      "success_factors": [
+        "Event ordering is deterministic",
+        "Subscription reconnect behavior is testable",
+        "Event tests pass"
+      ],
+      "completed": false
+    },
+    {
+      "serial": 23,
+      "name": "Create backend contract test suite",
+      "description": "Define shared contract tests that every backend adapter (mock and Convex) must pass.",
+      "success_factors": [
+        "Contract suite is reusable",
+        "Mock adapter passes all cases",
+        "Suite runs in CI"
+      ],
+      "completed": false
+    },
+    {
+      "serial": 24,
+      "name": "Publish dev fixtures",
+      "description": "Create deterministic fixtures for users, networks, nodes, policies, and ports to support repeatable tests.",
+      "success_factors": [
+        "Fixtures cover happy and failure paths",
+        "Fixtures are documented",
+        "Tests can run from clean state"
+      ],
+      "completed": false
+    },
+    {
+      "serial": 25,
+      "name": "Scaffold relay service",
+      "description": "Create relay app entrypoint, config wiring, startup lifecycle, and graceful shutdown handling.",
+      "success_factors": [
+        "Relay starts and stops cleanly",
+        "Config validation is enforced",
+        "Lifecycle hooks are testable"
+      ],
+      "completed": false
+    },
+    {
+      "serial": 26,
+      "name": "Implement relay auth handshake",
+      "description": "Add authentication path for agent sessions, including identity extraction and tenant scoping.",
+      "success_factors": [
+        "Valid auth establishes session",
+        "Invalid auth is rejected",
+        "Auth tests cover failure modes"
+      ],
+      "completed": false
+    },
+    {
+      "serial": 27,
+      "name": "Implement relay session registry",
+      "description": "Track active agent sessions with heartbeat/lease metadata and cleanup behavior.",
+      "success_factors": [
+        "Session add/remove is reliable",
+        "Stale sessions are evicted",
+        "Registry unit tests pass"
+      ],
+      "completed": false
+    },
+    {
+      "serial": 28,
+      "name": "Implement tenant route table",
+      "description": "Build route table keyed by canonical mapping identity with strict tenant isolation checks.",
+      "success_factors": [
+        "No cross-tenant collisions",
+        "Route updates are atomic",
+        "Route table tests pass"
+      ],
+      "completed": false
+    },
+    {
+      "serial": 29,
+      "name": "Implement OPEN_STREAM handling",
+      "description": "Handle on-demand stream open requests with policy validation and route resolution.",
+      "success_factors": [
+        "Valid opens reach target server session",
+        "Denied opens return correct errors",
+        "Open handler tests pass"
+      ],
+      "completed": false
+    },
+    {
+      "serial": 30,
+      "name": "Implement DATA forwarding loop",
+      "description": "Add full-duplex data forwarding path with backpressure-safe read/write loops.",
+      "success_factors": [
+        "Data integrity is preserved",
+        "Backpressure does not deadlock",
+        "Forwarding tests pass"
+      ],
+      "completed": false
+    },
+    {
+      "serial": 31,
+      "name": "Implement CLOSE and drain semantics",
+      "description": "Add graceful close behavior, half-close handling, and drain deadlines for active streams.",
+      "success_factors": [
+        "Half-close scenarios work",
+        "Drain deadlines are enforced",
+        "Close-path tests pass"
+      ],
+      "completed": false
+    },
+    {
+      "serial": 32,
+      "name": "Implement warm-idle relay cache",
+      "description": "Add reusable warm connection context with 15-minute inactivity timeout per mapping.",
+      "success_factors": [
+        "Warm state is reused within window",
+        "State expires after timeout",
+        "Cache behavior tests pass"
+      ],
+      "completed": false
+    },
+    {
+      "serial": 33,
+      "name": "Implement idle cleanup scheduler",
+      "description": "Add periodic cleanup jobs for idle mappings, stale leases, and abandoned stream resources.",
+      "success_factors": [
+        "Idle resources are reclaimed",
+        "Cleanup does not drop active streams",
+        "Scheduler tests pass"
+      ],
+      "completed": false
+    },
+    {
+      "serial": 34,
+      "name": "Implement relay limits",
+      "description": "Add configurable rate limits, concurrent stream caps, and per-identity safety guards.",
+      "success_factors": [
+        "Limits are enforced",
+        "Limit breaches are observable",
+        "Limit tests pass"
+      ],
+      "completed": false
+    },
+    {
+      "serial": 35,
+      "name": "Add relay observability",
+      "description": "Instrument metrics, structured logs, and traces for open/close/error/latency paths.",
+      "success_factors": [
+        "Core metrics are emitted",
+        "Logs include tenant-safe context",
+        "Observability checks pass"
+      ],
+      "completed": false
+    },
+    {
+      "serial": 36,
+      "name": "Relay unit tests",
+      "description": "Write focused unit tests for route resolution, auth outcomes, state transitions, and limit enforcement.",
+      "success_factors": [
+        "Critical relay paths are covered",
+        "Failure paths are included",
+        "Coverage gate passes"
+      ],
+      "completed": false
+    },
+    {
+      "serial": 37,
+      "name": "Relay integration tests",
+      "description": "Add integration tests for single-tenant and multi-tenant forwarding, including port overlap scenarios.",
+      "success_factors": [
+        "Multi-tenant isolation is verified",
+        "Port overlap works as designed",
+        "Integration suite is stable"
+      ],
+      "completed": false
+    },
+    {
+      "serial": 38,
+      "name": "Relay resilience tests",
+      "description": "Run failure-injection tests for disconnects, reconnect storms, and stale session cleanup behavior.",
+      "success_factors": [
+        "Recovery behavior is deterministic",
+        "No resource leaks are observed",
+        "Resilience tests pass"
+      ],
+      "completed": false
+    },
+    {
+      "serial": 39,
+      "name": "Scaffold agent CLI",
+      "description": "Create CLI command structure for login, enroll, run-client, run-server, status, and diagnostics.",
+      "success_factors": [
+        "Commands parse correctly",
+        "Help text is complete",
+        "CLI skeleton tests pass"
+      ],
+      "completed": false
+    },
+    {
+      "serial": 40,
+      "name": "Implement credential storage abstraction",
+      "description": "Add secure token storage abstraction with macOS keychain support and test-friendly fallback implementation.",
+      "success_factors": [
+        "Secrets are not stored in plain text",
+        "Keychain path works on macOS",
+        "Storage tests pass"
+      ],
+      "completed": false
+    },
+    {
+      "serial": 41,
+      "name": "Implement login command flow",
+      "description": "Implement CLI web login flow and token persistence using control-backend auth semantics.",
+      "success_factors": [
+        "Login completes successfully",
+        "Token refresh path is supported",
+        "Login flow tests pass"
+      ],
+      "completed": false
+    },
+    {
+      "serial": 42,
+      "name": "Implement enroll bootstrap flow",
+      "description": "Add server enrollment command that exchanges bootstrap credentials for runtime node identity.",
+      "success_factors": [
+        "Enrollment is one-time and secure",
+        "Runtime identity is persisted safely",
+        "Enrollment tests pass"
+      ],
+      "completed": false
+    },
+    {
+      "serial": 43,
+      "name": "Implement server runtime skeleton",
+      "description": "Build remote server mode process lifecycle with session management and stream accept plumbing.",
+      "success_factors": [
+        "Server mode starts and stays healthy",
+        "Session registration works",
+        "Server runtime tests pass"
+      ],
+      "completed": false
+    },
+    {
+      "serial": 44,
+      "name": "Implement client runtime skeleton",
+      "description": "Build always-on client mode process lifecycle with control sync loop and local bind manager.",
+      "success_factors": [
+        "Client mode remains running",
+        "Control sync loop is resilient",
+        "Client runtime tests pass"
+      ],
+      "completed": false
+    },
+    {
+      "serial": 45,
+      "name": "Implement localhost bind manager",
+      "description": "Add listener manager for localhost ports that can bind/unbind dynamically from active mapping updates.",
+      "success_factors": [
+        "Port bind/unbind is reliable",
+        "Binding defaults to 127.0.0.1",
+        "Bind manager tests pass"
+      ],
+      "completed": false
+    },
+    {
+      "serial": 46,
+      "name": "Implement mapping sync applier",
+      "description": "Apply control-plane active-port events to local listener state with idempotent updates.",
+      "success_factors": [
+        "Duplicate events are safe",
+        "Out-of-order updates are handled",
+        "Sync applier tests pass"
+      ],
+      "completed": false
+    },
+    {
+      "serial": 47,
+      "name": "Implement on-demand connect path",
+      "description": "Open remote stream path only when local connection arrives and no warm path currently exists.",
+      "success_factors": [
+        "Lazy connect triggers correctly",
+        "Connect timeout is bounded",
+        "On-demand tests pass"
+      ],
+      "completed": false
+    },
+    {
+      "serial": 48,
+      "name": "Implement full-duplex stream handling",
+      "description": "Wire local socket to tunnel stream with proper half-close handling and error propagation.",
+      "success_factors": [
+        "Bidirectional traffic is lossless",
+        "Half-close is respected",
+        "Stream handling tests pass"
+      ],
+      "completed": false
+    },
+    {
+      "serial": 49,
+      "name": "Implement warm-idle lifecycle",
+      "description": "Move mappings from ACTIVE to WARM_IDLE and reuse context for up to 15 minutes before teardown.",
+      "success_factors": [
+        "Warm reuse works for bursty traffic",
+        "Idle teardown occurs at 15m",
+        "Lifecycle tests pass"
+      ],
+      "completed": false
+    },
+    {
+      "serial": 50,
+      "name": "Implement reconnect and backoff",
+      "description": "Add bounded exponential backoff and recovery flow for dropped sessions and transient failures.",
+      "success_factors": [
+        "Backoff caps are enforced",
+        "Recovery resumes normal forwarding",
+        "Reconnect tests pass"
+      ],
+      "completed": false
+    },
+    {
+      "serial": 51,
+      "name": "Implement draining behavior",
+      "description": "Transition to DRAINING on disable/revoke/shutdown and reject new streams while finishing active ones.",
+      "success_factors": [
+        "New streams are denied in drain",
+        "Existing streams close gracefully",
+        "Drain tests pass"
+      ],
+      "completed": false
+    },
+    {
+      "serial": 52,
+      "name": "Implement server port discovery",
+      "description": "Detect remote listening ports and emit candidate active-port changes for policy evaluation.",
+      "success_factors": [
+        "Discovery detects open and closed ports",
+        "Debounce limits churn",
+        "Discovery tests pass"
+      ],
+      "completed": false
+    },
+    {
+      "serial": 53,
+      "name": "Implement allowlist filtering",
+      "description": "Apply network and node policy allowlists before publishing discovered ports as active.",
+      "success_factors": [
+        "Denied ports never become active",
+        "Allowed ports publish successfully",
+        "Policy filter tests pass"
+      ],
+      "completed": false
+    },
+    {
+      "serial": 54,
+      "name": "Implement local conflict handling",
+      "description": "Handle local port collisions with explicit policy: fail, skip, or configured remap strategy.",
+      "success_factors": [
+        "Collision behavior is deterministic",
+        "User-visible diagnostics are clear",
+        "Conflict tests pass"
+      ],
+      "completed": false
+    },
+    {
+      "serial": 55,
+      "name": "Agent unit test suite",
+      "description": "Create deep unit coverage for state transitions, sync applier logic, reconnect paths, and timer behavior.",
+      "success_factors": [
+        "State machine transitions are covered",
+        "Timer behavior is validated",
+        "Unit test suite is stable"
+      ],
+      "completed": false
+    },
+    {
+      "serial": 56,
+      "name": "Agent e2e tests with mock backend",
+      "description": "Run client-server-relay end-to-end tests over fixed ports and dynamic updates using mock control backend.",
+      "success_factors": [
+        "Static port forwarding works",
+        "Dynamic updates are applied correctly",
+        "E2E tests pass in CI"
+      ],
+      "completed": false
+    },
+    {
+      "serial": 57,
+      "name": "Model Convex schema",
+      "description": "Implement Convex schema for users, orgs, networks, nodes, policies, active ports, leases, and audit events.",
+      "success_factors": [
+        "Schema covers all control entities",
+        "Indexes support primary lookups",
+        "Schema validation passes"
+      ],
+      "completed": false
+    },
+    {
+      "serial": 58,
+      "name": "Implement Convex auth and membership",
+      "description": "Build Convex auth checks and membership enforcement used by all query and mutation paths.",
+      "success_factors": [
+        "Membership checks are centralized",
+        "Unauthorized access is denied",
+        "Auth tests pass"
+      ],
+      "completed": false
+    },
+    {
+      "serial": 59,
+      "name": "Implement Convex queries and mutations",
+      "description": "Add Convex query and mutation functions for mappings, policies, active-port lifecycle, and lease updates.",
+      "success_factors": [
+        "Query/mutation contracts match backend interface",
+        "Idempotency rules are respected",
+        "Function tests pass"
+      ],
+      "completed": false
+    },
+    {
+      "serial": 60,
+      "name": "Implement Convex realtime subscriptions",
+      "description": "Add subscription streams for active-port, policy, and revocation events with ordering/reconnect behavior.",
+      "success_factors": [
+        "Subscriptions deliver required events",
+        "Reconnect and replay semantics are defined",
+        "Realtime tests pass"
+      ],
+      "completed": false
+    },
+    {
+      "serial": 61,
+      "name": "Build external Go Convex client",
+      "description": "In a separate sibling folder, implement Go client features with parity checklist against the Rust library.",
+      "success_factors": [
+        "Queries, mutations, subscriptions are implemented",
+        "Auth and error behaviors are covered",
+        "Parity checklist is tracked"
+      ],
+      "completed": false
+    },
+    {
+      "serial": 62,
+      "name": "Run Go client parity tests",
+      "description": "Execute parity tests between Go and Rust client behavior for success, failure, retry, and reconnect scenarios.",
+      "success_factors": [
+        "Parity test suite is automated",
+        "Behavior mismatches are resolved",
+        "Parity report is documented"
+      ],
+      "completed": false
+    },
+    {
+      "serial": 63,
+      "name": "Integrate Convex adapter",
+      "description": "Add Convex-backed ControlBackend adapter in monorepo using the external Go client dependency.",
+      "success_factors": [
+        "Adapter compiles and wires cleanly",
+        "Runtime remains interface-driven",
+        "Adapter unit tests pass"
+      ],
+      "completed": false
+    },
+    {
+      "serial": 64,
+      "name": "Run adapter contract tests",
+      "description": "Run shared ControlBackend contract suite against Convex adapter and compare with mock behavior.",
+      "success_factors": [
+        "All contract tests pass",
+        "No behavioral drift from mock contract",
+        "Contract tests run in CI"
+      ],
+      "completed": false
+    },
+    {
+      "serial": 65,
+      "name": "Real Convex end-to-end tests",
+      "description": "Execute full client-server-relay integration tests using real Convex control state and realtime updates.",
+      "success_factors": [
+        "Mappings sync correctly from Convex",
+        "Realtime changes apply without restart",
+        "E2E suite passes"
+      ],
+      "completed": false
+    },
+    {
+      "serial": 66,
+      "name": "Realtime resilience tests",
+      "description": "Test dropped subscription recovery, missed-event replay, and reconnect ordering correctness.",
+      "success_factors": [
+        "Missed updates are recovered safely",
+        "Ordering constraints hold",
+        "Resilience tests pass"
+      ],
+      "completed": false
+    },
+    {
+      "serial": 67,
+      "name": "Cross-tenant security tests",
+      "description": "Add security tests proving cross-tenant stream opens, mapping reads, and policy bypass attempts are denied.",
+      "success_factors": [
+        "Unauthorized cross-tenant access is blocked",
+        "Deny events are audited",
+        "Security tests pass"
+      ],
+      "completed": false
+    },
+    {
+      "serial": 68,
+      "name": "Revocation and drain security tests",
+      "description": "Test token/policy revocation behavior to ensure active mappings drain promptly and new streams are denied immediately.",
+      "success_factors": [
+        "Revoked identities lose access quickly",
+        "Drain behavior is deterministic",
+        "Revocation tests pass"
+      ],
+      "completed": false
+    },
+    {
+      "serial": 69,
+      "name": "Build web auth and onboarding",
+      "description": "Implement web login, network creation, and node enrollment UX flows used by CLI and operators.",
+      "success_factors": [
+        "Login flow works end-to-end",
+        "Onboarding creates valid network state",
+        "Web auth tests pass"
+      ],
+      "completed": false
+    },
+    {
+      "serial": 70,
+      "name": "Build web policy and monitoring pages",
+      "description": "Implement control pages for policy editing, active port visibility, and audit event inspection.",
+      "success_factors": [
+        "Policy changes persist correctly",
+        "Active port state is visible",
+        "Audit events are queryable"
+      ],
+      "completed": false
+    },
+    {
+      "serial": 71,
+      "name": "Web integration tests",
+      "description": "Add integration tests for critical admin workflows including auth, policy updates, and revocation actions.",
+      "success_factors": [
+        "Core workflows are covered",
+        "Regression tests are stable",
+        "Integration tests pass in CI"
+      ],
+      "completed": false
+    },
+    {
+      "serial": 72,
+      "name": "Scaffold iOS client",
+      "description": "Create iOS project skeleton with auth bootstrap and basic connection status UI for tunnel session control.",
+      "success_factors": [
+        "iOS app builds successfully",
+        "Auth bootstrap path exists",
+        "Basic status UI is functional"
+      ],
+      "completed": false
+    },
+    {
+      "serial": 73,
+      "name": "Implement iOS mapping sync",
+      "description": "Implement Convex-driven mapping updates and listener/session preparation behavior for iOS client mode.",
+      "success_factors": [
+        "Mapping updates are applied correctly",
+        "Session state reflects control changes",
+        "iOS sync tests pass"
+      ],
+      "completed": false
+    },
+    {
+      "serial": 74,
+      "name": "Implement iOS on-demand tunnel behavior",
+      "description": "Implement CONNECTING to ACTIVE path and warm-idle reuse semantics for supported iOS session model.",
+      "success_factors": [
+        "On-demand behavior works",
+        "Warm idle reuse is functional",
+        "iOS tunnel tests pass"
+      ],
+      "completed": false
+    },
+    {
+      "serial": 75,
+      "name": "Validate iOS lifecycle constraints",
+      "description": "Test foreground/background behavior and document operational limits and UX fallbacks.",
+      "success_factors": [
+        "Background limits are documented",
+        "Fallback UX is defined",
+        "Lifecycle tests pass"
+      ],
+      "completed": false
+    },
+    {
+      "serial": 76,
+      "name": "Build macOS packaging",
+      "description": "Create packaging and install workflow for macOS client and server agent CLIs with startup integration.",
+      "success_factors": [
+        "Install path is reproducible",
+        "Startup management works",
+        "Packaging smoke tests pass"
+      ],
+      "completed": false
+    },
+    {
+      "serial": 77,
+      "name": "Build Linux packaging",
+      "description": "Create Linux packaging and service templates for future parity rollout.",
+      "success_factors": [
+        "Linux artifacts are produced",
+        "Service templates are documented",
+        "Packaging tests pass"
+      ],
+      "completed": false
+    },
+    {
+      "serial": 78,
+      "name": "Create performance harness",
+      "description": "Build test harness for measuring first-connect latency, warm-idle reuse latency, and throughput under load.",
+      "success_factors": [
+        "Harness captures key metrics",
+        "Benchmarks are repeatable",
+        "Performance tests run in CI or nightly"
+      ],
+      "completed": false
+    },
+    {
+      "serial": 79,
+      "name": "Tune to latency and stability targets",
+      "description": "Run performance suite and tune hotspots until first-connect and reconnect behavior meets stated targets.",
+      "success_factors": [
+        "Sub-2s connect target is met",
+        "Warm-idle churn is reduced",
+        "Tuning changes are documented"
+      ],
+      "completed": false
+    },
+    {
+      "serial": 80,
+      "name": "Finalize observability dashboards",
+      "description": "Create operational dashboards and alerts for stream errors, connect latency, session churn, and policy denies.",
+      "success_factors": [
+        "Dashboards show core SLOs",
+        "Actionable alerts are configured",
+        "On-call runbook references metrics"
+      ],
+      "completed": false
+    },
+    {
+      "serial": 81,
+      "name": "Production readiness review",
+      "description": "Run a final readiness checklist across security, reliability, rollback, and incident response expectations.",
+      "success_factors": [
+        "Readiness checklist is complete",
+        "Rollback plan is validated",
+        "Risk sign-off is recorded"
+      ],
+      "completed": false
+    },
+    {
+      "serial": 82,
+      "name": "Define canary rollout plan",
+      "description": "Prepare staged rollout sequence with success metrics, failure triggers, and rollback criteria.",
+      "success_factors": [
+        "Canary stages are defined",
+        "Success and rollback metrics are explicit",
+        "Runbook is ready for launch"
+      ],
+      "completed": false
+    }
+  ]
+}
