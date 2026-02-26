@@ -1,5 +1,13 @@
 # Shared Learnings
 
+## 2026-02-26 - ControlBackend interface surface finalized for M2
+
+- Agent/Track: foundation-infra
+- Context: M2 step 17 interface definition.
+- Learning: `ControlBackend` now composes explicit sub-interfaces for auth, mapping, policy, active-port, lease, and realtime operations with documented semantics.
+- Action taken: Updated interface contracts and usage examples; added method semantics documentation.
+- Follow-up: Relay/runtime/control adapters should implement against these interfaces and semantic expectations.
+
 ## 2026-02-26 - Protocol contract suite added and smoke-gated
 
 - Agent/Track: foundation-infra

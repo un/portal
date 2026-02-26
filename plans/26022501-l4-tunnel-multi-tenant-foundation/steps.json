@@ -269,7 +269,7 @@
         "Method semantics are documented",
         "Runtime code compiles against interface"
       ],
-      "completed": false
+      "completed": true
     },
     {
       "serial": 18,

@@ -1,5 +1,13 @@
 # Foundation/Infra Learnings
 
+## 2026-02-26 - ControlBackend operations now split by concern
+
+- Context: Step 17 required complete interface coverage and explicit method semantics.
+- Learning: Embedding focused sub-interfaces (auth, mapping, policy, active ports, leases, realtime) clarifies adapter responsibilities and testing scope.
+- Action taken: Expanded `ControlBackend` into concern-specific interfaces, documented semantics in `contracts.md`, and updated compile-checked examples; marked step 17 complete.
+- Needs cross-track share: yes
+- Follow-up: Step 18 should bind typed error categories to these interface operations.
+
 ## 2026-02-26 - Protocol contract tests cover schema and compatibility
 
 - Context: Step 16 required automated protocol contract coverage for encode/decode, validation failures, and compatibility behavior.
