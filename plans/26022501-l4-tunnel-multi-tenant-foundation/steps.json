@@ -401,7 +401,7 @@
         "Denied opens return correct errors",
         "Open handler tests pass"
       ],
-      "completed": false
+      "completed": true
     },
     {
       "serial": 30,

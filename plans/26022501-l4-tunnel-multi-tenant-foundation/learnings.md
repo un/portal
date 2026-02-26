@@ -1,5 +1,13 @@
 # Shared Learnings
 
+## 2026-02-26 - OPEN_STREAM failure ordering and policy contract
+
+- Agent/Track: relay-data-plane
+- Context: M3 step 29 OPEN_STREAM handling.
+- Learning: Relay OPEN_STREAM now resolves requester session and tenant-safe route first, verifies target session existence, then applies control-backend policy; denies return `POLICY_DENIED`.
+- Action taken: Added open-stream handler and tests for valid open, policy deny, and route-miss behavior.
+- Follow-up: Agent runtime should surface policy/route deny causes directly and avoid automatic retries for `POLICY_DENIED`.
+
 ## 2026-02-26 - Relay route table tenant isolation contract
 
 - Agent/Track: relay-data-plane

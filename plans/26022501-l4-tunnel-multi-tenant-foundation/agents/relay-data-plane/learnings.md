@@ -4,6 +4,14 @@ Track scope: relay auth/session, routing, stream lifecycle, limits, and observab
 
 Prepend new entries at the top.
 
+## 2026-02-26 - Step 29 OPEN_STREAM policy gate
+
+- Context: Step 29 required on-demand open handling with route resolution and policy checks.
+- Learning: OPEN_STREAM should fail in deterministic order (requester session -> route -> target session -> policy) so deny/error telemetry can distinguish auth/routing vs policy failures.
+- Action taken: Added `OpenStreamHandler` with tenant-safe route resolution, policy evaluation, deterministic stream IDs, and open/deny/not-found tests.
+- Needs cross-track share: yes
+- Follow-up: Runtime should map relay `POLICY_DENIED` and `ROUTE_NOT_FOUND` open failures to user-facing diagnostics without retry loops.
+
 ## 2026-02-26 - Step 28 tenant route table guards
 
 - Context: Step 28 required canonical-key route storage with strict tenant isolation.
