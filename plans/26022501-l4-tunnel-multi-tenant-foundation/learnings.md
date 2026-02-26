@@ -1,5 +1,13 @@
 # Shared Learnings
 
+## 2026-02-26 - Scope and SLO source of truth
+
+- Agent/Track: foundation-infra
+- Context: M1 step 1 scope lock for TCP-only, on-demand connect, and warm idle reuse.
+- Learning: `scope-slos.md` is now the baseline for first-connect latency (`p95 <= 2.0s`) and reliability (`>= 99.9%`) targets.
+- Action taken: Added scope/SLO document and marked step 1 completed in `steps.json`.
+- Follow-up: Downstream tracks should treat this as normative for acceptance criteria and test thresholds.
+
 This is the cross-agent learning log.
 
 - Use this file when a learning impacts other tracks or changes shared contracts.

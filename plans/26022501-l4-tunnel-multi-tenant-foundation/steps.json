@@ -93,7 +93,7 @@
         "Sub-2s connect target is explicit",
         "Out-of-scope boundaries are clear"
       ],
-      "completed": false
+      "completed": true
     },
     {
       "serial": 2,
