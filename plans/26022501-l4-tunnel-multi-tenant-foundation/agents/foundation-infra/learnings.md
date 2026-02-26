@@ -1,5 +1,13 @@
 # Foundation/Infra Learnings
 
+## 2026-02-26 - Mock subscriptions now support deterministic replay
+
+- Context: Step 22 required realtime event ordering and reconnect-testable behavior for key control events.
+- Learning: Event version counters plus `SubscribeFrom` replay support make reconnect semantics deterministic and easy to test.
+- Action taken: Added subscription stream methods, policy/active-port/token event publishing, and subscription event-order tests; marked step 22 complete.
+- Needs cross-track share: yes
+- Follow-up: Step 23 should include these replay semantics in shared backend contract tests.
+
 ## 2026-02-26 - Mock mutations are idempotent and lease-safe
 
 - Context: Step 21 required active-port, lease, and enrollment mutations with consistent behavior.

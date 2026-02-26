@@ -324,7 +324,7 @@
         "Subscription reconnect behavior is testable",
         "Event tests pass"
       ],
-      "completed": false
+      "completed": true
     },
     {
       "serial": 23,

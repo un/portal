@@ -4,6 +4,7 @@ import (
 	"context"
 	"fmt"
 	"sort"
+	"strconv"
 	"strings"
 	"sync"
 
@@ -58,17 +59,22 @@ type Storage struct {
 	leases     map[string]controlbackend.Lease
 	enrollment map[string]bool
 	events     []controlbackend.Event
+
+	nextEventVersion uint64
+	nextSubscriberID uint64
+	subscribers      map[uint64]chan controlbackend.Event
 }
 
 func NewStorage() *Storage {
 	return &Storage{
-		identities: map[string]controlbackend.Identity{},
-		routes:     map[string]controlbackend.RouteMapping{},
-		policies:   map[string]controlbackend.Policy{},
-		active:     map[string]controlbackend.ActivePort{},
-		leases:     map[string]controlbackend.Lease{},
-		enrollment: map[string]bool{},
-		events:     []controlbackend.Event{},
+		identities:  map[string]controlbackend.Identity{},
+		routes:      map[string]controlbackend.RouteMapping{},
+		policies:    map[string]controlbackend.Policy{},
+		active:      map[string]controlbackend.ActivePort{},
+		leases:      map[string]controlbackend.Lease{},
+		enrollment:  map[string]bool{},
+		events:      []controlbackend.Event{},
+		subscribers: map[uint64]chan controlbackend.Event{},
 	}
 }
 
@@ -91,6 +97,7 @@ func (s *Storage) LoadFixture(fixture Fixture) error {
 	leases := map[string]controlbackend.Lease{}
 	enrollment := map[string]bool{}
 	events := append([]controlbackend.Event{}, fixture.Events...)
+	var maxVersion uint64
 
 	for _, item := range fixture.Identities {
 		if item.Token == "" {
@@ -144,6 +151,12 @@ func (s *Storage) LoadFixture(fixture Fixture) error {
 		enrollment[nodeID] = item.Enrolled
 	}
 
+	for _, event := range events {
+		if version, ok := parseEventVersion(event); ok && version > maxVersion {
+			maxVersion = version
+		}
+	}
+
 	s.identities = identities
 	s.routes = routes
 	s.policies = policies
@@ -151,6 +164,9 @@ func (s *Storage) LoadFixture(fixture Fixture) error {
 	s.leases = leases
 	s.enrollment = enrollment
 	s.events = events
+	s.nextEventVersion = maxVersion
+	s.nextSubscriberID = 0
+	s.subscribers = map[uint64]chan controlbackend.Event{}
 
 	return nil
 }
@@ -302,7 +318,7 @@ func (s *Storage) UpsertActivePort(_ context.Context, activePort controlbackend.
 	defer s.mu.Unlock()
 
 	s.active[fmt.Sprintf("%s::%s", canonical, advertiser)] = activePort
-	s.events = append(s.events, controlbackend.Event{Topic: "active-port.upsert", Version: "1"})
+	s.appendEventLocked("active-port.upsert", nil)
 	return nil
 }
 
@@ -320,7 +336,7 @@ func (s *Storage) DeleteActivePort(_ context.Context, key controlbackend.RouteKe
 	defer s.mu.Unlock()
 
 	delete(s.active, fmt.Sprintf("%s::%s", canonical, advertiser))
-	s.events = append(s.events, controlbackend.Event{Topic: "active-port.delete", Version: "1"})
+	s.appendEventLocked("active-port.delete", nil)
 	return nil
 }
 
@@ -344,7 +360,7 @@ func (s *Storage) RenewLease(_ context.Context, renewal controlbackend.LeaseRene
 	}
 
 	s.leases[leaseID] = lease
-	s.events = append(s.events, controlbackend.Event{Topic: "lease.renew", Version: "1"})
+	s.appendEventLocked("lease.renew", nil)
 
 	return lease, nil
 }
@@ -359,7 +375,7 @@ func (s *Storage) RevokeLease(_ context.Context, leaseID string) error {
 	defer s.mu.Unlock()
 
 	delete(s.leases, leaseID)
-	s.events = append(s.events, controlbackend.Event{Topic: "lease.revoke", Version: "1"})
+	s.appendEventLocked("lease.revoke", nil)
 	return nil
 }
 
@@ -373,8 +389,92 @@ func (s *Storage) SetEnrollmentState(nodeID string, enrolled bool) error {
 	defer s.mu.Unlock()
 
 	s.enrollment[nodeID] = enrolled
-	s.events = append(s.events, controlbackend.Event{Topic: "enrollment.update", Version: "1"})
+	s.appendEventLocked("enrollment.update", nil)
 	return nil
+}
+
+func (s *Storage) Subscribe(ctx context.Context, scope controlbackend.SubscriptionScope) (<-chan controlbackend.Event, error) {
+	return s.SubscribeFrom(ctx, scope, 0)
+}
+
+func (s *Storage) SubscribeFrom(ctx context.Context, _ controlbackend.SubscriptionScope, fromVersion uint64) (<-chan controlbackend.Event, error) {
+	s.mu.Lock()
+	history := make([]controlbackend.Event, 0)
+	for _, event := range s.events {
+		version, ok := parseEventVersion(event)
+		if !ok || version > fromVersion {
+			history = append(history, event)
+		}
+	}
+
+	bufferSize := len(history) + 16
+	if bufferSize < 16 {
+		bufferSize = 16
+	}
+
+	ch := make(chan controlbackend.Event, bufferSize)
+	for _, event := range history {
+		ch <- event
+	}
+
+	s.nextSubscriberID++
+	subscriberID := s.nextSubscriberID
+	s.subscribers[subscriberID] = ch
+	s.mu.Unlock()
+
+	go func() {
+		<-ctx.Done()
+		s.mu.Lock()
+		defer s.mu.Unlock()
+
+		if subscriber, ok := s.subscribers[subscriberID]; ok {
+			delete(s.subscribers, subscriberID)
+			close(subscriber)
+		}
+	}()
+
+	return ch, nil
+}
+
+func (s *Storage) PublishPolicyChange() {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+
+	s.appendEventLocked("policy.change", nil)
+}
+
+func (s *Storage) PublishTokenRevocation() {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+
+	s.appendEventLocked("token.revoke", nil)
+}
+
+func (s *Storage) appendEventLocked(topic string, payload []byte) {
+	s.nextEventVersion++
+	event := controlbackend.Event{
+		Topic:   topic,
+		Version: strconv.FormatUint(s.nextEventVersion, 10),
+		Payload: payload,
+	}
+
+	s.events = append(s.events, event)
+	for _, subscriber := range s.subscribers {
+		subscriber <- event
+	}
+}
+
+func parseEventVersion(event controlbackend.Event) (uint64, bool) {
+	if event.Version == "" {
+		return 0, false
+	}
+
+	version, err := strconv.ParseUint(event.Version, 10, 64)
+	if err != nil {
+		return 0, false
+	}
+
+	return version, true
 }
 
 func sortedKeysFromIdentityMap(values map[string]controlbackend.Identity) []string {

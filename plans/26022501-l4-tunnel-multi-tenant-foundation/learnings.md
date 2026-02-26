@@ -1,5 +1,13 @@
 # Shared Learnings
 
+## 2026-02-26 - Mock realtime event stream implemented
+
+- Agent/Track: foundation-infra
+- Context: M2 step 22 subscription behavior.
+- Learning: Mock backend now emits deterministic versioned events and supports replay on reconnect via cursor-based subscription.
+- Action taken: Added subscription APIs and event-order/reconnect tests for policy, active-port, and token-revocation topics.
+- Follow-up: Shared contract tests should assert identical ordering and replay behavior across adapters.
+
 ## 2026-02-26 - Mock mutation semantics now defined
 
 - Agent/Track: foundation-infra
