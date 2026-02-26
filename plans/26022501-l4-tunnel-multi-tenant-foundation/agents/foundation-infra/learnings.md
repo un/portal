@@ -1,5 +1,13 @@
 # Foundation/Infra Learnings
 
+## 2026-02-26 - Reusable backend adapter contract suite established
+
+- Context: Step 23 required a shared contract test suite for current and future backend adapters.
+- Learning: Keeping adapter-neutral tests in a dedicated package makes parity checks reusable for mock and Convex implementations.
+- Action taken: Added `contract` suite, wired mock adapter contract tests, and verified package-level go tests; marked step 23 complete.
+- Needs cross-track share: yes
+- Follow-up: Convex adapter work should run the same suite without modifying test semantics.
+
 ## 2026-02-26 - Mock subscriptions now support deterministic replay
 
 - Context: Step 22 required realtime event ordering and reconnect-testable behavior for key control events.

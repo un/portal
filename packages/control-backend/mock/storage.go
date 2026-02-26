@@ -213,6 +213,23 @@ func (s *Storage) Snapshot() Fixture {
 	return fixture
 }
 
+func (s *Storage) ValidateSession(_ context.Context, token string) (controlbackend.Identity, error) {
+	token = strings.TrimSpace(token)
+	if token == "" {
+		return controlbackend.Identity{}, controlbackend.NewBackendError("mock.validateSession", controlbackend.ErrorAuthInvalidToken, "token is required", nil)
+	}
+
+	s.mu.RLock()
+	defer s.mu.RUnlock()
+
+	identity, ok := s.identities[token]
+	if !ok {
+		return controlbackend.Identity{}, controlbackend.NewBackendError("mock.validateSession", controlbackend.ErrorAuthInvalidToken, "token is invalid", nil)
+	}
+
+	return identity, nil
+}
+
 func (s *Storage) GetRoute(_ context.Context, key controlbackend.RouteKey) (controlbackend.RouteMapping, error) {
 	canonical, err := controlbackend.CanonicalRouteKey(key)
 	if err != nil {

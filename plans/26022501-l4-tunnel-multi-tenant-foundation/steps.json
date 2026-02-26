@@ -335,7 +335,7 @@
         "Mock adapter passes all cases",
         "Suite runs in CI"
       ],
-      "completed": false
+      "completed": true
     },
     {
       "serial": 24,

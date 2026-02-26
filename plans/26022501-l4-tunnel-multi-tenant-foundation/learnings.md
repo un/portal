@@ -1,5 +1,13 @@
 # Shared Learnings
 
+## 2026-02-26 - Backend adapter contract suite is now reusable
+
+- Agent/Track: foundation-infra
+- Context: M2 step 23 contract suite creation.
+- Learning: A shared `contract` test package now defines baseline expectations every backend adapter must satisfy.
+- Action taken: Added reusable suite and verified mock adapter compliance through contract tests included in Go CI paths.
+- Follow-up: Future Convex adapter implementation should be validated against the same suite before integration.
+
 ## 2026-02-26 - Mock realtime event stream implemented
 
 - Agent/Track: foundation-infra
