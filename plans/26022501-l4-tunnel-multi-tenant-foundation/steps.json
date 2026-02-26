@@ -379,7 +379,7 @@
         "Stale sessions are evicted",
         "Registry unit tests pass"
       ],
-      "completed": false
+      "completed": true
     },
     {
       "serial": 28,

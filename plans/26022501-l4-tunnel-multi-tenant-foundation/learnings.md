@@ -1,5 +1,13 @@
 # Shared Learnings
 
+## 2026-02-26 - Relay session heartbeat and lease eviction semantics
+
+- Agent/Track: relay-data-plane
+- Context: M3 step 27 session registry implementation.
+- Learning: Relay now evicts sessions when either lease expiry is reached or heartbeat timeout is exceeded; heartbeat touch updates are required to keep active sessions alive.
+- Action taken: Added session registry APIs with stale-eviction tests for both lease and heartbeat paths.
+- Follow-up: Agent runtime should align keepalive interval below relay heartbeat timeout and renew lease before expiry.
+
 ## 2026-02-26 - Relay auth handshake scope contract
 
 - Agent/Track: relay-data-plane

@@ -4,6 +4,14 @@ Track scope: relay auth/session, routing, stream lifecycle, limits, and observab
 
 Prepend new entries at the top.
 
+## 2026-02-26 - Step 27 session registry eviction rules
+
+- Context: Step 27 required active session tracking with heartbeat and lease metadata.
+- Learning: Eviction must evaluate lease expiry and heartbeat timeout independently, and heartbeat touch paths should be explicit so active sessions are not removed during cleanup windows.
+- Action taken: Added `SessionRegistry` with add/touch/remove/list APIs, stale eviction logic, and unit tests for lease and heartbeat expiry.
+- Needs cross-track share: yes
+- Follow-up: Agent runtime heartbeat cadence should stay below relay `HeartbeatTimeout` to avoid false stale evictions.
+
 ## 2026-02-26 - Step 26 auth handshake tenant checks
 
 - Context: Step 26 added relay-side authentication for incoming agent sessions.
