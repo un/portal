@@ -1,5 +1,13 @@
 # Shared Learnings
 
+## 2026-02-26 - CODEOWNERS and review gate policy committed
+
+- Agent/Track: foundation-infra
+- Context: M1 step 9 review protection setup.
+- Learning: Sensitive paths now have explicit ownership policy in `.github/CODEOWNERS` with merge-gate expectations in `.github/review-gates.md`.
+- Action taken: Added ownership mappings for protocol, control-backend, infra, and workflow paths.
+- Follow-up: Repository admins should align listed teams and enforce branch protection.
+
 ## 2026-02-26 - CI matrix job names are canonical
 
 - Agent/Track: foundation-infra

@@ -1,5 +1,13 @@
 # Foundation/Infra Learnings
 
+## 2026-02-26 - CODEOWNERS paths now guard sensitive contracts
+
+- Context: Step 9 required explicit ownership and review gates for protocol/security/control boundaries.
+- Learning: Pairing `.github/CODEOWNERS` with a branch-protection checklist keeps repository policy auditable in-repo.
+- Action taken: Added CODEOWNERS rules for protocol, control-backend, infra, and workflows plus review gate documentation; marked step 9 complete.
+- Needs cross-track share: yes
+- Follow-up: Integrator should map team slugs to real GitHub teams and enable branch protection settings.
+
 ## 2026-02-26 - Root CI matrix now enforces language gates
 
 - Context: Step 8 required CI checks across Go, TypeScript, and iOS-touching paths.

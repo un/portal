@@ -181,7 +181,7 @@
         "Sensitive paths are protected",
         "Review requirements are explicit"
       ],
-      "completed": false
+      "completed": true
     },
     {
       "serial": 10,
