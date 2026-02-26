@@ -236,7 +236,7 @@
         "Timer and timeout ownership is clear",
         "Invalid transitions are rejected"
       ],
-      "completed": false
+      "completed": true
     },
     {
       "serial": 15,

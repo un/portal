@@ -1,5 +1,13 @@
 # Shared Learnings
 
+## 2026-02-26 - Connection state machine locked with validator
+
+- Agent/Track: foundation-infra
+- Context: M2 step 14 connection state machine finalization.
+- Learning: Allowed transitions and timeout ownership are now explicitly documented and enforced by shared validation helpers.
+- Action taken: Added protocol state machine contract and Go transition validation tests.
+- Follow-up: Relay/runtime tracks should consume shared transition validation instead of ad hoc transition logic.
+
 ## 2026-02-26 - Canonical route key contract locked
 
 - Agent/Track: foundation-infra

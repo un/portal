@@ -1,5 +1,13 @@
 # Foundation/Infra Learnings
 
+## 2026-02-26 - State transition contract codified
+
+- Context: Step 14 required finalized lifecycle transitions, ownership clarity, and invalid transition rejection.
+- Learning: Explicit transition tables in docs plus a shared validation helper make invalid state jumps testable before runtime integration.
+- Action taken: Added `connection-state-machine.md`, transition validator code/tests, and updated package docs; marked step 14 complete.
+- Needs cross-track share: yes
+- Follow-up: Runtime implementation should call `ValidateConnectionTransition` before mutating per-route state.
+
 ## 2026-02-26 - Route key contract now machine-checkable
 
 - Context: Step 13 required canonical route key format and strict normalization rules.

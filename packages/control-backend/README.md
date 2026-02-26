@@ -5,6 +5,7 @@ Backend-agnostic Go contracts and mock implementations for runtime/control integ
 ## Current Scaffold
 
 - `interfaces.go`: shared `ControlBackend` interface and core value types.
+- `connection_state.go`: shared transition validation for connection lifecycle states.
 - `example_usage_test.go`: compile-checked usage example for runtime integration.
 
 ## Example

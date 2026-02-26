@@ -7,4 +7,5 @@ Versioned protocol artifacts for tunnel framing and compatibility notes.
 - `version.json`: current protocol version and lifecycle channel.
 - `versioning.md`: compatibility and bump rules.
 - `route-key-contract.md`: canonical routing key and normalization rules.
+- `connection-state-machine.md`: lifecycle states, triggers, and invalid transition policy.
 - `schemas/v0alpha1/`: placeholder message schemas for the initial envelope.
