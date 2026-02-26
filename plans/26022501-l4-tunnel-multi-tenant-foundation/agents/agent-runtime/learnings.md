@@ -4,6 +4,14 @@ Track scope: CLI commands, client/server runtime, bind manager, on-demand connec
 
 Prepend new entries at the top.
 
+## 2026-02-26 - Credential store uses keychain plus memory fallback
+
+- Context: Step 40 required secure storage abstraction with macOS support and a test-friendly backend.
+- Learning: Wrapping the `security` CLI behind a small runner interface gives macOS keychain coverage while keeping deterministic unit tests.
+- Action taken: Added `credentials.Store` with `KeychainStore` default on macOS and in-memory fallback for non-macOS/testing, including behavior tests.
+- Needs cross-track share: no
+- Follow-up: Reuse this abstraction for login and enroll token/node identity persistence.
+
 ## 2026-02-26 - CLI skeleton stays dependency-light
 
 - Context: Step 39 required command parsing/help scaffolding before runtime logic exists.

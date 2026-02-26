@@ -522,7 +522,7 @@
         "Keychain path works on macOS",
         "Storage tests pass"
       ],
-      "completed": false
+      "completed": true
     },
     {
       "serial": 41,
