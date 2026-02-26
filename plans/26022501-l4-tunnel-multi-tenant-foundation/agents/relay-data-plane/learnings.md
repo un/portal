@@ -4,6 +4,14 @@ Track scope: relay auth/session, routing, stream lifecycle, limits, and observab
 
 Prepend new entries at the top.
 
+## 2026-02-26 - Step 26 auth handshake tenant checks
+
+- Context: Step 26 added relay-side authentication for incoming agent sessions.
+- Learning: Session authentication should verify both token validity and optional claimed org/node scope to block tenant or node impersonation early.
+- Action taken: Added `AuthHandshake` with session identity extraction, scoped-org/node checks, and failure-mode tests using mock backend identities.
+- Needs cross-track share: yes
+- Follow-up: Runtime handshake messages should always include claimed org/node when available for explicit mismatch rejection.
+
 ## 2026-02-26 - Step 25 relay lifecycle scaffold
 
 - Context: Step 25 required a runnable relay entrypoint with lifecycle hooks and graceful shutdown.

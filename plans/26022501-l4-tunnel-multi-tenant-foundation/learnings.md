@@ -1,5 +1,13 @@
 # Shared Learnings
 
+## 2026-02-26 - Relay auth handshake scope contract
+
+- Agent/Track: relay-data-plane
+- Context: M3 step 26 relay auth handshake implementation.
+- Learning: Relay now treats token identity as canonical and rejects sessions when claimed `org_id` or `node_id` does not match authenticated identity.
+- Action taken: Added scoped auth handshake checks and failure-mode tests in `apps/relay/internal/relay`.
+- Follow-up: Agent runtime/control handshake payloads should consistently send claimed org/node values so mismatches are observable and denied.
+
 ## 2026-02-26 - Shared dev fixture package published
 
 - Agent/Track: foundation-infra

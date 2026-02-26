@@ -368,7 +368,7 @@
         "Invalid auth is rejected",
         "Auth tests cover failure modes"
       ],
-      "completed": false
+      "completed": true
     },
     {
       "serial": 27,
