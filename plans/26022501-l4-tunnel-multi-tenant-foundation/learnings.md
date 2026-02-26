@@ -1,5 +1,13 @@
 # Shared Learnings
 
+## 2026-02-26 - Protocol scaffold path is now fixed
+
+- Agent/Track: foundation-infra
+- Context: M1 step 6 protocol package scaffold.
+- Learning: `packages/protocol/schemas/v0alpha1/*` is the canonical location for initial wire-message schema evolution.
+- Action taken: Added protocol version metadata, versioning rules, and placeholder frame schemas.
+- Follow-up: Relay/runtime/control tracks should align contract references to this path.
+
 ## 2026-02-26 - Web workspace commands now run from root
 
 - Agent/Track: foundation-infra

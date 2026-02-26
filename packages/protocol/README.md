@@ -1,3 +1,9 @@
 # Protocol Package
 
 Versioned protocol artifacts for tunnel framing and compatibility notes.
+
+## Layout
+
+- `version.json`: current protocol version and lifecycle channel.
+- `versioning.md`: compatibility and bump rules.
+- `schemas/v0alpha1/`: placeholder message schemas for the initial envelope.

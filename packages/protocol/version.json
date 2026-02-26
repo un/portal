@@ -1,0 +1,5 @@
+{
+  "current": "v0alpha1",
+  "channel": "alpha",
+  "compatibility": "backward-compatible within major protocol line"
+}

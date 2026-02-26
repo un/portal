@@ -1,5 +1,13 @@
 # Foundation/Infra Learnings
 
+## 2026-02-26 - Versioned schema placeholders unblock contract work
+
+- Context: Step 6 required protocol package discoverability with explicit versioning and schema placeholders.
+- Learning: Creating a versioned schema folder early (`schemas/v0alpha1`) gives downstream tracks a stable target for contract iteration.
+- Action taken: Added protocol `version.json`, `versioning.md`, and placeholder schemas for open/data/close/renew/error/version-negotiation; marked step 6 complete.
+- Needs cross-track share: yes
+- Follow-up: Step 15 should replace placeholder fields with finalized wire contract definitions.
+
 ## 2026-02-26 - Web workspace baseline and root scripts
 
 - Context: Step 5 required Next.js TypeScript initialization with root-level lint/typecheck/test access.
