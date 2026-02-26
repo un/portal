@@ -4,6 +4,14 @@ Track scope: relay auth/session, routing, stream lifecycle, limits, and observab
 
 Prepend new entries at the top.
 
+## 2026-02-26 - Step 30 duplex forwarding loop behavior
+
+- Context: Step 30 required DATA frame forwarding with deadlock-safe backpressure handling.
+- Learning: Running directional copies in separate goroutines with explicit shutdown-on-context-cancel avoids pipe deadlocks while still supporting concurrent large payload transfer.
+- Action taken: Added `DataForwarder` duplex copy loop and tests for bidirectional integrity and high-volume backpressure scenarios.
+- Needs cross-track share: yes
+- Follow-up: Runtime stream handlers should treat context cancellation as normal stream teardown and avoid surfacing it as user-visible error noise.
+
 ## 2026-02-26 - Step 29 OPEN_STREAM policy gate
 
 - Context: Step 29 required on-demand open handling with route resolution and policy checks.

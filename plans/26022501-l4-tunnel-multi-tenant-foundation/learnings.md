@@ -1,5 +1,13 @@
 # Shared Learnings
 
+## 2026-02-26 - Relay DATA forwarding cancellation semantics
+
+- Agent/Track: relay-data-plane
+- Context: M3 step 30 DATA forwarding loop.
+- Learning: Relay duplex forwarding now treats context cancellation as expected teardown while maintaining bidirectional copy loops for backpressure-heavy traffic.
+- Action taken: Added `DataForwarder` and tests for bidirectional data integrity plus non-deadlocking large payload transfer.
+- Follow-up: Agent/runtime stream code should align shutdown handling so canceled contexts are not reported as hard failures.
+
 ## 2026-02-26 - OPEN_STREAM failure ordering and policy contract
 
 - Agent/Track: relay-data-plane

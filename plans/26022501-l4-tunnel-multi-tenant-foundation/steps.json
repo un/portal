@@ -412,7 +412,7 @@
         "Backpressure does not deadlock",
         "Forwarding tests pass"
       ],
-      "completed": false
+      "completed": true
     },
     {
       "serial": 31,
