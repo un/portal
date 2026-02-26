@@ -4,6 +4,14 @@ Track scope: Convex schema/functions, Go Convex client parity, adapter integrati
 
 Prepend new entries at the top.
 
+## 2026-02-26 - Convex function surface matches backend contracts
+
+- Context: Step 59 added query/mutation functions for mappings, policies, active ports, and leases.
+- Learning: Keeping function inputs/outputs on `controlbackend` types reduces adapter translation risk and makes idempotency behavior easy to assert.
+- Action taken: Added `Functions` + `FunctionStore` in `packages/control-backend/convex` with idempotency/deny-path tests.
+- Needs cross-track share: no
+- Follow-up: Realtime subscriptions should reuse the same store keys and auth checks.
+
 ## 2026-02-26 - Centralized membership enforcement primitive
 
 - Context: Step 58 introduced Convex-side auth and membership enforcement helpers.

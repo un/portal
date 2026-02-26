@@ -731,7 +731,7 @@
         "Idempotency rules are respected",
         "Function tests pass"
       ],
-      "completed": false
+      "completed": true
     },
     {
       "serial": 60,
