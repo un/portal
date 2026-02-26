@@ -7,6 +7,8 @@ Developer and CI helper scripts for bootstrapping, checks, and smoke workflows.
 - `dev-up.sh`: single-command local stack bootstrap (`relay + mock backend + web`).
 - `dev-smoke.sh`: local smoke workflow for build, lint/typecheck/test, and startup checks.
 
+`dev-smoke.sh` is also executed in CI by the `foundation-smoke` job.
+
 ## Prerequisites
 
 - Go `1.26.x`

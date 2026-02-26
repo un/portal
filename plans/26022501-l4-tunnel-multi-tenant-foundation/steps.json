@@ -214,7 +214,7 @@
         "Build and lint pass across workspaces",
         "Startup scripts run without errors"
       ],
-      "completed": false
+      "completed": true
     },
     {
       "serial": 13,

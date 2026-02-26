@@ -1,5 +1,13 @@
 # Shared Learnings
 
+## 2026-02-26 - Foundation smoke gate established
+
+- Agent/Track: foundation-infra
+- Context: M1 step 12 baseline smoke validation.
+- Learning: `foundation-smoke` CI job and `scripts/dev-smoke.sh` are now the shared smoke gate for repo health.
+- Action taken: Wired smoke script into CI and expanded required check documentation.
+- Follow-up: Add future smoke assertions to this single workflow to keep local/CI parity.
+
 ## 2026-02-26 - Local stack bootstrap command available
 
 - Agent/Track: foundation-infra

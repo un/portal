@@ -1,5 +1,13 @@
 # Foundation/Infra Learnings
 
+## 2026-02-26 - Foundation smoke suite wired to CI
+
+- Context: Step 12 required baseline smoke coverage for builds, lint, and startup behavior.
+- Learning: Keeping smoke execution in a single script (`dev-smoke.sh`) and invoking it in CI avoids drift between local and CI verification.
+- Action taken: Added `foundation-smoke` CI job and executed smoke workflow locally; updated required checks and marked step 12 complete.
+- Needs cross-track share: yes
+- Follow-up: Subsequent milestones should extend `dev-smoke.sh` instead of creating duplicate smoke entrypoints.
+
 ## 2026-02-26 - Local bootstrap and smoke scripts standardized
 
 - Context: Step 11 required one-command local startup plus documented smoke workflow.

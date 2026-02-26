@@ -10,6 +10,7 @@ Configure branch protection for `main` with these required settings:
    - `go`
    - `web`
    - `ios-touch`
+   - `foundation-smoke`
 
 Path ownership is defined in `.github/CODEOWNERS`, with extra protection for:
 

@@ -62,3 +62,27 @@ jobs:
 
       - name: iOS scaffold check
         run: bash scripts/check-ios-touch.sh
+
+  foundation-smoke:
+    name: foundation-smoke
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Go
+        uses: actions/setup-go@v5
+        with:
+          go-version-file: .go-version
+
+      - name: Setup Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Run foundation smoke workflow
+        run: bash scripts/dev-smoke.sh
