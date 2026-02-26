@@ -4,6 +4,14 @@ Track scope: CLI commands, client/server runtime, bind manager, on-demand connec
 
 Prepend new entries at the top.
 
+## 2026-02-26 - Enrollment stores node identity and enforces one-time bootstrap
+
+- Context: Step 42 required secure one-time enrollment for server runtime bootstrap.
+- Learning: Keeping bootstrap exchange and identity persistence separate makes one-time token semantics easy to test while reusing secure storage.
+- Action taken: Added `agent enroll --bootstrap-token` flow, persisted node identity in credential storage, and covered single-use token behavior in tests.
+- Needs cross-track share: no
+- Follow-up: Consume stored node identity from server runtime startup path.
+
 ## 2026-02-26 - Login flow persists refresh-capable session bundle
 
 - Context: Step 41 implemented `agent login` web-flow exchange and token persistence.

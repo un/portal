@@ -27,7 +27,7 @@ func TestExecutePrintsHelpWithNoArgs(t *testing.T) {
 func TestExecuteKnownCommandsParse(t *testing.T) {
 	commands := [][]string{
 		{"login", "--auth-code", "demo-code"},
-		{"enroll"},
+		{"enroll", "--bootstrap-token", "demo-bootstrap"},
 		{"run-client"},
 		{"run-server"},
 		{"status"},

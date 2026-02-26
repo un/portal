@@ -10,6 +10,7 @@ import (
 
 	"github.com/remcode/l4-tunnel/apps/agent-cli/internal/auth"
 	"github.com/remcode/l4-tunnel/apps/agent-cli/internal/credentials"
+	"github.com/remcode/l4-tunnel/apps/agent-cli/internal/enroll"
 )
 
 type Handler func(context.Context, []string, io.Writer, io.Writer, Deps) error
@@ -17,12 +18,14 @@ type Handler func(context.Context, []string, io.Writer, io.Writer, Deps) error
 type Deps struct {
 	CredentialStore credentials.Store
 	AuthProvider    auth.Provider
+	EnrollProvider  enroll.Provider
 }
 
 func DefaultDeps() Deps {
 	return Deps{
 		CredentialStore: credentials.NewDefaultStore("l4-tunnel-agent"),
 		AuthProvider:    auth.NewDemoProvider(),
+		EnrollProvider:  enroll.NewDemoProvider(),
 	}
 }
 
@@ -61,7 +64,7 @@ var errUsage = errors.New("usage")
 func commandHandlers() map[string]Handler {
 	return map[string]Handler{
 		"login":       loginHandler,
-		"enroll":      stub("enroll", "Exchange bootstrap credentials for node identity"),
+		"enroll":      enrollHandler,
 		"run-client":  stub("run-client", "Run local client runtime mode"),
 		"run-server":  stub("run-server", "Run remote server runtime mode"),
 		"status":      stub("status", "Print runtime status and active mappings"),

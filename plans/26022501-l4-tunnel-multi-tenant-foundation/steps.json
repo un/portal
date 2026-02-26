@@ -544,7 +544,7 @@
         "Runtime identity is persisted safely",
         "Enrollment tests pass"
       ],
-      "completed": false
+      "completed": true
     },
     {
       "serial": 43,
