@@ -1,3 +1,26 @@
 # Control Backend Package
 
 Backend-agnostic Go contracts and mock implementations for runtime/control integration.
+
+## Current Scaffold
+
+- `interfaces.go`: shared `ControlBackend` interface and core value types.
+- `example_usage_test.go`: compile-checked usage example for runtime integration.
+
+## Example
+
+```go
+var backend controlbackend.ControlBackend
+
+identity, err := backend.ValidateSession(ctx, token)
+if err != nil {
+    return err
+}
+
+route, err := backend.GetRoute(ctx, controlbackend.RouteKey{
+    OrgID:        identity.OrgID,
+    NetworkID:    "net_01",
+    ServerNodeID: "node_01",
+    RemotePort:   3000,
+})
+```

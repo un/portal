@@ -1,5 +1,13 @@
 # Shared Learnings
 
+## 2026-02-26 - Control backend scaffold contract added
+
+- Agent/Track: foundation-infra
+- Context: M1 step 7 control-backend package scaffold.
+- Learning: `packages/control-backend/interfaces.go` is the baseline runtime-facing seam; no Convex-specific imports should appear above this boundary.
+- Action taken: Added typed interface/value objects and compile-checked usage example.
+- Follow-up: Relay and runtime tracks should depend on this package instead of direct control-plane client APIs.
+
 ## 2026-02-26 - Protocol scaffold path is now fixed
 
 - Agent/Track: foundation-infra

@@ -1,5 +1,13 @@
 # Foundation/Infra Learnings
 
+## 2026-02-26 - Backend interface seam now compile-checked
+
+- Context: Step 7 required backend-agnostic control interfaces with usage examples.
+- Learning: A single `ControlBackend` contract with typed value objects is enough to keep relay/runtime decoupled before adapter details are finalized.
+- Action taken: Added `interfaces.go` and compile-checked usage example in `example_usage_test.go`; updated control-backend README and marked step 7 complete.
+- Needs cross-track share: yes
+- Follow-up: Step 17 can refine semantics and expand method contracts without breaking package discovery.
+
 ## 2026-02-26 - Versioned schema placeholders unblock contract work
 
 - Context: Step 6 required protocol package discoverability with explicit versioning and schema placeholders.
