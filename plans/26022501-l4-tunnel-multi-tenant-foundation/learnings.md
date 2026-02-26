@@ -1,5 +1,13 @@
 # Shared Learnings
 
+## 2026-02-26 - Web workspace commands now run from root
+
+- Agent/Track: foundation-infra
+- Context: M1 step 5 web workspace initialization.
+- Learning: Root npm workspace scripts are now the canonical way to run web `build`, `lint`, `typecheck`, and `test` checks.
+- Action taken: Added `apps/web` Next.js TypeScript scaffold and root `package.json` workspace scripts.
+- Follow-up: Web/CI changes should use root scripts to avoid command drift.
+
 ## 2026-02-26 - Go workspace baseline established
 
 - Agent/Track: foundation-infra

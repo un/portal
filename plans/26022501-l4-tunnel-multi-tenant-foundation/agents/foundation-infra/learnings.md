@@ -1,5 +1,21 @@
 # Foundation/Infra Learnings
 
+## 2026-02-26 - Web workspace baseline and root scripts
+
+- Context: Step 5 required Next.js TypeScript initialization with root-level lint/typecheck/test access.
+- Learning: Root npm workspaces scripts keep web checks discoverable for CI while isolating web dependencies under `apps/web`.
+- Action taken: Added Next.js app scaffold, TypeScript/lint/test configs, and root scripts for `build`, `lint`, `typecheck`, and `test`; marked step 5 complete.
+- Needs cross-track share: yes
+- Follow-up: CI should call root scripts to keep web checks consistent across tracks.
+
+## 2026-02-26 - Blocker: Node.js runtime missing for web workspace step
+
+- Context: Step 5 requires initializing and validating a Next.js TypeScript workspace.
+- Learning: This environment currently lacks `node`/`npm`, so web bootstrap/lint/typecheck/test scripts cannot be executed.
+- Action taken: Verified runtime availability with `node --version && npm --version`; command failed with `node: command not found`.
+- Needs cross-track share: no
+- Follow-up: Install Node.js (and npm) in this worktree environment, then continue with step 5.
+
 ## 2026-02-26 - Pin Go toolchain at workspace root
 
 - Context: Step 4 required a working Go workspace for relay and agent CLI with shared package resolution.

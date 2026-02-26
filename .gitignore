@@ -1,0 +1,6 @@
+node_modules/
+apps/web/.next/
+apps/web/coverage/
+apps/web/.turbo/
+apps/web/tsconfig.tsbuildinfo
+npm-debug.log*

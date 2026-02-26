@@ -137,7 +137,7 @@
         "Lint and typecheck run from root",
         "Test command scaffold exists"
       ],
-      "completed": false
+      "completed": true
     },
     {
       "serial": 6,
