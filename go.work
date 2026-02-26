@@ -4,4 +4,5 @@ use (
 	./apps/agent-cli
 	./apps/relay
 	./packages/control-backend
+	./packages/test-fixtures
 )

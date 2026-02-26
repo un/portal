@@ -1,5 +1,13 @@
 # Shared Learnings
 
+## 2026-02-26 - Shared dev fixture package published
+
+- Agent/Track: foundation-infra
+- Context: M2 step 24 fixture publication.
+- Learning: Deterministic fixture seeds for users/networks/nodes/policies/ports now live in a shared package and include explicit happy-path and failure-path scenarios.
+- Action taken: Added `packages/test-fixtures` module, documented control-backend seeds, integrated seed loading into mock backend tests, and verified clean-state test execution.
+- Follow-up: Subsequent relay/runtime/control tracks should consume shared seeds to keep contract/e2e test setup consistent.
+
 ## 2026-02-26 - Backend adapter contract suite is now reusable
 
 - Agent/Track: foundation-infra

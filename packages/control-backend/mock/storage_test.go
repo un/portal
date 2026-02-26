@@ -4,6 +4,7 @@ import (
 	"testing"
 
 	controlbackend "github.com/tidy-planet/l4-tunnel/packages/control-backend"
+	testfixtures "github.com/tidy-planet/l4-tunnel/packages/test-fixtures"
 )
 
 func TestNewStorageStartsEmpty(t *testing.T) {
@@ -20,16 +21,13 @@ func TestNewStorageStartsEmpty(t *testing.T) {
 func TestLoadFixtureAndSnapshotAreDeterministic(t *testing.T) {
 	t.Parallel()
 
-	fixture := Fixture{
-		Identities: []IdentityFixture{{Token: "token_b", Identity: controlbackend.Identity{OrgID: "org_01", Subject: "b"}}, {Token: "token_a", Identity: controlbackend.Identity{OrgID: "org_01", Subject: "a"}}},
-		Routes:     []RouteFixture{{Route: controlbackend.RouteMapping{Key: controlbackend.RouteKey{OrgID: "org_01", NetworkID: "net_01", ServerNodeID: "node_01", RemotePort: 3000}, IsEnabled: true}}},
-		Policies:   []PolicyFixture{{Subject: "subject_a", Route: controlbackend.RouteKey{OrgID: "org_01", NetworkID: "net_01", ServerNodeID: "node_01", RemotePort: 3000}, Policy: controlbackend.Policy{Allow: true}}},
-		Active:     []ActivePortFixture{{Port: controlbackend.ActivePort{Key: controlbackend.RouteKey{OrgID: "org_01", NetworkID: "net_01", ServerNodeID: "node_01", RemotePort: 3000}, Advertiser: "node_01"}}},
-		Leases:     []LeaseFixture{{Lease: controlbackend.Lease{LeaseID: "lease_01", ExpiresAtMS: 1000}}},
-		Events:     []controlbackend.Event{{Topic: "active-port.upsert", Version: "1"}},
+	seed := testfixtures.HappyPathControlBackendSeed()
+	seed.Users = []testfixtures.IdentityRecord{
+		{Token: "token_b", Identity: controlbackend.Identity{OrgID: "org_01", Subject: "b"}},
+		{Token: "token_a", Identity: controlbackend.Identity{OrgID: "org_01", Subject: "a"}},
 	}
 
-	storage, err := NewStorageFromFixture(fixture)
+	storage, err := NewStorageFromFixture(fixtureFromSeed(seed))
 	if err != nil {
 		t.Fatalf("expected no error loading fixture: %v", err)
 	}
@@ -52,13 +50,22 @@ func TestLoadFixtureAndSnapshotAreDeterministic(t *testing.T) {
 	}
 }
 
+func TestHappySeedLoadsFromCleanState(t *testing.T) {
+	t.Parallel()
+
+	storage := storageFromSeed(t, testfixtures.HappyPathControlBackendSeed())
+	snapshot := storage.Snapshot()
+
+	if len(snapshot.Identities) == 0 || len(snapshot.Routes) == 0 || len(snapshot.Policies) == 0 || len(snapshot.Active) == 0 {
+		t.Fatalf("expected happy seed to load required data, got %+v", snapshot)
+	}
+}
+
 func TestLoadFixtureRejectsInvalidRouteKey(t *testing.T) {
 	t.Parallel()
 
 	storage := NewStorage()
-	err := storage.LoadFixture(Fixture{
-		Routes: []RouteFixture{{Route: controlbackend.RouteMapping{Key: controlbackend.RouteKey{OrgID: "org_01", NetworkID: "bad network", ServerNodeID: "node_01", RemotePort: 3000}}}},
-	})
+	err := storage.LoadFixture(fixtureFromSeed(testfixtures.FailureInvalidRouteControlBackendSeed()))
 
 	if err == nil {
 		t.Fatalf("expected invalid route key error")

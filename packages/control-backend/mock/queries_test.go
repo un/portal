@@ -6,6 +6,7 @@ import (
 	"testing"
 
 	controlbackend "github.com/tidy-planet/l4-tunnel/packages/control-backend"
+	testfixtures "github.com/tidy-planet/l4-tunnel/packages/test-fixtures"
 )
 
 func TestGetRouteReturnsExpectedMapping(t *testing.T) {
@@ -24,7 +25,7 @@ func TestGetRouteReturnsExpectedMapping(t *testing.T) {
 func TestGetPolicyEnforcesTenantScoping(t *testing.T) {
 	t.Parallel()
 
-	storage := mustStorageWithFixture(t)
+	storage := storageFromSeed(t, testfixtures.FailureCrossTenantPolicyControlBackendSeed())
 	_, err := storage.GetPolicy(context.Background(), controlbackend.Identity{OrgID: "org_02", Subject: "subject_a"}, controlbackend.RouteKey{OrgID: "org_01", NetworkID: "net_01", ServerNodeID: "node_01", RemotePort: 3000})
 	if err == nil {
 		t.Fatalf("expected cross-tenant lookup to fail")
@@ -65,22 +66,15 @@ func TestListRoutesByNetworkTenantScoped(t *testing.T) {
 func mustStorageWithFixture(t *testing.T) *Storage {
 	t.Helper()
 
-	storage, err := NewStorageFromFixture(Fixture{
-		Routes: []RouteFixture{
-			{Route: controlbackend.RouteMapping{Key: controlbackend.RouteKey{OrgID: "org_01", NetworkID: "net_01", ServerNodeID: "node_01", RemotePort: 3000}, IsEnabled: true}},
-			{Route: controlbackend.RouteMapping{Key: controlbackend.RouteKey{OrgID: "org_02", NetworkID: "net_01", ServerNodeID: "node_02", RemotePort: 3000}, IsEnabled: true}},
-		},
-		Policies: []PolicyFixture{
-			{Subject: "subject_a", Route: controlbackend.RouteKey{OrgID: "org_01", NetworkID: "net_01", ServerNodeID: "node_01", RemotePort: 3000}, Policy: controlbackend.Policy{Allow: true, Scope: "network"}},
-		},
-		Active: []ActivePortFixture{
-			{Port: controlbackend.ActivePort{Key: controlbackend.RouteKey{OrgID: "org_01", NetworkID: "net_01", ServerNodeID: "node_01", RemotePort: 3000}, Advertiser: "node_01"}},
-			{Port: controlbackend.ActivePort{Key: controlbackend.RouteKey{OrgID: "org_01", NetworkID: "net_01", ServerNodeID: "node_02", RemotePort: 3200}, Advertiser: "node_02"}},
-		},
+	seed := testfixtures.HappyPathControlBackendSeed()
+	seed.Routes = append(seed.Routes, controlbackend.RouteMapping{
+		Key:       controlbackend.RouteKey{OrgID: "org_02", NetworkID: "net_01", ServerNodeID: "node_02", RemotePort: 3000},
+		IsEnabled: true,
 	})
-	if err != nil {
-		t.Fatalf("failed to load fixture: %v", err)
-	}
+	seed.ActivePorts = append(seed.ActivePorts, controlbackend.ActivePort{
+		Key:        controlbackend.RouteKey{OrgID: "org_01", NetworkID: "net_01", ServerNodeID: "node_02", RemotePort: 3200},
+		Advertiser: "node_02",
+	})
 
-	return storage
+	return storageFromSeed(t, seed)
 }

@@ -1,5 +1,13 @@
 # Foundation/Infra Learnings
 
+## 2026-02-26 - Published reusable dev fixture seeds
+
+- Context: Step 24 required deterministic fixtures for users, networks, nodes, policies, and ports with happy/failure coverage.
+- Learning: Centralizing fixture seeds in a dedicated package allows contract/unit tests to start from clean state with consistent entity topology.
+- Action taken: Added `packages/test-fixtures` Go module with happy-path and failure-path control-backend seeds, documented usage, wired mock tests to load shared seeds, and marked step 24 complete.
+- Needs cross-track share: yes
+- Follow-up: Relay/runtime/control tracks should reuse `packages/test-fixtures` seeds instead of ad hoc inline test data.
+
 ## 2026-02-26 - Reusable backend adapter contract suite established
 
 - Context: Step 23 required a shared contract test suite for current and future backend adapters.

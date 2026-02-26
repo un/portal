@@ -346,7 +346,7 @@
         "Fixtures are documented",
         "Tests can run from clean state"
       ],
-      "completed": false
+      "completed": true
     },
     {
       "serial": 25,
