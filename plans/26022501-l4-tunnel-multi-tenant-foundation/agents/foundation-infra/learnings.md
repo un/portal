@@ -68,7 +68,7 @@
 
 - Context: Step 16 required automated protocol contract coverage for encode/decode, validation failures, and compatibility behavior.
 - Learning: Node built-in test runner plus Ajv gives fast schema contract coverage without adding runtime coupling to Go components.
-- Action taken: Added `@tidy-planet/protocol` test workspace with codec/negotiation tests and integrated it into `dev-smoke.sh`; marked step 16 complete.
+- Action taken: Added `@remcode/protocol` test workspace with codec/negotiation tests and integrated it into `dev-smoke.sh`; marked step 16 complete.
 - Needs cross-track share: yes
 - Follow-up: Keep schema changes paired with contract test updates to preserve compatibility guarantees.
 
@@ -155,7 +155,7 @@
 ## 2026-02-26 - Web workspace baseline and root scripts
 
 - Context: Step 5 required Next.js TypeScript initialization with root-level lint/typecheck/test access.
-- Learning: Root npm workspaces scripts keep web checks discoverable for CI while isolating web dependencies under `apps/web`.
+- Learning: Root pnpm workspace scripts keep web checks discoverable for CI while isolating web dependencies under `apps/web`.
 - Action taken: Added Next.js app scaffold, TypeScript/lint/test configs, and root scripts for `build`, `lint`, `typecheck`, and `test`; marked step 5 complete.
 - Needs cross-track share: yes
 - Follow-up: CI should call root scripts to keep web checks consistent across tracks.
@@ -163,10 +163,10 @@
 ## 2026-02-26 - Blocker: Node.js runtime missing for web workspace step
 
 - Context: Step 5 requires initializing and validating a Next.js TypeScript workspace.
-- Learning: This environment currently lacks `node`/`npm`, so web bootstrap/lint/typecheck/test scripts cannot be executed.
-- Action taken: Verified runtime availability with `node --version && npm --version`; command failed with `node: command not found`.
+- Learning: This environment currently lacks `node`/`pnpm`, so web bootstrap/lint/typecheck/test scripts cannot be executed.
+- Action taken: Verified runtime availability with `node --version && pnpm --version`; command failed with `node: command not found`.
 - Needs cross-track share: no
-- Follow-up: Install Node.js (and npm) in this worktree environment, then continue with step 5.
+- Follow-up: Install Node.js (and pnpm) in this worktree environment, then continue with step 5.
 
 ## 2026-02-26 - Pin Go toolchain at workspace root
 

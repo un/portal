@@ -68,7 +68,7 @@
 
 - Agent/Track: foundation-infra
 - Context: M2 step 16 protocol contract testing.
-- Learning: Protocol contracts now have automated encode/decode, schema validation, and compatibility negotiation tests via `npm run test:protocol`.
+- Learning: Protocol contracts now have automated encode/decode, schema validation, and compatibility negotiation tests via `pnpm test:protocol`.
 - Action taken: Added protocol test workspace and integrated protocol tests into shared smoke workflow.
 - Follow-up: CI smoke failures in protocol tests should block schema or negotiation contract drift.
 
@@ -156,7 +156,7 @@
 
 - Agent/Track: foundation-infra
 - Context: M1 step 5 web workspace initialization.
-- Learning: Root npm workspace scripts are now the canonical way to run web `build`, `lint`, `typecheck`, and `test` checks.
+- Learning: Root pnpm workspace scripts are now the canonical way to run web `build`, `lint`, `typecheck`, and `test` checks.
 - Action taken: Added `apps/web` Next.js TypeScript scaffold and root `package.json` workspace scripts.
 - Follow-up: Web/CI changes should use root scripts to avoid command drift.
 

@@ -12,7 +12,7 @@ Developer and CI helper scripts for bootstrapping, checks, and smoke workflows.
 ## Prerequisites
 
 - Go `1.26.x`
-- Node.js `22.x` and npm
+- Node.js `22.x` and pnpm
 - Python `3.x`
 - curl
 

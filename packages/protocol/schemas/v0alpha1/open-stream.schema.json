@@ -1,6 +1,6 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "https://tidy-planet.dev/protocol/v0alpha1/open-stream.schema.json",
+  "$id": "https://remcode.dev/protocol/v0alpha1/open-stream.schema.json",
   "title": "OPEN_STREAM",
   "description": "Schema for stream-open request envelope",
   "type": "object",

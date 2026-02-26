@@ -1,16 +1,16 @@
 # Default owners for all repository paths
-* @tidy-planet/foundation-infra
+* @remcode/foundation-infra
 
 # Shared protocol contracts
-/packages/protocol/ @tidy-planet/foundation-infra @tidy-planet/relay-data-plane @tidy-planet/agent-runtime
+/packages/protocol/ @remcode/foundation-infra @remcode/relay-data-plane @remcode/agent-runtime
 
 # Runtime-to-control boundary contracts
-/packages/control-backend/ @tidy-planet/foundation-infra @tidy-planet/control-plane @tidy-planet/agent-runtime
+/packages/control-backend/ @remcode/foundation-infra @remcode/control-plane @remcode/agent-runtime
 
 # CI and repository policy
-/.github/workflows/ @tidy-planet/foundation-infra
-/.github/CODEOWNERS @tidy-planet/foundation-infra @tidy-planet/perf-ops
+/.github/workflows/ @remcode/foundation-infra
+/.github/CODEOWNERS @remcode/foundation-infra @remcode/perf-ops
 
 # Security-sensitive policy, env, and rollout controls
-/infra/ @tidy-planet/foundation-infra @tidy-planet/perf-ops
-/plans/26022501-l4-tunnel-multi-tenant-foundation/scope-slos.md @tidy-planet/foundation-infra @tidy-planet/perf-ops
+/infra/ @remcode/foundation-infra @remcode/perf-ops
+/plans/26022501-l4-tunnel-multi-tenant-foundation/scope-slos.md @remcode/foundation-infra @remcode/perf-ops

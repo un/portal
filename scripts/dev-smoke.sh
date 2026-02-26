@@ -7,10 +7,10 @@ echo "go build smoke"
 go build "$ROOT_DIR/apps/relay" "$ROOT_DIR/apps/agent-cli"
 
 echo "web lint/typecheck/test/build smoke"
-zsh -lic "cd '$ROOT_DIR' && npm run lint && npm run typecheck && npm run test && npm run build"
+zsh -lic "cd '$ROOT_DIR' && pnpm lint && pnpm typecheck && pnpm test && pnpm build"
 
 echo "protocol contract smoke"
-zsh -lic "cd '$ROOT_DIR' && npm run test:protocol"
+zsh -lic "cd '$ROOT_DIR' && pnpm test:protocol"
 
 echo "startup smoke"
 bash "$ROOT_DIR/scripts/dev-up.sh" --check

@@ -5,7 +5,7 @@ import (
 	"testing"
 	"time"
 
-	controlbackend "github.com/tidy-planet/l4-tunnel/packages/control-backend"
+	controlbackend "github.com/remcode/l4-tunnel/packages/control-backend"
 )
 
 type BackendFactory func(t *testing.T) controlbackend.ControlBackend

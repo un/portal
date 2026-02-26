@@ -5,7 +5,7 @@ import (
 	"testing"
 	"time"
 
-	controlbackend "github.com/tidy-planet/l4-tunnel/packages/control-backend"
+	controlbackend "github.com/remcode/l4-tunnel/packages/control-backend"
 )
 
 func TestSubscribeDeliversEventsInDeterministicOrder(t *testing.T) {

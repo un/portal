@@ -66,7 +66,7 @@ fi
 ensure_port_free 3000
 
 echo "starting web dev server"
-zsh -lic "cd '$ROOT_DIR' && npm run dev:web -- --hostname 127.0.0.1 --port 3000" &
+zsh -lic "cd '$ROOT_DIR' && pnpm dev:web -- --hostname 127.0.0.1 --port 3000" &
 WEB_PID="$!"
 
 echo "local stack running: web=3000 relay=9100 mock=3210"

@@ -1,17 +1,17 @@
 {
-  "name": "tidy-planet-monorepo",
+  "name": "remcode-monorepo",
   "private": true,
   "workspaces": [
     "apps/web",
     "packages/protocol"
   ],
   "scripts": {
-    "dev:web": "npm run dev --workspace @tidy-planet/web",
-    "build": "npm run build --workspace @tidy-planet/web",
-    "lint": "npm run lint --workspace @tidy-planet/web",
-    "typecheck": "npm run typecheck --workspace @tidy-planet/web",
-    "test": "npm run test --workspace @tidy-planet/web",
-    "test:protocol": "npm run test --workspace @tidy-planet/protocol"
+    "dev:web": "pnpm --filter @remcode/web dev",
+    "build": "pnpm --filter @remcode/web build",
+    "lint": "pnpm --filter @remcode/web lint",
+    "typecheck": "pnpm --filter @remcode/web typecheck",
+    "test": "pnpm --filter @remcode/web test",
+    "test:protocol": "pnpm --filter @remcode/protocol test"
   },
-  "packageManager": "yarn@1.22.22+sha512.a6b2f7906b721bba3d67d4aff083df04dad64c399707841b7acf00f6b133b7ac24255f2652fa22ae3534329dc6180534e98d17432037ff6fd140556e2bb3137e"
+  "packageManager": "pnpm@10.17.0"
 }
