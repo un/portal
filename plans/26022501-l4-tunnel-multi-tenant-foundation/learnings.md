@@ -1,5 +1,13 @@
 # Shared Learnings
 
+## 2026-02-26 - CI matrix job names are canonical
+
+- Agent/Track: foundation-infra
+- Context: M1 step 8 root CI matrix creation.
+- Learning: Required checks should be configured against `go`, `web`, and `ios-touch` job names.
+- Action taken: Added CI workflow plus `.github/required-checks.md` and an iOS-touch validation script.
+- Follow-up: Track owners should keep these jobs green before merge.
+
 ## 2026-02-26 - Control backend scaffold contract added
 
 - Agent/Track: foundation-infra

@@ -1,5 +1,13 @@
 # Foundation/Infra Learnings
 
+## 2026-02-26 - Root CI matrix now enforces language gates
+
+- Context: Step 8 required CI checks across Go, TypeScript, and iOS-touching paths.
+- Learning: Explicit job names (`go`, `web`, `ios-touch`) make branch-protection wiring simple and predictable.
+- Action taken: Added `.github/workflows/ci.yml`, required-check documentation, and `scripts/check-ios-touch.sh`; marked step 8 complete.
+- Needs cross-track share: yes
+- Follow-up: Step 9 should align CODEOWNERS with these CI boundaries.
+
 ## 2026-02-26 - Backend interface seam now compile-checked
 
 - Context: Step 7 required backend-agnostic control interfaces with usage examples.

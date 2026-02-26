@@ -170,7 +170,7 @@
         "Required checks are documented",
         "Failing checks block merge"
       ],
-      "completed": false
+      "completed": true
     },
     {
       "serial": 9,
