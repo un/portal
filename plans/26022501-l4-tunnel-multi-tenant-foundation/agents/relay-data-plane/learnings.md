@@ -4,6 +4,14 @@ Track scope: relay auth/session, routing, stream lifecycle, limits, and observab
 
 Prepend new entries at the top.
 
+## 2026-02-26 - Step 28 tenant route table guards
+
+- Context: Step 28 required canonical-key route storage with strict tenant isolation.
+- Learning: Route writes should normalize key fields first, then enforce `tenant_id == org_id` before insert/update so cross-tenant collisions or accidental mismatches are rejected consistently.
+- Action taken: Added `RouteTable` with canonical-key upsert/get/delete, session-scoped atomic replace, and multi-tenant overlap isolation tests.
+- Needs cross-track share: yes
+- Follow-up: Runtime/control route publication must provide canonical org/network/node/port fields; relay rejects mismatched tenant metadata.
+
 ## 2026-02-26 - Step 27 session registry eviction rules
 
 - Context: Step 27 required active session tracking with heartbeat and lease metadata.

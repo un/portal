@@ -390,7 +390,7 @@
         "Route updates are atomic",
         "Route table tests pass"
       ],
-      "completed": false
+      "completed": true
     },
     {
       "serial": 29,

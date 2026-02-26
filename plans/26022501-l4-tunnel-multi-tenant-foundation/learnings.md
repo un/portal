@@ -1,5 +1,13 @@
 # Shared Learnings
 
+## 2026-02-26 - Relay route table tenant isolation contract
+
+- Agent/Track: relay-data-plane
+- Context: M3 step 28 tenant route table implementation.
+- Learning: Relay route entries now require normalized canonical route keys and enforce `tenant_id` to match route `org_id`; mismatched lookups are denied.
+- Action taken: Added tenant-safe route table with atomic session route replacement and overlap tests for same port across different tenants.
+- Follow-up: Control-plane mapping payloads should include canonicalized route keys and matching tenant metadata to avoid relay-side rejection.
+
 ## 2026-02-26 - Relay session heartbeat and lease eviction semantics
 
 - Agent/Track: relay-data-plane
