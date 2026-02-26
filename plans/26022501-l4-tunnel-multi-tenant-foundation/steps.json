@@ -709,7 +709,7 @@
         "Indexes support primary lookups",
         "Schema validation passes"
       ],
-      "completed": false
+      "completed": true
     },
     {
       "serial": 58,
