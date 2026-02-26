@@ -5,3 +5,4 @@ Deterministic in-memory storage primitives for backend-agnostic runtime developm
 - No external services or network dependencies.
 - Fixture-first loading for repeatable tests.
 - Stable snapshot ordering for predictable assertions.
+- Query helpers enforce org/network scope filtering.

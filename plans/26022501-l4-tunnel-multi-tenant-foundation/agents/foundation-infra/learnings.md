@@ -1,5 +1,13 @@
 # Foundation/Infra Learnings
 
+## 2026-02-26 - Mock query layer now enforces tenant scope
+
+- Context: Step 20 required route/policy/active-port query methods with tenant-safe behavior.
+- Learning: Implementing query filtering directly over canonicalized route keys prevents accidental cross-tenant reads.
+- Action taken: Added query methods and unit tests for route lookup, policy reads, active-port retrieval, and network scoping; marked step 20 complete.
+- Needs cross-track share: yes
+- Follow-up: Step 21 mutations should preserve the same canonical key and tenant checks.
+
 ## 2026-02-26 - Mock storage foundation supports deterministic fixtures
 
 - Context: Step 19 required in-memory backend storage with easy fixture loading and no external dependencies.

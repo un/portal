@@ -1,5 +1,13 @@
 # Shared Learnings
 
+## 2026-02-26 - Mock backend query contract implemented
+
+- Agent/Track: foundation-infra
+- Context: M2 step 20 query implementation.
+- Learning: Mock route, policy, and active-port queries now enforce org/network scope and canonical route-key access.
+- Action taken: Added query methods and query-focused unit tests in `packages/control-backend/mock`.
+- Follow-up: Runtime integration can begin against tenant-safe query behavior before real backend adapters are ready.
+
 ## 2026-02-26 - Deterministic mock backend storage introduced
 
 - Agent/Track: foundation-infra

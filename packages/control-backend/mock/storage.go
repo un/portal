@@ -1,8 +1,10 @@
 package mock
 
 import (
+	"context"
 	"fmt"
 	"sort"
+	"strings"
 	"sync"
 
 	controlbackend "github.com/tidy-planet/l4-tunnel/packages/control-backend"
@@ -170,6 +172,95 @@ func (s *Storage) Snapshot() Fixture {
 	fixture.Events = append([]controlbackend.Event{}, s.events...)
 
 	return fixture
+}
+
+func (s *Storage) GetRoute(_ context.Context, key controlbackend.RouteKey) (controlbackend.RouteMapping, error) {
+	canonical, err := controlbackend.CanonicalRouteKey(key)
+	if err != nil {
+		return controlbackend.RouteMapping{}, controlbackend.NewBackendError("mock.getRoute", controlbackend.ErrorRouteNotFound, "invalid route key", err)
+	}
+
+	s.mu.RLock()
+	defer s.mu.RUnlock()
+
+	route, ok := s.routes[canonical]
+	if !ok {
+		return controlbackend.RouteMapping{}, controlbackend.NewBackendError("mock.getRoute", controlbackend.ErrorRouteNotFound, "route mapping not found", nil)
+	}
+
+	return route, nil
+}
+
+func (s *Storage) ListRoutesByNetwork(_ context.Context, orgID, networkID string) ([]controlbackend.RouteMapping, error) {
+	orgID = strings.ToLower(strings.TrimSpace(orgID))
+	networkID = strings.ToLower(strings.TrimSpace(networkID))
+	if orgID == "" || networkID == "" {
+		return nil, controlbackend.NewBackendError("mock.listRoutesByNetwork", controlbackend.ErrorUnknown, "org_id and network_id are required", nil)
+	}
+
+	s.mu.RLock()
+	defer s.mu.RUnlock()
+
+	routes := make([]controlbackend.RouteMapping, 0)
+	for _, canonical := range sortedKeysFromRouteMap(s.routes) {
+		route := s.routes[canonical]
+		if route.Key.OrgID == orgID && route.Key.NetworkID == networkID {
+			routes = append(routes, route)
+		}
+	}
+
+	return routes, nil
+}
+
+func (s *Storage) GetPolicy(_ context.Context, identity controlbackend.Identity, key controlbackend.RouteKey) (controlbackend.Policy, error) {
+	normalizedKey, err := controlbackend.NormalizeRouteKey(key)
+	if err != nil {
+		return controlbackend.Policy{}, controlbackend.NewBackendError("mock.getPolicy", controlbackend.ErrorPolicyDenied, "invalid route key", err)
+	}
+	if identity.OrgID != normalizedKey.OrgID {
+		return controlbackend.Policy{}, controlbackend.NewBackendError("mock.getPolicy", controlbackend.ErrorPolicyDenied, "cross-tenant policy lookup denied", nil)
+	}
+
+	canonical, err := controlbackend.CanonicalRouteKey(normalizedKey)
+	if err != nil {
+		return controlbackend.Policy{}, controlbackend.NewBackendError("mock.getPolicy", controlbackend.ErrorPolicyDenied, "invalid route key", err)
+	}
+
+	s.mu.RLock()
+	defer s.mu.RUnlock()
+
+	policy, ok := s.policies[fmt.Sprintf("%s::%s", identity.Subject, canonical)]
+	if !ok {
+		return controlbackend.Policy{Allow: false, Scope: "default-deny"}, nil
+	}
+
+	return policy, nil
+}
+
+func (s *Storage) ListActivePorts(_ context.Context, scope controlbackend.SubscriptionScope) ([]controlbackend.ActivePort, error) {
+	orgID := strings.ToLower(strings.TrimSpace(scope.OrgID))
+	networkID := strings.ToLower(strings.TrimSpace(scope.NetworkID))
+	nodeID := strings.ToLower(strings.TrimSpace(scope.NodeID))
+	if orgID == "" || networkID == "" {
+		return nil, controlbackend.NewBackendError("mock.listActivePorts", controlbackend.ErrorUnknown, "org_id and network_id are required", nil)
+	}
+
+	s.mu.RLock()
+	defer s.mu.RUnlock()
+
+	active := make([]controlbackend.ActivePort, 0)
+	for _, key := range sortedKeysFromActiveMap(s.active) {
+		port := s.active[key]
+		if port.Key.OrgID != orgID || port.Key.NetworkID != networkID {
+			continue
+		}
+		if nodeID != "" && port.Key.ServerNodeID != nodeID {
+			continue
+		}
+		active = append(active, port)
+	}
+
+	return active, nil
 }
 
 func sortedKeysFromIdentityMap(values map[string]controlbackend.Identity) []string {

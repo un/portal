@@ -302,7 +302,7 @@
         "Tenant scoping is enforced",
         "Query unit tests pass"
       ],
-      "completed": false
+      "completed": true
     },
     {
       "serial": 21,
