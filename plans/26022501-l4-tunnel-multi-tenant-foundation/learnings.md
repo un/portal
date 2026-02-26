@@ -200,6 +200,14 @@ This is the cross-agent learning log.
 
 Template:
 
+## 2026-02-26 - Mapping index contract for control entities
+
+- Agent/Track: control-plane (M5/S57)
+- Context: Convex schema model added for policies, active ports, and leases.
+- Learning: Shared route key lookups should use `by_mapping(org_id, network_id, server_node_id, remote_port)` consistently to avoid replay/order ambiguity across tracks.
+- Action taken: Added schema validation tests enforcing entity coverage and required indexes.
+- Follow-up: Relay and runtime event payload builders should preserve this field order.
+
 ## YYYY-MM-DD - <short title>
 
 - Agent/Track:
