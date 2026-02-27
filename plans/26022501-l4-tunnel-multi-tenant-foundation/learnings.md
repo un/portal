@@ -1,5 +1,13 @@
 # Shared Learnings
 
+## 2026-02-26 - Relay resilience test scenarios established
+
+- Agent/Track: relay-data-plane
+- Context: M3 step 38 resilience testing.
+- Learning: Current resilience baseline covers abrupt forwarding disconnect recovery, reconnect-storm session churn, and deterministic stale-session cleanup with active-session preservation.
+- Action taken: Added failure-injection resilience tests under relay integration suite.
+- Follow-up: Reuse these scenarios in runtime/control-plane chaos suites as real transport/session layers are integrated.
+
 ## 2026-02-26 - Integration proof for tenant-isolated port overlap
 
 - Agent/Track: relay-data-plane

@@ -500,7 +500,7 @@
         "No resource leaks are observed",
         "Resilience tests pass"
       ],
-      "completed": false
+      "completed": true
     },
     {
       "serial": 39,

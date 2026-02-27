@@ -4,6 +4,14 @@ Track scope: relay auth/session, routing, stream lifecycle, limits, and observab
 
 Prepend new entries at the top.
 
+## 2026-02-26 - Step 38 resilience failure-injection coverage
+
+- Context: Step 38 required resilience checks for disconnects, reconnect storms, and stale-session cleanup determinism.
+- Learning: Combining disconnect injection, concurrent reconnect churn, and bulk stale eviction tests catches cleanup and lifecycle races without requiring external infrastructure.
+- Action taken: Added resilience tests for abrupt stream disconnect recovery, reconnect storm session churn, and deterministic stale cleanup while preserving active sessions.
+- Needs cross-track share: yes
+- Follow-up: Runtime chaos/e2e tests should mirror these scenarios against real transport sessions.
+
 ## 2026-02-26 - Step 37 integration coverage for tenant overlap
 
 - Context: Step 37 required integration tests for tenant isolation and overlapping remote ports.
