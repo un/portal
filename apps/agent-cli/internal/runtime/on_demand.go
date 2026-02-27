@@ -15,6 +15,7 @@ type OnDemandConnector struct {
 	Timeout    time.Duration
 	WarmIdle   *WarmIdleLifecycle
 	WarmWindow time.Duration
+	Reconnect  *Reconnector
 }
 
 func NewOnDemandConnector(dialer RemotePathDialer, timeout time.Duration) *OnDemandConnector {
@@ -34,6 +35,9 @@ func (c *OnDemandConnector) Connect(ctx context.Context, mapping Mapping) error 
 	if c.WarmIdle == nil {
 		c.WarmIdle = NewWarmIdleLifecycle(c.WarmWindow)
 	}
+	if c.Reconnect == nil {
+		c.Reconnect = NewReconnector(BackoffConfig{Base: 100 * time.Millisecond, Max: 500 * time.Millisecond, Factor: 2})
+	}
 	_ = c.WarmIdle.ExpireIdle()
 
 	shouldDial := c.WarmIdle.OnConnect(mapping.ID)
@@ -44,7 +48,9 @@ func (c *OnDemandConnector) Connect(ctx context.Context, mapping Mapping) error 
 	connectCtx, cancel := context.WithTimeout(ctx, c.Timeout)
 	defer cancel()
 
-	if err := c.Dialer.OpenPath(connectCtx, mapping); err != nil {
+	if err := c.Reconnect.Run(connectCtx, func(opCtx context.Context) error {
+		return c.Dialer.OpenPath(opCtx, mapping)
+	}); err != nil {
 		c.WarmIdle.Disconnect(mapping.ID)
 		return fmt.Errorf("open on-demand path: %w", err)
 	}

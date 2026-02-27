@@ -12,11 +12,14 @@ import (
 )
 
 type fakeControlPlane struct {
-	mu         sync.Mutex
-	calls      int
-	firstError error
-	mappings   []Mapping
-	events     chan MappingUpdate
+	mu              sync.Mutex
+	calls           int
+	firstError      error
+	mappings        []Mapping
+	events          chan MappingUpdate
+	subscribeCalls  int
+	subscribeErrors []error
+	closeOnCall     int
 }
 
 func (f *fakeControlPlane) ListMappings(_ context.Context) ([]Mapping, error) {
@@ -30,9 +33,29 @@ func (f *fakeControlPlane) ListMappings(_ context.Context) ([]Mapping, error) {
 }
 
 func (f *fakeControlPlane) Subscribe(ctx context.Context) (<-chan MappingUpdate, error) {
+	f.mu.Lock()
+	f.subscribeCalls++
+	call := f.subscribeCalls
+	if len(f.subscribeErrors) > 0 {
+		err := f.subscribeErrors[0]
+		f.subscribeErrors = f.subscribeErrors[1:]
+		f.mu.Unlock()
+		return nil, err
+	}
+	f.mu.Unlock()
+
 	ch := make(chan MappingUpdate, 2)
+	f.mu.Lock()
 	f.events = ch
+	closeFirst := f.closeOnCall > 0 && call == f.closeOnCall
+	f.mu.Unlock()
+
 	go func() {
+		if closeFirst {
+			time.Sleep(2 * time.Millisecond)
+			close(ch)
+			return
+		}
 		<-ctx.Done()
 		close(ch)
 	}()
@@ -90,5 +113,33 @@ func TestClientRuntimeOnLocalConnectionUsesOnDemandConnector(t *testing.T) {
 	defer dialer.mu.Unlock()
 	if dialer.calls != 1 {
 		t.Fatalf("expected one dial call, got %d", dialer.calls)
+	}
+}
+
+func TestClientRuntimeReconnectsSubscriptionAfterDrop(t *testing.T) {
+	control := &fakeControlPlane{
+		mappings: []Mapping{{ID: "map-1", LocalPort: 3000}},
+		subscribeErrors: []error{
+			controlbackend.NewBackendError("subscribe", controlbackend.ErrorUnavailable, "transient", fmt.Errorf("temporary")),
+		},
+		closeOnCall: 2,
+	}
+	binder := &fakeBindManager{}
+	reconnector := NewReconnector(BackoffConfig{Base: time.Millisecond, Max: 2 * time.Millisecond, Factor: 2})
+	reconnector.sleep = func(_ context.Context, _ time.Duration) error { return nil }
+	runtime := &ClientRuntime{ControlPlane: control, BindManager: binder, SyncInterval: 50 * time.Millisecond, Reconnector: reconnector}
+
+	ctx, cancel := context.WithTimeout(context.Background(), 20*time.Millisecond)
+	defer cancel()
+
+	err := runtime.Run(ctx, auth.Session{AccessToken: "token", RefreshToken: "refresh", Identity: controlbackend.Identity{Subject: "user-1"}})
+	if err != nil {
+		t.Fatalf("run returned unexpected error: %v", err)
+	}
+
+	control.mu.Lock()
+	defer control.mu.Unlock()
+	if control.subscribeCalls < 3 {
+		t.Fatalf("expected subscribe retries and reconnect, got %d subscribe calls", control.subscribeCalls)
 	}
 }

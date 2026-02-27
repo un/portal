@@ -4,6 +4,14 @@ Track scope: CLI commands, client/server runtime, bind manager, on-demand connec
 
 Prepend new entries at the top.
 
+## 2026-02-26 - Reconnect helper centralizes retry class handling and capped backoff
+
+- Context: Step 50 required reconnect recovery for dropped sessions and transient failures.
+- Learning: Using control-backend retry categories (`NEVER`, `IMMEDIATE`, `BACKOFF`) in one reconnector keeps retry behavior consistent while still capping exponential delays.
+- Action taken: Added `Reconnector` retry classification and backoff cap tests; wired client subscription re-establishment and on-demand dial retries through it.
+- Needs cross-track share: no
+- Follow-up: Reuse the same reconnector in future server runtime session re-registration paths.
+
 ## 2026-02-26 - Warm-idle lifecycle needs explicit state clock to test 15m expiry deterministically
 
 - Context: Step 49 added ACTIVE/WARM_IDLE reuse and idle teardown behavior.

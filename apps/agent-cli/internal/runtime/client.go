@@ -33,6 +33,7 @@ type ClientRuntime struct {
 	SyncInterval time.Duration
 	Applier      *MappingSyncApplier
 	Connector    *OnDemandConnector
+	Reconnector  *Reconnector
 }
 
 func (r *ClientRuntime) Run(ctx context.Context, session auth.Session) error {
@@ -48,15 +49,18 @@ func (r *ClientRuntime) Run(ctx context.Context, session auth.Session) error {
 	if r.Applier == nil {
 		r.Applier = NewMappingSyncApplier()
 	}
+	if r.Reconnector == nil {
+		r.Reconnector = NewReconnector(BackoffConfig{})
+	}
 	if closer, ok := r.BindManager.(interface{ Close() error }); ok {
 		defer func() {
 			_ = closer.Close()
 		}()
 	}
 
-	events, eventErr := r.ControlPlane.Subscribe(ctx)
-	if eventErr != nil {
-		events = nil
+	events, err := r.subscribeWithReconnect(ctx)
+	if err != nil && !errors.Is(err, context.Canceled) {
+		return err
 	}
 
 	ticker := time.NewTicker(r.SyncInterval)
@@ -76,7 +80,14 @@ func (r *ClientRuntime) Run(ctx context.Context, session auth.Session) error {
 			}
 		case update, ok := <-events:
 			if !ok {
-				events = nil
+				var subscribeErr error
+				events, subscribeErr = r.subscribeWithReconnect(ctx)
+				if subscribeErr != nil {
+					if errors.Is(subscribeErr, context.Canceled) {
+						return nil
+					}
+					return subscribeErr
+				}
 				continue
 			}
 			snapshot, changed := r.Applier.ApplyUpdate(update)
@@ -88,6 +99,22 @@ func (r *ClientRuntime) Run(ctx context.Context, session auth.Session) error {
 			}
 		}
 	}
+}
+
+func (r *ClientRuntime) subscribeWithReconnect(ctx context.Context) (<-chan MappingUpdate, error) {
+	var events <-chan MappingUpdate
+	err := r.Reconnector.Run(ctx, func(opCtx context.Context) error {
+		ch, err := r.ControlPlane.Subscribe(opCtx)
+		if err != nil {
+			return fmt.Errorf("subscribe mappings: %w", err)
+		}
+		events = ch
+		return nil
+	})
+	if err != nil {
+		return nil, err
+	}
+	return events, nil
 }
 
 func (r *ClientRuntime) OnLocalConnection(ctx context.Context, mapping Mapping) error {

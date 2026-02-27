@@ -6,12 +6,15 @@ import (
 	"sync"
 	"testing"
 	"time"
+
+	controlbackend "github.com/remcode/l4-tunnel/packages/control-backend"
 )
 
 type fakeDialer struct {
 	mu      sync.Mutex
 	calls   int
 	block   time.Duration
+	errs    []error
 	lastMap Mapping
 }
 
@@ -20,6 +23,11 @@ func (d *fakeDialer) OpenPath(ctx context.Context, mapping Mapping) error {
 	d.calls++
 	d.lastMap = mapping
 	delay := d.block
+	var err error
+	if len(d.errs) > 0 {
+		err = d.errs[0]
+		d.errs = d.errs[1:]
+	}
 	d.mu.Unlock()
 
 	if delay > 0 {
@@ -29,7 +37,7 @@ func (d *fakeDialer) OpenPath(ctx context.Context, mapping Mapping) error {
 			return ctx.Err()
 		}
 	}
-	return nil
+	return err
 }
 
 func TestOnDemandConnectorConnectsOnlyWhenCold(t *testing.T) {
@@ -63,5 +71,22 @@ func TestOnDemandConnectorTimeoutIsBounded(t *testing.T) {
 	}
 	if !errors.Is(err, context.DeadlineExceeded) {
 		t.Fatalf("expected deadline exceeded, got %v", err)
+	}
+}
+
+func TestOnDemandConnectorRetriesTransientDialFailure(t *testing.T) {
+	dialer := &fakeDialer{errs: []error{controlbackend.NewBackendError("open", controlbackend.ErrorUnavailable, "temporary", errors.New("unavailable"))}}
+	connector := NewOnDemandConnector(dialer, 100*time.Millisecond)
+	connector.Reconnect = NewReconnector(BackoffConfig{Base: time.Millisecond, Max: 2 * time.Millisecond, Factor: 2})
+	connector.Reconnect.sleep = func(_ context.Context, _ time.Duration) error { return nil }
+
+	if err := connector.Connect(context.Background(), Mapping{ID: "map-retry", LocalPort: 3002}); err != nil {
+		t.Fatalf("expected reconnect flow to recover, got %v", err)
+	}
+
+	dialer.mu.Lock()
+	defer dialer.mu.Unlock()
+	if dialer.calls != 2 {
+		t.Fatalf("expected 2 dial attempts, got %d", dialer.calls)
 	}
 }
