@@ -841,7 +841,7 @@
         "Onboarding creates valid network state",
         "Web auth tests pass"
       ],
-      "completed": false
+      "completed": true
     },
     {
       "serial": 70,
