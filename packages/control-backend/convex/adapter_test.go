@@ -1,0 +1,106 @@
+package convex
+
+import (
+	"context"
+	"testing"
+	"time"
+
+	convexclient "github.com/remcode/convex-go-client"
+	controlbackend "github.com/remcode/l4-tunnel/packages/control-backend"
+)
+
+func TestAdapterImplementsControlBackendContractShape(t *testing.T) {
+	t.Parallel()
+
+	adapter := newTestAdapter(t)
+	ctx := context.Background()
+
+	identity, err := adapter.ValidateSession(ctx, "token_a")
+	if err != nil {
+		t.Fatalf("validate session failed: %v", err)
+	}
+	if identity.OrgID != "org_01" {
+		t.Fatalf("unexpected org id: %s", identity.OrgID)
+	}
+
+	key := controlbackend.RouteKey{OrgID: "org_01", NetworkID: "net_01", ServerNodeID: "node_01", RemotePort: 3000}
+	route, err := adapter.GetRoute(ctx, key)
+	if err != nil {
+		t.Fatalf("get route failed: %v", err)
+	}
+	if route.TargetID != "target_01" {
+		t.Fatalf("unexpected target id: %s", route.TargetID)
+	}
+
+	policy, err := adapter.GetPolicy(ctx, controlbackend.Identity{OrgID: "org_01", Subject: "subject_a"}, key)
+	if err != nil {
+		t.Fatalf("get policy failed: %v", err)
+	}
+	if !policy.Allow {
+		t.Fatalf("expected allow policy")
+	}
+
+	if err := adapter.UpsertActivePort(ctx, controlbackend.ActivePort{Key: key, Advertiser: "node_01", LeaseID: "lease_01"}); err != nil {
+		t.Fatalf("upsert active port failed: %v", err)
+	}
+	ports, err := adapter.ListActivePorts(ctx, controlbackend.SubscriptionScope{OrgID: "org_01", NetworkID: "net_01"})
+	if err != nil {
+		t.Fatalf("list active ports failed: %v", err)
+	}
+	if len(ports) != 1 {
+		t.Fatalf("expected one active port, got %d", len(ports))
+	}
+
+	lease, err := adapter.RenewLease(ctx, controlbackend.LeaseRenewal{LeaseID: "lease_01", TTLSecond: 30})
+	if err != nil {
+		t.Fatalf("renew lease failed: %v", err)
+	}
+	if lease.ExpiresAtMS == 0 {
+		t.Fatalf("expected lease expiry")
+	}
+
+	subCtx, cancel := context.WithCancel(context.Background())
+	defer cancel()
+	stream, err := adapter.Subscribe(subCtx, controlbackend.SubscriptionScope{OrgID: "org_01", NetworkID: "net_01"})
+	if err != nil {
+		t.Fatalf("subscribe failed: %v", err)
+	}
+
+	if err := adapter.DeleteActivePort(ctx, key, "node_01"); err != nil {
+		t.Fatalf("delete active port failed: %v", err)
+	}
+
+	select {
+	case event := <-stream:
+		if event.Topic == "" {
+			t.Fatalf("expected non-empty topic")
+		}
+	case <-time.After(2 * time.Second):
+		t.Fatalf("timed out waiting for subscription event")
+	}
+}
+
+func newTestAdapter(t *testing.T) *Adapter {
+	t.Helper()
+
+	store := NewFunctionStore()
+	store.SeedSession("token_a", controlbackend.Identity{OrgID: "org_01", Subject: "subject_a", NodeID: "node_01"})
+	store.SeedMembership("org_01", "subject_a", true)
+
+	route := controlbackend.RouteMapping{
+		Key:       controlbackend.RouteKey{OrgID: "org_01", NetworkID: "net_01", ServerNodeID: "node_01", RemotePort: 3000},
+		TargetID:  "target_01",
+		LeaseID:   "lease_01",
+		IsEnabled: true,
+	}
+	if err := store.SeedRoute(route); err != nil {
+		t.Fatalf("seed route failed: %v", err)
+	}
+	if err := store.SeedPolicy("subject_a", route.Key, controlbackend.Policy{Allow: true, Scope: "org"}); err != nil {
+		t.Fatalf("seed policy failed: %v", err)
+	}
+
+	functions := NewFunctions(store)
+	client := convexclient.NewClient(NewFunctionsTransport(functions))
+	return NewAdapter(client, "token_a")
+}

@@ -219,7 +219,7 @@ func (f *fakeTransport) Query(_ context.Context, name string, req any, resp any)
 
 	switch name {
 	case "auth.validateSession":
-		request := req.(validateSessionRequest)
+		request := req.(ValidateSessionRequest)
 		identity, ok := f.sessions[strings.TrimSpace(request.Token)]
 		if !ok {
 			return NewError(ErrorAuthInvalidToken, "invalid token", nil)
@@ -227,7 +227,7 @@ func (f *fakeTransport) Query(_ context.Context, name string, req any, resp any)
 		*(resp.(*Identity)) = identity
 		return nil
 	case "mapping.get":
-		request := req.(mappingRequest)
+		request := req.(MappingRequest)
 		if _, err := f.authorize(request.Token, request.Key.OrgID); err != nil {
 			return err
 		}
@@ -239,7 +239,7 @@ func (f *fakeTransport) Query(_ context.Context, name string, req any, resp any)
 		*(resp.(*RouteMapping)) = route
 		return nil
 	case "mapping.listByNetwork":
-		request := req.(listMappingRequest)
+		request := req.(ListMappingRequest)
 		if _, err := f.authorize(request.Token, request.OrgID); err != nil {
 			return err
 		}
@@ -252,7 +252,7 @@ func (f *fakeTransport) Query(_ context.Context, name string, req any, resp any)
 		*(resp.(*[]RouteMapping)) = out
 		return nil
 	case "policy.get":
-		request := req.(mappingRequest)
+		request := req.(MappingRequest)
 		identity, err := f.authorize(request.Token, request.Key.OrgID)
 		if err != nil {
 			return err
@@ -265,7 +265,7 @@ func (f *fakeTransport) Query(_ context.Context, name string, req any, resp any)
 		*(resp.(*Policy)) = policy
 		return nil
 	case "activePort.list":
-		request := req.(listActivePortRequest)
+		request := req.(ListActivePortRequest)
 		if _, err := f.authorize(request.Token, request.Scope.OrgID); err != nil {
 			return err
 		}
@@ -292,7 +292,7 @@ func (f *fakeTransport) Mutation(_ context.Context, name string, req any, resp a
 
 	switch name {
 	case "activePort.upsert":
-		request := req.(activePortUpsertRequest)
+		request := req.(ActivePortUpsertRequest)
 		if _, err := f.authorize(request.Token, request.Port.Key.OrgID); err != nil {
 			return err
 		}
@@ -300,7 +300,7 @@ func (f *fakeTransport) Mutation(_ context.Context, name string, req any, resp a
 		f.appendEvent("active-port.upsert", SubscriptionScope{OrgID: request.Port.Key.OrgID, NetworkID: request.Port.Key.NetworkID, NodeID: request.Port.Key.ServerNodeID})
 		return nil
 	case "activePort.delete":
-		request := req.(activePortDeleteRequest)
+		request := req.(ActivePortDeleteRequest)
 		if _, err := f.authorize(request.Token, request.Key.OrgID); err != nil {
 			return err
 		}
@@ -308,7 +308,7 @@ func (f *fakeTransport) Mutation(_ context.Context, name string, req any, resp a
 		f.appendEvent("active-port.delete", SubscriptionScope{OrgID: request.Key.OrgID, NetworkID: request.Key.NetworkID, NodeID: request.Key.ServerNodeID})
 		return nil
 	case "lease.renew":
-		request := req.(leaseRenewRequest)
+		request := req.(LeaseRenewRequest)
 		if _, err := f.authorize(request.Token, request.OrgID); err != nil {
 			return err
 		}
@@ -327,14 +327,14 @@ func (f *fakeTransport) Mutation(_ context.Context, name string, req any, resp a
 		}
 		return nil
 	case "policy.publishChange":
-		request := req.(policyPublishRequest)
+		request := req.(PolicyPublishRequest)
 		if _, err := f.authorize(request.Token, request.Key.OrgID); err != nil {
 			return err
 		}
 		f.appendEvent("policy.change", SubscriptionScope{OrgID: request.Key.OrgID, NetworkID: request.Key.NetworkID, NodeID: request.Key.ServerNodeID})
 		return nil
 	case "auth.publishTokenRevocation":
-		request := req.(tokenRevocationPublishRequest)
+		request := req.(TokenRevocationPublishRequest)
 		if _, err := f.authorize(request.Token, request.Scope.OrgID); err != nil {
 			return err
 		}
@@ -353,7 +353,7 @@ func (f *fakeTransport) Subscribe(_ context.Context, name string, req any) (<-ch
 		return nil, NewError(ErrorUnknown, "unsupported subscription", nil)
 	}
 
-	request := req.(subscribeRequest)
+	request := req.(SubscribeRequest)
 	if _, err := f.authorize(request.Token, request.Scope.OrgID); err != nil {
 		return nil, err
 	}

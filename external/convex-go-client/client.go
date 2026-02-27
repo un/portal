@@ -12,54 +12,54 @@ type Client struct {
 	transport Transport
 }
 
-type validateSessionRequest struct {
+type ValidateSessionRequest struct {
 	Token string `json:"token"`
 }
 
-type mappingRequest struct {
+type MappingRequest struct {
 	Token string   `json:"token"`
 	Key   RouteKey `json:"key"`
 }
 
-type listMappingRequest struct {
+type ListMappingRequest struct {
 	Token     string `json:"token"`
 	OrgID     string `json:"org_id"`
 	NetworkID string `json:"network_id"`
 }
 
-type activePortUpsertRequest struct {
+type ActivePortUpsertRequest struct {
 	Token string     `json:"token"`
 	Port  ActivePort `json:"port"`
 }
 
-type activePortDeleteRequest struct {
+type ActivePortDeleteRequest struct {
 	Token      string   `json:"token"`
 	Key        RouteKey `json:"key"`
 	Advertiser string   `json:"advertiser"`
 }
 
-type listActivePortRequest struct {
+type ListActivePortRequest struct {
 	Token string            `json:"token"`
 	Scope SubscriptionScope `json:"scope"`
 }
 
-type leaseRenewRequest struct {
+type LeaseRenewRequest struct {
 	Token   string       `json:"token"`
 	OrgID   string       `json:"org_id"`
 	Renewal LeaseRenewal `json:"renewal"`
 }
 
-type policyPublishRequest struct {
+type PolicyPublishRequest struct {
 	Token string   `json:"token"`
 	Key   RouteKey `json:"key"`
 }
 
-type tokenRevocationPublishRequest struct {
+type TokenRevocationPublishRequest struct {
 	Token string            `json:"token"`
 	Scope SubscriptionScope `json:"scope"`
 }
 
-type subscribeRequest struct {
+type SubscribeRequest struct {
 	Token  string            `json:"token"`
 	Scope  SubscriptionScope `json:"scope"`
 	Cursor string            `json:"cursor"`
@@ -71,7 +71,7 @@ func NewClient(transport Transport) *Client {
 
 func (c *Client) ValidateSession(ctx context.Context, token string) (Identity, error) {
 	resp := Identity{}
-	err := c.transport.Query(ctx, "auth.validateSession", validateSessionRequest{Token: token}, &resp)
+	err := c.transport.Query(ctx, "auth.validateSession", ValidateSessionRequest{Token: token}, &resp)
 	if err != nil {
 		return Identity{}, mapErr(err)
 	}
@@ -80,7 +80,7 @@ func (c *Client) ValidateSession(ctx context.Context, token string) (Identity, e
 
 func (c *Client) QueryMapping(ctx context.Context, token string, key RouteKey) (RouteMapping, error) {
 	resp := RouteMapping{}
-	err := c.transport.Query(ctx, "mapping.get", mappingRequest{Token: token, Key: key}, &resp)
+	err := c.transport.Query(ctx, "mapping.get", MappingRequest{Token: token, Key: key}, &resp)
 	if err != nil {
 		return RouteMapping{}, mapErr(err)
 	}
@@ -89,7 +89,7 @@ func (c *Client) QueryMapping(ctx context.Context, token string, key RouteKey) (
 
 func (c *Client) ListMappingsByNetwork(ctx context.Context, token, orgID, networkID string) ([]RouteMapping, error) {
 	resp := []RouteMapping{}
-	err := c.transport.Query(ctx, "mapping.listByNetwork", listMappingRequest{Token: token, OrgID: orgID, NetworkID: networkID}, &resp)
+	err := c.transport.Query(ctx, "mapping.listByNetwork", ListMappingRequest{Token: token, OrgID: orgID, NetworkID: networkID}, &resp)
 	if err != nil {
 		return nil, mapErr(err)
 	}
@@ -98,7 +98,7 @@ func (c *Client) ListMappingsByNetwork(ctx context.Context, token, orgID, networ
 
 func (c *Client) QueryPolicy(ctx context.Context, token string, key RouteKey) (Policy, error) {
 	resp := Policy{}
-	err := c.transport.Query(ctx, "policy.get", mappingRequest{Token: token, Key: key}, &resp)
+	err := c.transport.Query(ctx, "policy.get", MappingRequest{Token: token, Key: key}, &resp)
 	if err != nil {
 		return Policy{}, mapErr(err)
 	}
@@ -106,16 +106,16 @@ func (c *Client) QueryPolicy(ctx context.Context, token string, key RouteKey) (P
 }
 
 func (c *Client) UpsertActivePort(ctx context.Context, token string, port ActivePort) error {
-	return mapErr(c.transport.Mutation(ctx, "activePort.upsert", activePortUpsertRequest{Token: token, Port: port}, nil))
+	return mapErr(c.transport.Mutation(ctx, "activePort.upsert", ActivePortUpsertRequest{Token: token, Port: port}, nil))
 }
 
 func (c *Client) DeleteActivePort(ctx context.Context, token string, key RouteKey, advertiser string) error {
-	return mapErr(c.transport.Mutation(ctx, "activePort.delete", activePortDeleteRequest{Token: token, Key: key, Advertiser: advertiser}, nil))
+	return mapErr(c.transport.Mutation(ctx, "activePort.delete", ActivePortDeleteRequest{Token: token, Key: key, Advertiser: advertiser}, nil))
 }
 
 func (c *Client) ListActivePorts(ctx context.Context, token string, scope SubscriptionScope) ([]ActivePort, error) {
 	resp := []ActivePort{}
-	err := c.transport.Query(ctx, "activePort.list", listActivePortRequest{Token: token, Scope: scope}, &resp)
+	err := c.transport.Query(ctx, "activePort.list", ListActivePortRequest{Token: token, Scope: scope}, &resp)
 	if err != nil {
 		return nil, mapErr(err)
 	}
@@ -124,7 +124,7 @@ func (c *Client) ListActivePorts(ctx context.Context, token string, scope Subscr
 
 func (c *Client) RenewLease(ctx context.Context, token, orgID string, renewal LeaseRenewal) (Lease, error) {
 	resp := Lease{}
-	err := c.transport.Mutation(ctx, "lease.renew", leaseRenewRequest{Token: token, OrgID: orgID, Renewal: renewal}, &resp)
+	err := c.transport.Mutation(ctx, "lease.renew", LeaseRenewRequest{Token: token, OrgID: orgID, Renewal: renewal}, &resp)
 	if err != nil {
 		return Lease{}, mapErr(err)
 	}
@@ -132,15 +132,15 @@ func (c *Client) RenewLease(ctx context.Context, token, orgID string, renewal Le
 }
 
 func (c *Client) PublishPolicyChange(ctx context.Context, token string, key RouteKey) error {
-	return mapErr(c.transport.Mutation(ctx, "policy.publishChange", policyPublishRequest{Token: token, Key: key}, nil))
+	return mapErr(c.transport.Mutation(ctx, "policy.publishChange", PolicyPublishRequest{Token: token, Key: key}, nil))
 }
 
 func (c *Client) PublishTokenRevocation(ctx context.Context, token string, scope SubscriptionScope) error {
-	return mapErr(c.transport.Mutation(ctx, "auth.publishTokenRevocation", tokenRevocationPublishRequest{Token: token, Scope: scope}, nil))
+	return mapErr(c.transport.Mutation(ctx, "auth.publishTokenRevocation", TokenRevocationPublishRequest{Token: token, Scope: scope}, nil))
 }
 
 func (c *Client) Subscribe(ctx context.Context, token string, scope SubscriptionScope, cursor string) (<-chan Event, error) {
-	stream, err := c.transport.Subscribe(ctx, "events.subscribe", subscribeRequest{Token: token, Scope: scope, Cursor: cursor})
+	stream, err := c.transport.Subscribe(ctx, "events.subscribe", SubscribeRequest{Token: token, Scope: scope, Cursor: cursor})
 	if err != nil {
 		return nil, mapErr(err)
 	}
