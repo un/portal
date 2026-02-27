@@ -489,7 +489,7 @@
         "Port overlap works as designed",
         "Integration suite is stable"
       ],
-      "completed": false
+      "completed": true
     },
     {
       "serial": 38,

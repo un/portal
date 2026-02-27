@@ -1,5 +1,13 @@
 # Shared Learnings
 
+## 2026-02-26 - Integration proof for tenant-isolated port overlap
+
+- Agent/Track: relay-data-plane
+- Context: M3 step 37 relay integration tests.
+- Learning: Identical `remote_port` values across tenants route correctly when org-scoped keys are used, and cross-tenant opens are denied.
+- Action taken: Added integration tests for single-tenant forwarding and multi-tenant overlap isolation using relay open+forwarding components.
+- Follow-up: Runtime and control-plane e2e suites should retain explicit overlap + cross-tenant deny cases.
+
 ## 2026-02-26 - Relay observability field-safety convention
 
 - Agent/Track: relay-data-plane

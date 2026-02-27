@@ -4,6 +4,14 @@ Track scope: relay auth/session, routing, stream lifecycle, limits, and observab
 
 Prepend new entries at the top.
 
+## 2026-02-26 - Step 37 integration coverage for tenant overlap
+
+- Context: Step 37 required integration tests for tenant isolation and overlapping remote ports.
+- Learning: Port overlap remains safe when routing key includes org dimension; integration tests should verify both tenant-specific success paths and explicit cross-tenant denial on identical port/node tuples.
+- Action taken: Added relay integration tests combining open-stream resolution with duplex forwarding and multi-tenant overlap scenarios; removed transient coverage artifact from repo.
+- Needs cross-track share: yes
+- Follow-up: Keep future runtime e2e fixtures aligned with these overlap/isolation assertions.
+
 ## 2026-02-26 - Step 36 unit coverage hardening
 
 - Context: Step 36 focused on expanding relay unit test depth across core paths.
