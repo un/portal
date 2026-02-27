@@ -220,7 +220,7 @@
         "Mapping and policy reads are correct",
         "Active-port update flow is validated"
       ],
-      "completed": false
+      "completed": true
     },
     {
       "serial": 21,
