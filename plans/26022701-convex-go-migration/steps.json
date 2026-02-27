@@ -209,7 +209,7 @@
         "No mock-vs-convex drift on core operations",
         "Failures are actionable"
       ],
-      "completed": false
+      "completed": true
     },
     {
       "serial": 20,
