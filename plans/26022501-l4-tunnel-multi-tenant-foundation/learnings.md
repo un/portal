@@ -1,5 +1,13 @@
 # Shared Learnings
 
+## 2026-02-26 - Surfaces revocation now marks active ports as draining
+
+- Agent/Track: surfaces-platform (M7/S71)
+- Context: Web admin integration tests for auth, policy update, and revocation workflows.
+- Learning: Operator-facing revocation should transition matching active-port status to `draining` immediately to mirror expected runtime drain behavior and reduce ambiguity during incidents.
+- Action taken: Added revocation semantics to web control-plane store and integration test coverage for the full admin workflow.
+- Follow-up: Runtime/control subscriptions should keep `draining` transitions first-class in event payloads and UI telemetry.
+
 ## 2026-02-26 - Realtime resilience replay behavior verified
 
 - Agent/Track: control-plane (M5/S66)

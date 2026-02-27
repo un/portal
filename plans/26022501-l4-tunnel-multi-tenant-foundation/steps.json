@@ -863,7 +863,7 @@
         "Regression tests are stable",
         "Integration tests pass in CI"
       ],
-      "completed": false
+      "completed": true
     },
     {
       "serial": 72,

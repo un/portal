@@ -28,7 +28,7 @@ export type NodeRecord = {
   networkId: string;
   displayName: string;
   enrollmentToken: string;
-  state: "pending" | "active";
+  state: "pending" | "active" | "revoked";
   createdAt: string;
 };
 
@@ -105,6 +105,12 @@ type ActivePortInput = {
   remotePort: number;
   status: ActivePortStatus;
   leaseExpiresAt: string;
+};
+
+type RevokeNodeInput = {
+  sessionId: string;
+  nodeId: string;
+  reason: string;
 };
 
 type SeedState = {
@@ -316,6 +322,26 @@ export function createControlPlaneStore(seed?: Partial<SeedState>) {
     return state.auditEvents.filter((candidate) => candidate.orgId === session.orgId);
   }
 
+  function revokeNode(input: RevokeNodeInput): NodeRecord {
+    const session = assertOrgSession(state, input.sessionId);
+    const node = state.nodes.find((candidate) => candidate.id === input.nodeId && candidate.orgId === session.orgId);
+    if (!node) {
+      throw new Error("node_not_found");
+    }
+
+    node.state = "revoked";
+    state.activePorts
+      .filter((candidate) => candidate.orgId === session.orgId && candidate.serverNodeId === node.id)
+      .forEach((candidate) => {
+        candidate.status = "draining";
+        candidate.updatedAt = isoNow();
+      });
+
+    appendAudit(state, session, "node.revoked", node.id, `Revoked ${node.displayName}: ${input.reason}`);
+
+    return node;
+  }
+
   return {
     login,
     createNetwork,
@@ -325,6 +351,7 @@ export function createControlPlaneStore(seed?: Partial<SeedState>) {
     listPolicies,
     listActivePorts,
     listAuditEvents,
+    revokeNode,
     snapshot() {
       return {
         users: [...state.users],
