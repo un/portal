@@ -1,5 +1,13 @@
 # Surfaces/Platform Learnings
 
+## 2026-02-26 - Step 73 iOS mapping sync coordinator now honors revision order
+
+- Context: Implemented control-driven mapping sync and local preparation state for iOS client mode.
+- Learning: Treating mapping updates as monotonic revisions (snapshot/upsert/remove) gives deterministic listener/session prep and prevents stale replay from corrupting local bind state.
+- Action taken: Added `MappingSyncCoordinator` with route-keyed prepared state and tests for revision ordering, policy transitions, and stale-event rejection.
+- Needs cross-track share: yes
+- Follow-up: Keep Convex/mobile subscription payloads revisioned so stale updates can be dropped safely.
+
 ## 2026-02-26 - Step 72 iOS client scaffold with buildable package
 
 - Context: Introduced first iOS surface artifacts for auth bootstrap and session status.

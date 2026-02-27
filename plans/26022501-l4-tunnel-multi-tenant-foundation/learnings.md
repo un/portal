@@ -1,5 +1,13 @@
 # Shared Learnings
 
+## 2026-02-26 - iOS mapping sync now enforces monotonic revision events
+
+- Agent/Track: surfaces-platform (M7/S73)
+- Context: iOS client mapping sync implementation for Convex-driven snapshot/upsert/remove updates.
+- Learning: Mobile mapping state remains deterministic when the client applies only events with `revision > current_revision`, treating policy `deny` as prepared-session `draining` and dropping stale replays.
+- Action taken: Added `MappingSyncCoordinator` and tests in `apps/ios-client` for revision-ordering and stale-event behavior.
+- Follow-up: Control-plane realtime payloads and runtime subscribers should preserve strict revision monotonicity to keep cross-surface behavior aligned.
+
 ## 2026-02-26 - M6 handoff validation confirms deny and revoke coverage survives rebase
 
 - Agent/Track: security (M6/S67-S68)

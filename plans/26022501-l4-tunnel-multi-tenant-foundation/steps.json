@@ -885,7 +885,7 @@
         "Session state reflects control changes",
         "iOS sync tests pass"
       ],
-      "completed": false
+      "completed": true
     },
     {
       "serial": 74,
