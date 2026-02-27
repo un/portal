@@ -33,7 +33,7 @@
         "Runtime vs test impact is clear",
         "No hidden references remain"
       ],
-      "completed": false
+      "completed": true
     },
     {
       "serial": 4,
