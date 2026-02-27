@@ -55,7 +55,7 @@
         "No old client types leak across adapter boundary",
         "Naming is aligned with `ControlBackend`"
       ],
-      "completed": false
+      "completed": true
     },
     {
       "serial": 6,
