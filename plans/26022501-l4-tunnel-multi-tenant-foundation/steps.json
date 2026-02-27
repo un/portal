@@ -456,7 +456,7 @@
         "Limit breaches are observable",
         "Limit tests pass"
       ],
-      "completed": false
+      "completed": true
     },
     {
       "serial": 35,

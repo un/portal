@@ -4,6 +4,14 @@ Track scope: relay auth/session, routing, stream lifecycle, limits, and observab
 
 Prepend new entries at the top.
 
+## 2026-02-26 - Step 34 relay limit enforcement primitives
+
+- Context: Step 34 required rate limits and concurrent stream safety guards.
+- Learning: Enforcing limits in a single acquisition gate allows consistent global/tenant/session cap checks and identity open-rate checks while also producing structured violation records for observability.
+- Action taken: Added `LimitGuard` with release tokens, rate window tracking, and tests for session/tenant/global/rate breach behavior.
+- Needs cross-track share: yes
+- Follow-up: OPEN_STREAM path should call `TryAcquire` before stream creation and release on close/drain completion.
+
 ## 2026-02-26 - Step 33 cleanup scheduler safety rules
 
 - Context: Step 33 required periodic cleanup for idle mappings, stale sessions, and abandoned streams.

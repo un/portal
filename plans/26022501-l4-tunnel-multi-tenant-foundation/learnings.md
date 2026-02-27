@@ -1,5 +1,13 @@
 # Shared Learnings
 
+## 2026-02-26 - Relay stream limit gate and violation model
+
+- Agent/Track: relay-data-plane
+- Context: M3 step 34 relay limit enforcement.
+- Learning: Stream admission now supports global, tenant, session, and per-identity open-rate limits with structured violation records for downstream metrics/logging.
+- Action taken: Added `LimitGuard` primitives and tests validating each limit type plus violation capture.
+- Follow-up: Stream-open runtime path should acquire/release these limit tokens around stream lifecycle.
+
 ## 2026-02-26 - Relay cleanup scheduler active-stream guard
 
 - Agent/Track: relay-data-plane
