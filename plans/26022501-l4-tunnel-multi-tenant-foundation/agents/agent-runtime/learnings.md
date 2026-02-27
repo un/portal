@@ -4,6 +4,14 @@ Track scope: CLI commands, client/server runtime, bind manager, on-demand connec
 
 Prepend new entries at the top.
 
+## 2026-02-26 - Warm-idle lifecycle needs explicit state clock to test 15m expiry deterministically
+
+- Context: Step 49 added ACTIVE/WARM_IDLE reuse and idle teardown behavior.
+- Learning: Injecting lifecycle time source avoids sleep-based tests and makes 15-minute expiry logic deterministic.
+- Action taken: Added `WarmIdleLifecycle`, integrated it with on-demand connector reuse, and added expiry/reuse unit tests.
+- Needs cross-track share: no
+- Follow-up: Emit warm-idle state transitions into diagnostics/status output.
+
 ## 2026-02-26 - Full-duplex bridge should close write/read halves after copy completion
 
 - Context: Step 48 added local<->tunnel stream forwarding behavior.

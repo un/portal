@@ -40,6 +40,7 @@ func TestOnDemandConnectorConnectsOnlyWhenCold(t *testing.T) {
 	if err := connector.Connect(context.Background(), mapping); err != nil {
 		t.Fatalf("first connect failed: %v", err)
 	}
+	connector.OnStreamClosed(mapping.ID)
 	if err := connector.Connect(context.Background(), mapping); err != nil {
 		t.Fatalf("second connect should reuse warm path: %v", err)
 	}

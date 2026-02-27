@@ -621,7 +621,7 @@
         "Idle teardown occurs at 15m",
         "Lifecycle tests pass"
       ],
-      "completed": false
+      "completed": true
     },
     {
       "serial": 50,

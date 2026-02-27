@@ -3,7 +3,6 @@ package runtime
 import (
 	"context"
 	"fmt"
-	"sync"
 	"time"
 )
 
@@ -12,18 +11,17 @@ type RemotePathDialer interface {
 }
 
 type OnDemandConnector struct {
-	Dialer  RemotePathDialer
-	Timeout time.Duration
-
-	mu   sync.Mutex
-	warm map[string]bool
+	Dialer     RemotePathDialer
+	Timeout    time.Duration
+	WarmIdle   *WarmIdleLifecycle
+	WarmWindow time.Duration
 }
 
 func NewOnDemandConnector(dialer RemotePathDialer, timeout time.Duration) *OnDemandConnector {
 	if timeout <= 0 {
 		timeout = 2 * time.Second
 	}
-	return &OnDemandConnector{Dialer: dialer, Timeout: timeout, warm: map[string]bool{}}
+	return &OnDemandConnector{Dialer: dialer, Timeout: timeout, WarmWindow: 15 * time.Minute}
 }
 
 func (c *OnDemandConnector) Connect(ctx context.Context, mapping Mapping) error {
@@ -33,29 +31,36 @@ func (c *OnDemandConnector) Connect(ctx context.Context, mapping Mapping) error 
 	if mapping.ID == "" {
 		return fmt.Errorf("mapping id is required")
 	}
+	if c.WarmIdle == nil {
+		c.WarmIdle = NewWarmIdleLifecycle(c.WarmWindow)
+	}
+	_ = c.WarmIdle.ExpireIdle()
 
-	c.mu.Lock()
-	if c.warm[mapping.ID] {
-		c.mu.Unlock()
+	shouldDial := c.WarmIdle.OnConnect(mapping.ID)
+	if !shouldDial {
 		return nil
 	}
-	c.mu.Unlock()
 
 	connectCtx, cancel := context.WithTimeout(ctx, c.Timeout)
 	defer cancel()
 
 	if err := c.Dialer.OpenPath(connectCtx, mapping); err != nil {
+		c.WarmIdle.Disconnect(mapping.ID)
 		return fmt.Errorf("open on-demand path: %w", err)
 	}
-
-	c.mu.Lock()
-	c.warm[mapping.ID] = true
-	c.mu.Unlock()
 	return nil
 }
 
 func (c *OnDemandConnector) MarkCold(mappingID string) {
-	c.mu.Lock()
-	defer c.mu.Unlock()
-	delete(c.warm, mappingID)
+	if c.WarmIdle == nil {
+		return
+	}
+	c.WarmIdle.Disconnect(mappingID)
+}
+
+func (c *OnDemandConnector) OnStreamClosed(mappingID string) {
+	if c.WarmIdle == nil {
+		c.WarmIdle = NewWarmIdleLifecycle(c.WarmWindow)
+	}
+	c.WarmIdle.OnStreamClosed(mappingID)
 }
