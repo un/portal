@@ -4,6 +4,14 @@ Track scope: CLI commands, client/server runtime, bind manager, on-demand connec
 
 Prepend new entries at the top.
 
+## 2026-02-26 - Allowlist publisher wrapper keeps policy enforcement near discovery output
+
+- Context: Step 53 required network/node allowlists to gate discovered ports before activation.
+- Learning: Wrapping the discovery publisher with a policy filter gives a simple seam that guarantees denied ports never propagate while preserving normalized snapshots.
+- Action taken: Added `PortAllowlist` filtering logic and `AllowlistFilteringPublisher` with tests for deny, allow, and empty-policy pass-through cases.
+- Needs cross-track share: no
+- Follow-up: Feed node/network allowlist values from control-plane policy reads instead of static config.
+
 ## 2026-02-26 - Port discovery emits normalized snapshots and debounces noisy churn
 
 - Context: Step 52 required detecting open/closed server ports and publishing candidates for policy evaluation.

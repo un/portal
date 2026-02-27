@@ -665,7 +665,7 @@
         "Allowed ports publish successfully",
         "Policy filter tests pass"
       ],
-      "completed": false
+      "completed": true
     },
     {
       "serial": 54,
