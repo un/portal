@@ -154,7 +154,7 @@
         "Topic names remain stable or migration is explicit",
         "Version semantics are unambiguous"
       ],
-      "completed": false
+      "completed": true
     },
     {
       "serial": 15,

@@ -1,11 +1,14 @@
 package convex
 
 import (
+	"bytes"
 	"context"
+	"encoding/base64"
 	"errors"
 	"testing"
 	"time"
 
+	convexgo "github.com/get-convex/convex-go/convex"
 	controlbackend "github.com/un/portal/packages/control-backend"
 )
 
@@ -229,6 +232,26 @@ func TestRevokeLeaseNoOpStrategy(t *testing.T) {
 
 	err := adapter.RevokeLease(context.Background(), "")
 	assertBackendCode(t, err, controlbackend.ErrorUnknown)
+}
+
+func TestDecodeEventRealtimePayloadContract(t *testing.T) {
+	t.Parallel()
+
+	rawPayload := []byte("payload-bytes")
+	event, ok := decodeEvent(convexgo.NewValue(eventDTO{
+		Topic:         "policy.change",
+		Version:       "7",
+		PayloadBase64: base64.StdEncoding.EncodeToString(rawPayload),
+	}))
+	if !ok {
+		t.Fatalf("expected event payload decoding to succeed")
+	}
+	if event.Topic != "policy.change" || event.Version != "7" {
+		t.Fatalf("unexpected event metadata: %+v", event)
+	}
+	if !bytes.Equal(event.Payload, rawPayload) {
+		t.Fatalf("expected payload bytes to round-trip")
+	}
 }
 
 func assertBackendCode(t *testing.T, err error, code controlbackend.ErrorCode) {
