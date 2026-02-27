@@ -1,5 +1,13 @@
 # Surfaces/Platform Learnings
 
+## 2026-02-26 - Step 72 iOS client scaffold with buildable package
+
+- Context: Introduced first iOS surface artifacts for auth bootstrap and session status.
+- Learning: A Swift package scaffold provides fast CI signal (`swift test`) while still hosting iOS UI primitives behind `canImport(SwiftUI)` gates.
+- Action taken: Added `TunnelClientCore` package targets, bootstrap coordinator + status view model, SwiftUI status card, and upgraded `check-ios-touch.sh` to validate package build.
+- Needs cross-track share: no
+- Follow-up: Layer mapping sync and on-demand lifecycle logic onto this core module.
+
 ## 2026-02-26 - Step 71 admin workflow integration tests
 
 - Context: Added integration-level workflow coverage for the operator control panel domain model.

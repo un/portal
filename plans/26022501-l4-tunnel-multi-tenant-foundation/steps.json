@@ -874,7 +874,7 @@
         "Auth bootstrap path exists",
         "Basic status UI is functional"
       ],
-      "completed": false
+      "completed": true
     },
     {
       "serial": 73,
