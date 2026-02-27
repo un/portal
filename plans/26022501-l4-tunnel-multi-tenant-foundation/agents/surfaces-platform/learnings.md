@@ -1,5 +1,13 @@
 # Surfaces/Platform Learnings
 
+## 2026-02-26 - Step 75 lifecycle constraints codified for iOS client mode
+
+- Context: Added lifecycle validation and docs for foreground/background/suspended behavior.
+- Learning: iOS sessions should treat background execution as a short drain window rather than an always-on mode, with explicit reconnect UX once budget is exceeded.
+- Action taken: Added `LifecycleConstraintValidator`, lifecycle unit tests, and `docs/lifecycle-constraints.md` fallback guidance.
+- Needs cross-track share: yes
+- Follow-up: Keep runtime reconnect telemetry aware of lifecycle-triggered reconnect vs transport failure reconnect.
+
 ## 2026-02-26 - Step 74 on-demand tunnel state machine with warm-idle reuse
 
 - Context: Implemented iOS client on-demand connection lifecycle for local stream opens and closes.

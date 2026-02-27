@@ -907,7 +907,7 @@
         "Fallback UX is defined",
         "Lifecycle tests pass"
       ],
-      "completed": false
+      "completed": true
     },
     {
       "serial": 76,

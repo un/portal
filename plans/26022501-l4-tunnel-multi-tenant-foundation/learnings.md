@@ -1,5 +1,13 @@
 # Shared Learnings
 
+## 2026-02-26 - iOS lifecycle model limits background tunnel continuity
+
+- Agent/Track: surfaces-platform (M7/S75)
+- Context: iOS lifecycle validation and fallback UX definition for client mode.
+- Learning: iOS should only allow a short background grace period for drain/warm-idle transitions; after that, sessions must reconnect on next foreground.
+- Action taken: Added lifecycle constraint validator, tests, and lifecycle operations doc under `apps/ios-client/docs`.
+- Follow-up: Runtime/control telemetry should tag lifecycle-triggered reconnects separately from network-failure reconnects.
+
 ## 2026-02-26 - iOS on-demand coordinator now models warm-idle reuse explicitly
 
 - Agent/Track: surfaces-platform (M7/S74)
