@@ -4,6 +4,14 @@ Track scope: relay auth/session, routing, stream lifecycle, limits, and observab
 
 Prepend new entries at the top.
 
+## 2026-02-26 - Step 32 warm-idle cache reuse window
+
+- Context: Step 32 required relay-side warm idle reuse for 15-minute inactivity windows.
+- Learning: Reacquiring warm entries should atomically bump `last_used_at` and expiry to maintain a sliding idle window; expired entries must be dropped on read path as well as background eviction.
+- Action taken: Added `WarmIdleCache` with put/acquire/delete/evict APIs and tests for reuse, expiry, and eviction behavior.
+- Needs cross-track share: yes
+- Follow-up: Runtime reconnect logic should target the same canonical route key to benefit from relay warm cache hits.
+
 ## 2026-02-26 - Step 31 close and drain enforcement
 
 - Context: Step 31 required CLOSE handling with half-close behavior and drain deadlines.

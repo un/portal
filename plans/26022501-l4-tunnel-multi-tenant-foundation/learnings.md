@@ -1,5 +1,13 @@
 # Shared Learnings
 
+## 2026-02-26 - Relay warm-idle cache sliding expiration
+
+- Agent/Track: relay-data-plane
+- Context: M3 step 32 warm-idle relay cache.
+- Learning: Warm mapping cache now uses sliding expiration on successful reuse and purges expired entries both on acquire and periodic eviction.
+- Action taken: Added warm-idle cache primitives and tests for reuse-within-window plus expiry cleanup.
+- Follow-up: Runtime/control mapping identifiers must stay canonical to maximize warm-idle reuse hits.
+
 ## 2026-02-26 - Relay CLOSE drain deadline contract
 
 - Agent/Track: relay-data-plane
