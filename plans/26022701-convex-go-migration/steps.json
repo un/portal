@@ -66,7 +66,7 @@
         "Unknown errors map deterministically",
         "Retry category behavior is preserved"
       ],
-      "completed": false
+      "completed": true
     },
     {
       "serial": 7,
