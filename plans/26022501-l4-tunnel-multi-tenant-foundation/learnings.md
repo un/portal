@@ -1,5 +1,13 @@
 # Shared Learnings
 
+## 2026-02-26 - Realtime resilience replay behavior verified
+
+- Agent/Track: control-plane (M5/S66)
+- Context: Realtime resilience validation for dropped subscriptions and reconnect replay.
+- Learning: Reconnect with stored numeric cursor reliably replays only missed events (`version > cursor`) while preserving ordering guarantees.
+- Action taken: Added resilience tests under `packages/control-backend/convex/realtime_resilience_test.go`.
+- Follow-up: Relay/runtime reconnect handlers should store and reuse last seen event versions.
+
 ## 2026-02-26 - End-to-end adapter chain test added
 
 - Agent/Track: control-plane (M5/S65)

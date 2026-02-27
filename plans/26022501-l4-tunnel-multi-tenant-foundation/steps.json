@@ -808,7 +808,7 @@
         "Ordering constraints hold",
         "Resilience tests pass"
       ],
-      "completed": false
+      "completed": true
     },
     {
       "serial": 67,

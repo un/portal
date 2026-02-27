@@ -4,6 +4,14 @@ Track scope: Convex schema/functions, Go Convex client parity, adapter integrati
 
 Prepend new entries at the top.
 
+## 2026-02-26 - Realtime resilience coverage completed
+
+- Context: Step 66 added resilience tests for dropped subscriptions, replay recovery, and reconnect ordering.
+- Learning: Capturing and replaying with numeric version cursors is sufficient to recover missed updates and preserve event order through reconnects.
+- Action taken: Added `realtime_resilience_test.go` in `packages/control-backend/convex` and validated recovery/order scenarios.
+- Needs cross-track share: yes
+- Follow-up: Runtime subscriber loops should persist the last seen version and use it on reconnect.
+
 ## 2026-02-26 - Convex e2e path validated on adapter stack
 
 - Context: Step 65 executed end-to-end mapping sync and realtime update checks through adapter + external client + Convex function transport.
