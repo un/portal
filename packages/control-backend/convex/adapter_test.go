@@ -198,6 +198,27 @@ func TestListActivePortsRespectsScopeNodeFilterAndValidation(t *testing.T) {
 	assertBackendCode(t, err, controlbackend.ErrorUnknown)
 }
 
+func TestRenewLeasePreservesExpiryAndValidationContract(t *testing.T) {
+	t.Parallel()
+
+	adapter := newTestAdapter(t)
+
+	first, err := adapter.RenewLease(context.Background(), controlbackend.LeaseRenewal{LeaseID: "lease_01", TTLSecond: 10})
+	if err != nil {
+		t.Fatalf("first renew failed: %v", err)
+	}
+	second, err := adapter.RenewLease(context.Background(), controlbackend.LeaseRenewal{LeaseID: "lease_01", TTLSecond: 10})
+	if err != nil {
+		t.Fatalf("second renew failed: %v", err)
+	}
+	if second.ExpiresAtMS <= first.ExpiresAtMS {
+		t.Fatalf("expected monotonically increasing expiry, first=%d second=%d", first.ExpiresAtMS, second.ExpiresAtMS)
+	}
+
+	_, err = adapter.RenewLease(context.Background(), controlbackend.LeaseRenewal{LeaseID: "lease_01", TTLSecond: 0})
+	assertBackendCode(t, err, controlbackend.ErrorLeaseExpired)
+}
+
 func assertBackendCode(t *testing.T, err error, code controlbackend.ErrorCode) {
 	t.Helper()
 

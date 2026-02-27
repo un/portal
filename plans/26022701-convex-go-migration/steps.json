@@ -132,7 +132,7 @@
         "Invalid lease inputs fail predictably",
         "Error codes match contract"
       ],
-      "completed": false
+      "completed": true
     },
     {
       "serial": 13,
