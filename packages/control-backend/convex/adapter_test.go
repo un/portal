@@ -219,6 +219,18 @@ func TestRenewLeasePreservesExpiryAndValidationContract(t *testing.T) {
 	assertBackendCode(t, err, controlbackend.ErrorLeaseExpired)
 }
 
+func TestRevokeLeaseNoOpStrategy(t *testing.T) {
+	t.Parallel()
+
+	adapter := newTestAdapter(t)
+	if err := adapter.RevokeLease(context.Background(), "lease_01"); err != nil {
+		t.Fatalf("expected revoke lease no-op success, got %v", err)
+	}
+
+	err := adapter.RevokeLease(context.Background(), "")
+	assertBackendCode(t, err, controlbackend.ErrorUnknown)
+}
+
 func assertBackendCode(t *testing.T, err error, code controlbackend.ErrorCode) {
 	t.Helper()
 
