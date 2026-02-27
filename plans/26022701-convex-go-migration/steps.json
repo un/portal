@@ -231,7 +231,7 @@
         "Replay and ordering tests pass",
         "Timeouts are stable in CI"
       ],
-      "completed": false
+      "completed": true
     },
     {
       "serial": 22,
