@@ -896,7 +896,7 @@
         "Warm idle reuse is functional",
         "iOS tunnel tests pass"
       ],
-      "completed": false
+      "completed": true
     },
     {
       "serial": 75,

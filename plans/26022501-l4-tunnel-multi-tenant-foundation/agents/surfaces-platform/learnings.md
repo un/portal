@@ -1,5 +1,13 @@
 # Surfaces/Platform Learnings
 
+## 2026-02-26 - Step 74 on-demand tunnel state machine with warm-idle reuse
+
+- Context: Implemented iOS client on-demand connection lifecycle for local stream opens and closes.
+- Learning: Per-route session context with explicit transition traces keeps `DISCONNECTED -> CONNECTING -> ACTIVE` behavior testable while enabling warm-idle reuse decisions by elapsed time.
+- Action taken: Added `OnDemandTunnelCoordinator` and tests for first connect, warm-idle reuse, and post-expiry reconnect behavior.
+- Needs cross-track share: yes
+- Follow-up: Keep warm-idle window values aligned with relay/runtime defaults to avoid mismatched reuse expectations.
+
 ## 2026-02-26 - Step 73 iOS mapping sync coordinator now honors revision order
 
 - Context: Implemented control-driven mapping sync and local preparation state for iOS client mode.

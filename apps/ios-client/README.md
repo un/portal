@@ -8,6 +8,7 @@ Home of the Swift iOS client-mode project.
 - Core module: `TunnelClientCore`
 - Includes auth bootstrap coordination, tunnel status view-model, and a basic SwiftUI status card.
 - Includes mapping sync coordinator that applies snapshot/upsert/remove events by monotonic revision.
+- Includes on-demand tunnel coordinator that transitions `DISCONNECTED -> CONNECTING -> ACTIVE` and reuses warm-idle sessions.
 
 ## Quick checks
 

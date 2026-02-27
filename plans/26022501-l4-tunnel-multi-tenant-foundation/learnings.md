@@ -1,5 +1,13 @@
 # Shared Learnings
 
+## 2026-02-26 - iOS on-demand coordinator now models warm-idle reuse explicitly
+
+- Agent/Track: surfaces-platform (M7/S74)
+- Context: iOS tunnel lifecycle implementation for CONNECTING->ACTIVE and warm-idle reuse.
+- Learning: Per-route warm-idle timers should gate reuse; after expiry the client must run a fresh connect path instead of promoting stale state.
+- Action taken: Added `OnDemandTunnelCoordinator` tests for first connect, warm-idle reuse, and expiry-triggered reconnect.
+- Follow-up: Keep relay/runtime warm-idle window constants and telemetry labels consistent with iOS session traces.
+
 ## 2026-02-26 - iOS mapping sync now enforces monotonic revision events
 
 - Agent/Track: surfaces-platform (M7/S73)
