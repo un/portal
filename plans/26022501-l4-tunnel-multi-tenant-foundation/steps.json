@@ -698,7 +698,7 @@
         "Dynamic updates are applied correctly",
         "E2E tests pass in CI"
       ],
-      "completed": false
+      "completed": true
     },
     {
       "serial": 57,

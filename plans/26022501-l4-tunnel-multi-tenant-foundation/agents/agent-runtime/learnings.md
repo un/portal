@@ -4,6 +4,14 @@ Track scope: CLI commands, client/server runtime, bind manager, on-demand connec
 
 Prepend new entries at the top.
 
+## 2026-02-26 - Mock-backend e2e tests can validate real localhost bind lifecycle without full relay wiring
+
+- Context: Step 56 required runtime e2e coverage using the mock control backend.
+- Learning: A thin adapter from mock active-port snapshots/events to runtime mapping updates is enough to validate fixed-port binding and dynamic rebinding behavior end-to-end through the client runtime loop.
+- Action taken: Added `e2e_mock_backend_test.go` with static-port and dynamic-update tests that run client runtime against `packages/control-backend/mock` and assert localhost listener open/close behavior.
+- Needs cross-track share: no
+- Follow-up: Extend these tests to include actual stream forwarding once client accept-loop and relay stream plumbing are wired.
+
 ## 2026-02-26 - Runtime unit suite now explicitly covers timer loops and state-heavy edge cases
 
 - Context: Step 55 required deeper unit coverage for state transitions, sync/reconnect paths, and timer behavior.
