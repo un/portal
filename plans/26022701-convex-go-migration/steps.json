@@ -22,7 +22,7 @@
         "Version pin or commit pin is documented",
         "Reproducible local and CI setup is defined"
       ],
-      "completed": false
+      "completed": true
     },
     {
       "serial": 3,
