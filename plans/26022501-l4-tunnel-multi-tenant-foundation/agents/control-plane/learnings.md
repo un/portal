@@ -4,6 +4,14 @@ Track scope: Convex schema/functions, Go Convex client parity, adapter integrati
 
 Prepend new entries at the top.
 
+## 2026-02-26 - Convex adapter wired through external client transport
+
+- Context: Step 63 integrated a Convex-backed `ControlBackend` adapter using the external Go client module.
+- Learning: A transport shim (`FunctionsTransport`) cleanly decouples adapter contract code from underlying Convex function execution while preserving interface-driven runtime boundaries.
+- Action taken: Added adapter, error-code translation, and unit tests in `packages/control-backend/convex` with module replace wiring.
+- Needs cross-track share: yes
+- Follow-up: Contract/e2e tests should run against this adapter path, not direct function calls.
+
 ## 2026-02-26 - Parity suite now covers success/failure/retry/reconnect
 
 - Context: Step 62 executed parity validation for the external Go Convex client.

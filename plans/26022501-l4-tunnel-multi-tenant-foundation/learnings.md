@@ -1,5 +1,13 @@
 # Shared Learnings
 
+## 2026-02-26 - Adapter path now goes through external client
+
+- Agent/Track: control-plane (M5/S63)
+- Context: Convex-backed `ControlBackend` adapter integration in monorepo.
+- Learning: `packages/control-backend/convex` now depends on `github.com/remcode/convex-go-client` (via local replace) and uses a transport shim to keep runtime on the interface boundary.
+- Action taken: Added adapter + transport + translation tests and wired dependency in `packages/control-backend/go.mod`.
+- Follow-up: Use this adapter path for contract/e2e/realtime resilience validation to catch integration drift.
+
 ## 2026-02-26 - External Convex Go client module location
 
 - Agent/Track: control-plane (M5/S61)
