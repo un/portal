@@ -4,6 +4,14 @@ Track scope: CLI commands, client/server runtime, bind manager, on-demand connec
 
 Prepend new entries at the top.
 
+## 2026-02-26 - Client runtime loops around transient control failures
+
+- Context: Step 44 introduced always-on client runtime and control sync loop.
+- Learning: Treating sync failures as non-fatal inside a ticker/event loop keeps client mode alive while control plane recovers.
+- Action taken: Added `run-client` flow, client runtime skeleton with subscription+ticker sync loop, and resilience tests for transient errors.
+- Needs cross-track share: no
+- Follow-up: Swap no-op bind manager with real localhost bind manager and mapping applier.
+
 ## 2026-02-26 - Server runtime split into session, heartbeat, and accept loop seams
 
 - Context: Step 43 introduced remote server runtime lifecycle and stream accept plumbing.

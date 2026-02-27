@@ -566,7 +566,7 @@
         "Control sync loop is resilient",
         "Client runtime tests pass"
       ],
-      "completed": false
+      "completed": true
     },
     {
       "serial": 45,

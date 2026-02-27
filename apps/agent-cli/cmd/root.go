@@ -22,6 +22,7 @@ type Deps struct {
 	AuthProvider    auth.Provider
 	EnrollProvider  enroll.Provider
 	ServerRuntime   runtimepkg.ServerRunner
+	ClientRuntime   runtimepkg.ClientRunner
 }
 
 func DefaultDeps() Deps {
@@ -34,6 +35,11 @@ func DefaultDeps() Deps {
 			Source:            &runtimepkg.BlockingStreamSource{},
 			Handler:           &runtimepkg.DiscardStreamHandler{},
 			HeartbeatInterval: 15 * time.Second,
+		},
+		ClientRuntime: &runtimepkg.ClientRuntime{
+			ControlPlane: &runtimepkg.StaticControlPlane{},
+			BindManager:  &runtimepkg.NoopBindManager{},
+			SyncInterval: 15 * time.Second,
 		},
 	}
 }
@@ -74,7 +80,7 @@ func commandHandlers() map[string]Handler {
 	return map[string]Handler{
 		"login":       loginHandler,
 		"enroll":      enrollHandler,
-		"run-client":  stub("run-client", "Run local client runtime mode"),
+		"run-client":  runClientHandler,
 		"run-server":  runServerHandler,
 		"status":      stub("status", "Print runtime status and active mappings"),
 		"diagnostics": stub("diagnostics", "Print runtime diagnostics bundle"),

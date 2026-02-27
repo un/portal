@@ -10,11 +10,15 @@ import (
 	"github.com/remcode/l4-tunnel/apps/agent-cli/internal/credentials"
 	"github.com/remcode/l4-tunnel/apps/agent-cli/internal/enroll"
 	runtimepkg "github.com/remcode/l4-tunnel/apps/agent-cli/internal/runtime"
+	controlbackend "github.com/remcode/l4-tunnel/packages/control-backend"
 )
 
 func testDeps(t *testing.T) Deps {
 	t.Helper()
 	store := credentials.NewMemoryStore()
+	if err := auth.SaveSession(context.Background(), store, auth.Session{AccessToken: "access", RefreshToken: "refresh", Identity: controlbackend.Identity{OrgID: "org-test", Subject: "subject-test", NodeID: "node-test"}}); err != nil {
+		t.Fatalf("seed session: %v", err)
+	}
 	if err := enroll.SaveIdentity(context.Background(), store, enroll.NodeIdentity{NodeID: "node-test", OrgID: "org-test", NetworkID: "net-test"}); err != nil {
 		t.Fatalf("seed identity: %v", err)
 	}
@@ -27,6 +31,11 @@ func testDeps(t *testing.T) Deps {
 			Source:            &runtimepkg.BlockingStreamSource{},
 			Handler:           &runtimepkg.DiscardStreamHandler{},
 			HeartbeatInterval: 5,
+		},
+		ClientRuntime: &runtimepkg.ClientRuntime{
+			ControlPlane: &runtimepkg.StaticControlPlane{},
+			BindManager:  &runtimepkg.NoopBindManager{},
+			SyncInterval: 5,
 		},
 	}
 }
@@ -52,7 +61,7 @@ func TestExecuteKnownCommandsParse(t *testing.T) {
 	commands := [][]string{
 		{"login", "--auth-code", "demo-code"},
 		{"enroll", "--bootstrap-token", "demo-bootstrap"},
-		{"run-client"},
+		{"run-client", "--dry-run"},
 		{"run-server", "--dry-run"},
 		{"status"},
 		{"diagnostics"},
