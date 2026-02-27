@@ -199,6 +199,45 @@ func TestRealtimeReconnectReplaysMissedEvents(t *testing.T) {
 	}
 }
 
+func TestTokenRevocationThenMembershipRevokeDeniesAccessQuickly(t *testing.T) {
+	t.Parallel()
+
+	store := NewFunctionStore()
+	seedFunctionsStore(t, store)
+	store.SeedSession("token_admin", controlbackend.Identity{OrgID: "org_01", Subject: "subject_admin"})
+	store.SeedMembership("org_01", "subject_admin", true)
+
+	fn := NewFunctions(store)
+	ctx, cancel := context.WithCancel(context.Background())
+	defer cancel()
+
+	scope := controlbackend.SubscriptionScope{OrgID: "org_01", NetworkID: "net_01"}
+	stream, err := fn.Subscribe(ctx, "token_a", scope, "")
+	if err != nil {
+		t.Fatalf("subscribe failed: %v", err)
+	}
+
+	if err := fn.PublishTokenRevocation(context.Background(), "token_admin", scope); err != nil {
+		t.Fatalf("publish token revocation failed: %v", err)
+	}
+
+	revocation := readEvents(t, stream, 1)[0]
+	if revocation.Topic != "token.revoke" {
+		t.Fatalf("expected token.revoke event, got %s", revocation.Topic)
+	}
+
+	store.SeedMembership("org_01", "subject_a", false)
+	_, err = fn.QueryMapping(context.Background(), "token_a", controlbackend.RouteKey{OrgID: "org_01", NetworkID: "net_01", ServerNodeID: "node_01", RemotePort: 3000})
+
+	var backendErr *controlbackend.BackendError
+	if !errors.As(err, &backendErr) {
+		t.Fatalf("expected backend error after revocation, got %v", err)
+	}
+	if backendErr.Code != controlbackend.ErrorPolicyDenied {
+		t.Fatalf("expected policy denied after membership revocation, got %s", backendErr.Code)
+	}
+}
+
 func readEvents(t *testing.T, stream <-chan controlbackend.Event, want int) []controlbackend.Event {
 	t.Helper()
 

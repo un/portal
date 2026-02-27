@@ -1,5 +1,13 @@
 # Shared Learnings
 
+## 2026-02-26 - Revocation topics now map to deterministic runtime drain actions
+
+- Agent/Track: security (M6/S68)
+- Context: Revocation hardening across runtime drain control, relay policy deny checks, and Convex revocation-followed-by-deny behavior.
+- Learning: Treating `token.revoke` and `policy.change` as explicit drain triggers provides immediate new-stream denial while preserving deterministic in-flight drain completion.
+- Action taken: Added runtime `RevocationWatcher` + audit tests, relay policy-revocation deny test, and Convex revocation test that verifies rapid post-revoke access denial.
+- Follow-up: Runtime integration path should subscribe to control-plane realtime events and feed them into the watcher in the server loop.
+
 ## 2026-02-26 - Security deny paths now carry structured audit reasons
 
 - Agent/Track: security (M6/S67)

@@ -1,5 +1,13 @@
 # Security Track Learnings
 
+## 2026-02-26 - Step 68 revocation events now trigger deterministic drain and immediate deny gates
+
+- Step: M6/S68
+- Context: Added revocation-focused security tests for runtime drain gating, policy revocation immediate deny behavior, and post-revocation access loss.
+- Learning: A lightweight watcher over realtime topics (`token.revoke`, `policy.change`) is enough to deterministically move runtime into drain mode and block new stream admission immediately.
+- Action taken: Added `RevocationWatcher` with audit hooks + tests in runtime, relay policy-revocation deny test, and Convex test asserting post-revocation mapping reads fail with `POLICY_DENIED`.
+- Follow-up: Wire runtime watcher to real control-backend subscription loop so production runtime consumes revoke/policy events directly.
+
 ## 2026-02-26 - Step 67 cross-tenant and bypass denies now emit auditable decisions
 
 - Step: M6/S67

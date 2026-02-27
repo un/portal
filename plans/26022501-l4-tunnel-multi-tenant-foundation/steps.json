@@ -830,7 +830,7 @@
         "Drain behavior is deterministic",
         "Revocation tests pass"
       ],
-      "completed": false
+      "completed": true
     },
     {
       "serial": 69,

@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"strings"
+	"sync"
 	"testing"
 	"time"
 
@@ -257,5 +258,67 @@ func TestOpenStreamHandlerAuditsPolicyBypassDeny(t *testing.T) {
 	}
 	if auditor.events[0].Reason != "policy_denied" {
 		t.Fatalf("expected policy_denied reason, got %q", auditor.events[0].Reason)
+	}
+}
+
+type mutablePolicyReader struct {
+	mu    sync.RWMutex
+	allow bool
+}
+
+func (m *mutablePolicyReader) GetPolicy(_ context.Context, _ controlbackend.Identity, _ controlbackend.RouteKey) (controlbackend.Policy, error) {
+	m.mu.RLock()
+	defer m.mu.RUnlock()
+	return controlbackend.Policy{Allow: m.allow, Scope: "network"}, nil
+}
+
+func (m *mutablePolicyReader) SetAllow(allow bool) {
+	m.mu.Lock()
+	defer m.mu.Unlock()
+	m.allow = allow
+}
+
+func TestOpenStreamHandlerPolicyRevocationDeniesImmediately(t *testing.T) {
+	t.Parallel()
+
+	routeKey := controlbackend.RouteKey{OrgID: "org_01", NetworkID: "net_01", ServerNodeID: "node_server", RemotePort: 3000}
+	sessions := NewSessionRegistry(SessionRegistryConfig{HeartbeatTimeout: time.Minute})
+	client := sessions.Add(AuthSession{SessionID: "session_client", Identity: controlbackend.Identity{OrgID: "org_01", NodeID: "node_client", Subject: "subject_client"}, TenantID: "org_01"}, time.Minute)
+	server := sessions.Add(AuthSession{SessionID: "session_server", Identity: controlbackend.Identity{OrgID: "org_01", NodeID: "node_server", Subject: "subject_server"}, TenantID: "org_01"}, time.Minute)
+
+	routes := NewRouteTable()
+	if err := routes.Upsert(RouteEntry{Key: routeKey, TenantID: "org_01", SessionID: server.SessionID, TargetID: "svc"}); err != nil {
+		t.Fatalf("upsert route: %v", err)
+	}
+
+	policy := &mutablePolicyReader{allow: true}
+	auditor := &captureOpenStreamAuditor{}
+	handler := NewOpenStreamHandler(policy, sessions, routes)
+	handler.random = strings.NewReader("abcdefghijklmnopqrstuvwx")
+	handler.SetAuditor(auditor)
+
+	if _, err := handler.Open(context.Background(), OpenStreamRequest{SessionID: client.SessionID, RouteKey: routeKey, Direction: StreamDirectionClientToServer}); err != nil {
+		t.Fatalf("expected initial open to allow: %v", err)
+	}
+
+	policy.SetAllow(false)
+	_, err := handler.Open(context.Background(), OpenStreamRequest{SessionID: client.SessionID, RouteKey: routeKey, Direction: StreamDirectionClientToServer})
+	if err == nil {
+		t.Fatalf("expected policy-revoked open to be denied")
+	}
+
+	var backendErr *controlbackend.BackendError
+	if !errors.As(err, &backendErr) {
+		t.Fatalf("expected backend error, got %v", err)
+	}
+	if backendErr.Code != controlbackend.ErrorPolicyDenied {
+		t.Fatalf("expected policy denied code, got %s", backendErr.Code)
+	}
+
+	if len(auditor.events) != 2 {
+		t.Fatalf("expected allow and deny audit events, got %d", len(auditor.events))
+	}
+	if auditor.events[1].Outcome != "deny" || auditor.events[1].Reason != "policy_denied" {
+		t.Fatalf("expected policy revoke deny audit event, got %+v", auditor.events[1])
 	}
 }
