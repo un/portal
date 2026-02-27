@@ -14,6 +14,12 @@ export default function HomePage() {
           <a className="action-link" href="/onboarding">
             Onboarding flow
           </a>
+          <a className="action-link" href="/policies">
+            Policy page
+          </a>
+          <a className="action-link" href="/monitoring">
+            Monitoring page
+          </a>
         </div>
       </section>
 

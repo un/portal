@@ -37,6 +37,42 @@ export type EnrollmentBundle = {
   cliCommand: string;
 };
 
+export type PolicyAction = "allow" | "deny";
+
+export type PolicyRule = {
+  id: string;
+  orgId: string;
+  networkId: string;
+  serverNodeId: string;
+  remotePort: number;
+  action: PolicyAction;
+  updatedBy: string;
+  updatedAt: string;
+};
+
+export type ActivePortStatus = "active" | "warm_idle" | "draining";
+
+export type ActivePortRecord = {
+  id: string;
+  orgId: string;
+  networkId: string;
+  serverNodeId: string;
+  remotePort: number;
+  status: ActivePortStatus;
+  leaseExpiresAt: string;
+  updatedAt: string;
+};
+
+export type AuditEvent = {
+  id: string;
+  orgId: string;
+  actor: string;
+  action: string;
+  target: string;
+  detail: string;
+  createdAt: string;
+};
+
 type AuthInput = {
   email: string;
   password: string;
@@ -54,11 +90,31 @@ type EnrollNodeInput = {
   displayName: string;
 };
 
+type PolicyInput = {
+  sessionId: string;
+  networkId: string;
+  serverNodeId: string;
+  remotePort: number;
+  action: PolicyAction;
+};
+
+type ActivePortInput = {
+  sessionId: string;
+  networkId: string;
+  serverNodeId: string;
+  remotePort: number;
+  status: ActivePortStatus;
+  leaseExpiresAt: string;
+};
+
 type SeedState = {
   users: TenantUser[];
   sessions: OperatorSession[];
   networks: Network[];
   nodes: NodeRecord[];
+  policies: PolicyRule[];
+  activePorts: ActivePortRecord[];
+  auditEvents: AuditEvent[];
 };
 
 function isoNow(): string {
@@ -77,6 +133,22 @@ function assertOrgSession(state: SeedState, sessionId: string): OperatorSession 
   return session;
 }
 
+function appendAudit(state: SeedState, session: OperatorSession, action: string, target: string, detail: string) {
+  state.auditEvents.unshift({
+    id: safeId("audit", `${action}-${state.auditEvents.length + 1}`),
+    orgId: session.orgId,
+    actor: session.userId,
+    action,
+    target,
+    detail,
+    createdAt: isoNow(),
+  });
+}
+
+function mappingKey(networkId: string, serverNodeId: string, remotePort: number): string {
+  return `${networkId}:${serverNodeId}:${remotePort}`;
+}
+
 export function createControlPlaneStore(seed?: Partial<SeedState>) {
   const state: SeedState = {
     users:
@@ -93,6 +165,9 @@ export function createControlPlaneStore(seed?: Partial<SeedState>) {
     sessions: seed?.sessions ?? [],
     networks: seed?.networks ?? [],
     nodes: seed?.nodes ?? [],
+    policies: seed?.policies ?? [],
+    activePorts: seed?.activePorts ?? [],
+    auditEvents: seed?.auditEvents ?? [],
   };
 
   function login(input: AuthInput): OperatorSession {
@@ -121,6 +196,7 @@ export function createControlPlaneStore(seed?: Partial<SeedState>) {
       createdAt: isoNow(),
     };
     state.networks.push(network);
+    appendAudit(state, session, "network.created", network.id, `Created network ${network.name}`);
     return network;
   }
 
@@ -142,6 +218,7 @@ export function createControlPlaneStore(seed?: Partial<SeedState>) {
     };
 
     state.nodes.push(node);
+    appendAudit(state, session, "node.enrolled", node.id, `Issued enrollment for ${node.displayName}`);
 
     return {
       node,
@@ -149,16 +226,114 @@ export function createControlPlaneStore(seed?: Partial<SeedState>) {
     };
   }
 
+  function upsertPolicy(input: PolicyInput): PolicyRule {
+    const session = assertOrgSession(state, input.sessionId);
+    const scopedNetwork = state.networks.find((candidate) => candidate.id === input.networkId && candidate.orgId === session.orgId);
+    if (!scopedNetwork) {
+      throw new Error("network_not_found");
+    }
+
+    const key = mappingKey(input.networkId, input.serverNodeId, input.remotePort);
+    const existing = state.policies.find(
+      (candidate) => candidate.orgId === session.orgId && mappingKey(candidate.networkId, candidate.serverNodeId, candidate.remotePort) === key,
+    );
+
+    if (existing) {
+      existing.action = input.action;
+      existing.updatedBy = session.userId;
+      existing.updatedAt = isoNow();
+      appendAudit(
+        state,
+        session,
+        "policy.updated",
+        existing.id,
+        `Set ${existing.serverNodeId}:${existing.remotePort} to ${existing.action}`,
+      );
+      return existing;
+    }
+
+    const created: PolicyRule = {
+      id: safeId("pol", `${input.serverNodeId}-${input.remotePort}`),
+      orgId: session.orgId,
+      networkId: input.networkId,
+      serverNodeId: input.serverNodeId,
+      remotePort: input.remotePort,
+      action: input.action,
+      updatedBy: session.userId,
+      updatedAt: isoNow(),
+    };
+
+    state.policies.push(created);
+    appendAudit(state, session, "policy.created", created.id, `Created policy for ${created.serverNodeId}:${created.remotePort}`);
+    return created;
+  }
+
+  function reportActivePort(input: ActivePortInput): ActivePortRecord {
+    const session = assertOrgSession(state, input.sessionId);
+    const scopedNetwork = state.networks.find((candidate) => candidate.id === input.networkId && candidate.orgId === session.orgId);
+    if (!scopedNetwork) {
+      throw new Error("network_not_found");
+    }
+
+    const key = mappingKey(input.networkId, input.serverNodeId, input.remotePort);
+    const existing = state.activePorts.find(
+      (candidate) => candidate.orgId === session.orgId && mappingKey(candidate.networkId, candidate.serverNodeId, candidate.remotePort) === key,
+    );
+
+    if (existing) {
+      existing.status = input.status;
+      existing.leaseExpiresAt = input.leaseExpiresAt;
+      existing.updatedAt = isoNow();
+      return existing;
+    }
+
+    const created: ActivePortRecord = {
+      id: safeId("active", `${input.serverNodeId}-${input.remotePort}`),
+      orgId: session.orgId,
+      networkId: input.networkId,
+      serverNodeId: input.serverNodeId,
+      remotePort: input.remotePort,
+      status: input.status,
+      leaseExpiresAt: input.leaseExpiresAt,
+      updatedAt: isoNow(),
+    };
+    state.activePorts.push(created);
+    return created;
+  }
+
+  function listPolicies(sessionId: string): PolicyRule[] {
+    const session = assertOrgSession(state, sessionId);
+    return state.policies.filter((candidate) => candidate.orgId === session.orgId);
+  }
+
+  function listActivePorts(sessionId: string): ActivePortRecord[] {
+    const session = assertOrgSession(state, sessionId);
+    return state.activePorts.filter((candidate) => candidate.orgId === session.orgId);
+  }
+
+  function listAuditEvents(sessionId: string): AuditEvent[] {
+    const session = assertOrgSession(state, sessionId);
+    return state.auditEvents.filter((candidate) => candidate.orgId === session.orgId);
+  }
+
   return {
     login,
     createNetwork,
     enrollNode,
+    upsertPolicy,
+    reportActivePort,
+    listPolicies,
+    listActivePorts,
+    listAuditEvents,
     snapshot() {
       return {
         users: [...state.users],
         sessions: [...state.sessions],
         networks: [...state.networks],
         nodes: [...state.nodes],
+        policies: [...state.policies],
+        activePorts: [...state.activePorts],
+        auditEvents: [...state.auditEvents],
       };
     },
   };
@@ -182,5 +357,49 @@ export function buildOnboardingPreview() {
     session,
     network,
     enrollment,
+  };
+}
+
+export function buildPolicyMonitoringPreview() {
+  const store = createControlPlaneStore();
+  const session = store.login({ email: "ava@tidyplanet.test", password: "opencode-demo" });
+  const network = store.createNetwork({
+    sessionId: session.id,
+    name: "Payments Core",
+    cidr: "10.24.0.0/24",
+  });
+  const enrollment = store.enrollNode({
+    sessionId: session.id,
+    networkId: network.id,
+    displayName: "orders-api-sfo-1",
+  });
+
+  const onboarding = {
+    session,
+    network,
+    enrollment,
+  };
+
+  const policy = store.upsertPolicy({
+    sessionId: onboarding.session.id,
+    networkId: onboarding.network.id,
+    serverNodeId: onboarding.enrollment.node.id,
+    remotePort: 5432,
+    action: "allow",
+  });
+  const activePort = store.reportActivePort({
+    sessionId: onboarding.session.id,
+    networkId: onboarding.network.id,
+    serverNodeId: onboarding.enrollment.node.id,
+    remotePort: 5432,
+    status: "active",
+    leaseExpiresAt: new Date(Date.now() + 5 * 60 * 1000).toISOString(),
+  });
+
+  return {
+    onboarding,
+    policy,
+    activePort,
+    audits: store.listAuditEvents(onboarding.session.id),
   };
 }

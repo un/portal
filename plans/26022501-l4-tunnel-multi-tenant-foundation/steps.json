@@ -852,7 +852,7 @@
         "Active port state is visible",
         "Audit events are queryable"
       ],
-      "completed": false
+      "completed": true
     },
     {
       "serial": 71,
