@@ -4,6 +4,14 @@ Track scope: performance harness, tuning, dashboards, alerts, production readine
 
 Prepend new entries at the top.
 
+## 2026-02-27 - Reconnect and forwarding defaults tuned
+
+- Context: M8 step 79 tuning pass using the new perf harness.
+- Learning: Tightening first-connect timeout to `1.8s`, moving reconnect defaults to `50ms/350ms/x1.8`, and adding jitter (`0.2`) cuts first-connect p95 from about 343ms to about 305ms in synthetic runs while reducing synchronized retries.
+- Action taken: Updated runtime reconnect/on-demand defaults, added jitter bounds test coverage, raised relay forward buffer to `64KiB`, and documented measured deltas in `infra/ops/performance-tuning.md`.
+- Needs cross-track share: yes
+- Follow-up: Use reconnect-attempt metrics and jitter-aware delay histograms in the M8 observability dashboard design.
+
 ## 2026-02-27 - Baseline perf harness landed
 
 - Context: M8 step 78 performance harness for first-connect, warm-idle reuse, and throughput.

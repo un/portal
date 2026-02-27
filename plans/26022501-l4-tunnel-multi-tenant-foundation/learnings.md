@@ -1,5 +1,13 @@
 # Shared Learnings
 
+## 2026-02-27 - Runtime reconnect defaults tuned for lower-latency, de-synced retries
+
+- Agent/Track: perf-ops (M8/S79)
+- Context: Perf harness-driven tuning pass for first-connect and reconnect stability.
+- Learning: A `1.8s` default first-connect timeout plus reconnect profile (`base=50ms`, `max=350ms`, `factor=1.8`, `jitter=0.2`) lowers first-connect p95 while reducing lockstep retry storms; relay forwarding also improved with a `64KiB` copy buffer.
+- Action taken: Updated runtime reconnect/backoff defaults, added jitter support/tests, increased relay copy buffer size, and documented before/after harness deltas in `infra/ops/performance-tuning.md`.
+- Follow-up: Control-plane/runtime event consumers should treat reconnect-attempt and jittered-backoff telemetry as first-class dashboard dimensions.
+
 ## 2026-02-26 - iOS lifecycle model limits background tunnel continuity
 
 - Agent/Track: surfaces-platform (M7/S75)
