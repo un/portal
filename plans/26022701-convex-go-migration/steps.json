@@ -253,7 +253,7 @@
         "No import references remain",
         "Repository docs no longer mention it as active"
       ],
-      "completed": false
+      "completed": true
     },
     {
       "serial": 24,
