@@ -242,7 +242,7 @@
         "Go module graph resolves cleanly",
         "Local and CI builds are reproducible"
       ],
-      "completed": false
+      "completed": true
     },
     {
       "serial": 23,
