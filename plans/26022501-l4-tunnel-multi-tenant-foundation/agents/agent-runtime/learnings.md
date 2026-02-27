@@ -4,6 +4,14 @@ Track scope: CLI commands, client/server runtime, bind manager, on-demand connec
 
 Prepend new entries at the top.
 
+## 2026-02-26 - Runtime unit suite now explicitly covers timer loops and state-heavy edge cases
+
+- Context: Step 55 required deeper unit coverage for state transitions, sync/reconnect paths, and timer behavior.
+- Learning: Focused deterministic tests around lifecycle counters, reconnect cancellation, and polling loops catch edge regressions without introducing flaky sleeps.
+- Action taken: Added `runtime_suite_test.go` covering warm-idle multi-stream transitions, drain immediate shutdown, reconnect cancel behavior, revision preservation after snapshot replacement, and discovery run-loop polling.
+- Needs cross-track share: no
+- Follow-up: Keep new runtime features gated by deterministic clock/sleep injection to preserve this test stability.
+
 ## 2026-02-26 - Bind manager conflict policy supports fail, skip, and stable remap behavior
 
 - Context: Step 54 required deterministic local port collision handling with clear diagnostics.
