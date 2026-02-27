@@ -169,6 +169,35 @@ func TestActivePortWritesAreIdempotentAndNormalized(t *testing.T) {
 	assertBackendCode(t, err, controlbackend.ErrorUnknown)
 }
 
+func TestListActivePortsRespectsScopeNodeFilterAndValidation(t *testing.T) {
+	t.Parallel()
+
+	adapter := newTestAdapter(t)
+	keyNode1 := controlbackend.RouteKey{OrgID: "org_01", NetworkID: "net_01", ServerNodeID: "node_01", RemotePort: 3000}
+	keyNode2 := controlbackend.RouteKey{OrgID: "org_01", NetworkID: "net_01", ServerNodeID: "node_02", RemotePort: 3000}
+
+	if err := adapter.UpsertActivePort(context.Background(), controlbackend.ActivePort{Key: keyNode1, Advertiser: "node_01", LeaseID: "lease_01"}); err != nil {
+		t.Fatalf("seed node_01 failed: %v", err)
+	}
+	if err := adapter.UpsertActivePort(context.Background(), controlbackend.ActivePort{Key: keyNode2, Advertiser: "node_02", LeaseID: "lease_02"}); err != nil {
+		t.Fatalf("seed node_02 failed: %v", err)
+	}
+
+	ports, err := adapter.ListActivePorts(context.Background(), controlbackend.SubscriptionScope{OrgID: "org_01", NetworkID: "net_01", NodeID: "node_02"})
+	if err != nil {
+		t.Fatalf("list with node filter failed: %v", err)
+	}
+	if len(ports) != 1 {
+		t.Fatalf("expected one filtered active port, got %d", len(ports))
+	}
+	if ports[0].Key.ServerNodeID != "node_02" {
+		t.Fatalf("expected node_02 result, got %s", ports[0].Key.ServerNodeID)
+	}
+
+	_, err = adapter.ListActivePorts(context.Background(), controlbackend.SubscriptionScope{OrgID: "org_01", NetworkID: ""})
+	assertBackendCode(t, err, controlbackend.ErrorUnknown)
+}
+
 func assertBackendCode(t *testing.T, err error, code controlbackend.ErrorCode) {
 	t.Helper()
 
