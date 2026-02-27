@@ -4,6 +4,14 @@ Track scope: CLI commands, client/server runtime, bind manager, on-demand connec
 
 Prepend new entries at the top.
 
+## 2026-02-26 - Port discovery emits normalized snapshots and debounces noisy churn
+
+- Context: Step 52 required detecting open/closed server ports and publishing candidates for policy evaluation.
+- Learning: Publishing sorted unique full snapshots (not per-port deltas) makes close detection explicit, and a short debounce window coalesces flapping ports without losing final state.
+- Action taken: Added `ServerPortDiscovery` with polling + debounce logic and tests for open/closed detection and churn coalescing.
+- Needs cross-track share: no
+- Follow-up: Connect discovery publisher to active-port upsert/delete adapters after allowlist filtering is in place.
+
 ## 2026-02-26 - Drain controller cleanly gates new streams while in-flight handlers finish
 
 - Context: Step 51 required DRAINING behavior on disable/revoke/shutdown paths.
