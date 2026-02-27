@@ -5,6 +5,7 @@ Developer and CI helper scripts for bootstrapping, checks, and smoke workflows.
 - `check-ios-touch.sh`: validates iOS scaffold presence and macOS tool visibility.
 - `package-macos.sh`: builds macOS tarball artifacts with launchd startup integration.
 - `package-linux.sh`: builds Linux tarball artifacts with systemd service templates.
+- `perf-harness.sh`: runs repeatable performance benchmarks for first-connect, warm-idle reuse, and relay throughput.
 - `mock-control-backend.py`: lightweight local mock backend with `/healthz`.
 - `dev-up.sh`: single-command local stack bootstrap (`relay + mock backend + web`).
 - `dev-smoke.sh`: local smoke workflow for build, lint/typecheck/test, protocol contract tests, and startup checks.
@@ -25,3 +26,4 @@ Developer and CI helper scripts for bootstrapping, checks, and smoke workflows.
 - Run smoke workflow: `./scripts/dev-smoke.sh`
 - Build macOS packages (with smoke checks): `./scripts/package-macos.sh --version dev --smoke`
 - Build Linux packages (with smoke checks): `./scripts/package-linux.sh --version dev --smoke`
+- Run perf harness: `./scripts/perf-harness.sh`
