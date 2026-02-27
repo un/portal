@@ -308,7 +308,7 @@
         "Required code changes are minimal",
         "No hidden fork assumptions remain"
       ],
-      "completed": false
+      "completed": true
     }
   ]
 }
