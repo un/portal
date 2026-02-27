@@ -43,6 +43,11 @@ func (r *ClientRuntime) Run(ctx context.Context, session auth.Session) error {
 	if r.SyncInterval <= 0 {
 		r.SyncInterval = 10 * time.Second
 	}
+	if closer, ok := r.BindManager.(interface{ Close() error }); ok {
+		defer func() {
+			_ = closer.Close()
+		}()
+	}
 
 	events, eventErr := r.ControlPlane.Subscribe(ctx)
 	if eventErr != nil {

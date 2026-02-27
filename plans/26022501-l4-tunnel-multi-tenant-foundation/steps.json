@@ -577,7 +577,7 @@
         "Binding defaults to 127.0.0.1",
         "Bind manager tests pass"
       ],
-      "completed": false
+      "completed": true
     },
     {
       "serial": 46,

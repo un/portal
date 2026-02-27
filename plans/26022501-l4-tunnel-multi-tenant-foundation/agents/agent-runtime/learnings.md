@@ -4,6 +4,14 @@ Track scope: CLI commands, client/server runtime, bind manager, on-demand connec
 
 Prepend new entries at the top.
 
+## 2026-02-26 - Bind manager keeps loopback as fixed security default
+
+- Context: Step 45 required dynamic localhost bind/unbind behavior.
+- Learning: Centralizing bind host in one manager (`127.0.0.1` only) prevents accidental non-local exposure when mappings churn.
+- Action taken: Added `LocalBindManager` with idempotent bind/unbind apply logic and listener lifecycle tests.
+- Needs cross-track share: no
+- Follow-up: Integrate mapping sync applier to drive bind manager with deterministic ordering.
+
 ## 2026-02-26 - Client runtime loops around transient control failures
 
 - Context: Step 44 introduced always-on client runtime and control sync loop.

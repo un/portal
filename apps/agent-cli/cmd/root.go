@@ -38,7 +38,7 @@ func DefaultDeps() Deps {
 		},
 		ClientRuntime: &runtimepkg.ClientRuntime{
 			ControlPlane: &runtimepkg.StaticControlPlane{},
-			BindManager:  &runtimepkg.NoopBindManager{},
+			BindManager:  runtimepkg.NewLocalBindManager(),
 			SyncInterval: 15 * time.Second,
 		},
 	}
