@@ -90,3 +90,30 @@ func TestReconnectorImmediateRetrySkipsBackoff(t *testing.T) {
 		t.Fatalf("expected immediate retry without sleep")
 	}
 }
+
+func TestReconnectorJitterStaysWithinConfiguredBounds(t *testing.T) {
+	r := NewReconnector(BackoffConfig{Base: 100 * time.Millisecond, Max: 100 * time.Millisecond, Factor: 2, Jitter: 0.2})
+
+	var slept time.Duration
+	r.sleep = func(_ context.Context, d time.Duration) error {
+		slept = d
+		return nil
+	}
+	r.random = func() float64 { return 0 }
+
+	attempt := 0
+	err := r.Run(context.Background(), func(context.Context) error {
+		attempt++
+		if attempt == 1 {
+			return controlbackend.NewBackendError("subscribe", controlbackend.ErrorUnavailable, "retry", errors.New("temporary"))
+		}
+		return nil
+	})
+	if err != nil {
+		t.Fatalf("run failed: %v", err)
+	}
+
+	if slept != 80*time.Millisecond {
+		t.Fatalf("expected jittered delay 80ms, got %v", slept)
+	}
+}

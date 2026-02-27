@@ -3,6 +3,7 @@ package runtime
 import (
 	"context"
 	"errors"
+	"math/rand"
 	"time"
 
 	controlbackend "github.com/remcode/l4-tunnel/packages/control-backend"
@@ -12,11 +13,13 @@ type BackoffConfig struct {
 	Base   time.Duration
 	Max    time.Duration
 	Factor float64
+	Jitter float64
 }
 
 type Reconnector struct {
 	config BackoffConfig
 	sleep  func(context.Context, time.Duration) error
+	random func() float64
 }
 
 func NewReconnector(config BackoffConfig) *Reconnector {
@@ -28,6 +31,12 @@ func NewReconnector(config BackoffConfig) *Reconnector {
 	}
 	if config.Factor < 1.1 {
 		config.Factor = 2
+	}
+	if config.Jitter < 0 {
+		config.Jitter = 0
+	}
+	if config.Jitter > 1 {
+		config.Jitter = 1
 	}
 
 	return &Reconnector{
@@ -42,6 +51,7 @@ func NewReconnector(config BackoffConfig) *Reconnector {
 				return nil
 			}
 		},
+		random: rand.Float64,
 	}
 }
 
@@ -69,7 +79,8 @@ func (r *Reconnector) Run(ctx context.Context, op func(context.Context) error) e
 			continue
 		}
 
-		if sleepErr := r.sleep(ctx, delay); sleepErr != nil {
+		sleepDelay := r.jitteredDelay(delay)
+		if sleepErr := r.sleep(ctx, sleepDelay); sleepErr != nil {
 			return sleepErr
 		}
 
@@ -79,6 +90,29 @@ func (r *Reconnector) Run(ctx context.Context, op func(context.Context) error) e
 		}
 		delay = next
 	}
+}
+
+func (r *Reconnector) jitteredDelay(base time.Duration) time.Duration {
+	if r == nil || r.config.Jitter <= 0 {
+		return base
+	}
+
+	rnd := r.random
+	if rnd == nil {
+		rnd = rand.Float64
+	}
+
+	multiplier := 1 - r.config.Jitter + (2 * r.config.Jitter * rnd())
+	if multiplier < 0 {
+		multiplier = 0
+	}
+
+	jittered := time.Duration(float64(base) * multiplier)
+	if jittered <= 0 {
+		return time.Millisecond
+	}
+
+	return jittered
 }
 
 func retryCategoryForError(err error) controlbackend.RetryCategory {

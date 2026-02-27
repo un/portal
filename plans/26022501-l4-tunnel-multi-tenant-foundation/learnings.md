@@ -1,5 +1,37 @@
 # Shared Learnings
 
+## 2026-02-27 - Runtime reconnect defaults tuned for lower-latency, de-synced retries
+
+- Agent/Track: perf-ops (M8/S79)
+- Context: Perf harness-driven tuning pass for first-connect and reconnect stability.
+- Learning: A `1.8s` default first-connect timeout plus reconnect profile (`base=50ms`, `max=350ms`, `factor=1.8`, `jitter=0.2`) lowers first-connect p95 while reducing lockstep retry storms; relay forwarding also improved with a `64KiB` copy buffer.
+- Action taken: Updated runtime reconnect/backoff defaults, added jitter support/tests, increased relay copy buffer size, and documented before/after harness deltas in `infra/ops/performance-tuning.md`.
+- Follow-up: Control-plane/runtime event consumers should treat reconnect-attempt and jittered-backoff telemetry as first-class dashboard dimensions.
+
+## 2026-02-26 - iOS lifecycle model limits background tunnel continuity
+
+- Agent/Track: surfaces-platform (M7/S75)
+- Context: iOS lifecycle validation and fallback UX definition for client mode.
+- Learning: iOS should only allow a short background grace period for drain/warm-idle transitions; after that, sessions must reconnect on next foreground.
+- Action taken: Added lifecycle constraint validator, tests, and lifecycle operations doc under `apps/ios-client/docs`.
+- Follow-up: Runtime/control telemetry should tag lifecycle-triggered reconnects separately from network-failure reconnects.
+
+## 2026-02-26 - iOS on-demand coordinator now models warm-idle reuse explicitly
+
+- Agent/Track: surfaces-platform (M7/S74)
+- Context: iOS tunnel lifecycle implementation for CONNECTING->ACTIVE and warm-idle reuse.
+- Learning: Per-route warm-idle timers should gate reuse; after expiry the client must run a fresh connect path instead of promoting stale state.
+- Action taken: Added `OnDemandTunnelCoordinator` tests for first connect, warm-idle reuse, and expiry-triggered reconnect.
+- Follow-up: Keep relay/runtime warm-idle window constants and telemetry labels consistent with iOS session traces.
+
+## 2026-02-26 - iOS mapping sync now enforces monotonic revision events
+
+- Agent/Track: surfaces-platform (M7/S73)
+- Context: iOS client mapping sync implementation for Convex-driven snapshot/upsert/remove updates.
+- Learning: Mobile mapping state remains deterministic when the client applies only events with `revision > current_revision`, treating policy `deny` as prepared-session `draining` and dropping stale replays.
+- Action taken: Added `MappingSyncCoordinator` and tests in `apps/ios-client` for revision-ordering and stale-event behavior.
+- Follow-up: Control-plane realtime payloads and runtime subscribers should preserve strict revision monotonicity to keep cross-surface behavior aligned.
+
 ## 2026-02-26 - M6 handoff validation confirms deny and revoke coverage survives rebase
 
 - Agent/Track: security (M6/S67-S68)
