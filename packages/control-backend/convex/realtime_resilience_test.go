@@ -3,103 +3,152 @@ package convex
 import (
 	"context"
 	"strconv"
+	"sync"
 	"testing"
 	"time"
 
-	convexclient "github.com/portal/convex-go-client"
+	convexgo "github.com/get-convex/convex-go/convex"
 	controlbackend "github.com/un/portal/packages/control-backend"
 )
 
 func TestRealtimeDroppedSubscriptionRecovery(t *testing.T) {
 	t.Parallel()
 
-	client := newRealtimeResilienceClient(t)
-	key := convexclient.RouteKey{OrgID: "org_01", NetworkID: "net_01", ServerNodeID: "node_01", RemotePort: 3000}
-	scope := convexclient.SubscriptionScope{OrgID: "org_01", NetworkID: "net_01"}
+	functions := newRealtimeResilienceFunctions(t)
+	adapter := NewAdapter(newFlakySubscribeClient(NewFunctionClient(functions)), "token_stream")
+	key := controlbackend.RouteKey{OrgID: "org_01", NetworkID: "net_01", ServerNodeID: "node_01", RemotePort: 3000}
 
-	firstCtx, firstCancel := context.WithCancel(context.Background())
-	stream, err := client.Subscribe(firstCtx, "token_stream", scope, "")
+	ctx, cancel := context.WithCancel(context.Background())
+	defer cancel()
+	stream, err := adapter.Subscribe(ctx, controlbackend.SubscriptionScope{OrgID: "org_01", NetworkID: "net_01"})
 	if err != nil {
-		t.Fatalf("first subscribe failed: %v", err)
+		t.Fatalf("subscribe failed: %v", err)
 	}
 
-	if err := client.UpsertActivePort(context.Background(), "token_stream", convexclient.ActivePort{Key: key, Advertiser: "node_01"}); err != nil {
+	if err := adapter.UpsertActivePort(context.Background(), controlbackend.ActivePort{Key: key, Advertiser: "node_01"}); err != nil {
 		t.Fatalf("seed live event failed: %v", err)
 	}
-	firstEvent := waitForClientEvent(t, stream)
-	firstCancel()
+	first := waitForBackendEvent(t, stream)
+	if first.Topic != "active-port.upsert" {
+		t.Fatalf("expected first event active-port.upsert, got %s", first.Topic)
+	}
 
-	if err := client.PublishPolicyChange(context.Background(), "token_stream", key); err != nil {
+	if err := functions.PublishPolicyChange(context.Background(), "token_stream", key); err != nil {
 		t.Fatalf("publish policy change failed: %v", err)
 	}
-	if err := client.PublishTokenRevocation(context.Background(), "token_stream", scope); err != nil {
-		t.Fatalf("publish token revoke failed: %v", err)
+	if err := functions.PublishTokenRevocation(context.Background(), "token_stream", controlbackend.SubscriptionScope{OrgID: "org_01", NetworkID: "net_01"}); err != nil {
+		t.Fatalf("publish token revocation failed: %v", err)
 	}
 
-	secondCtx, secondCancel := context.WithCancel(context.Background())
-	defer secondCancel()
-	reconnect, err := client.Subscribe(secondCtx, "token_stream", scope, firstEvent.Version)
-	if err != nil {
-		t.Fatalf("reconnect subscribe failed: %v", err)
-	}
-
-	replayed := waitForClientEvent(t, reconnect)
+	replayed := waitForBackendEvent(t, stream)
 	if replayed.Topic != "policy.change" {
-		t.Fatalf("expected first replayed event policy.change, got %s", replayed.Topic)
+		t.Fatalf("expected replayed policy.change, got %s", replayed.Topic)
 	}
-	replayedTwo := waitForClientEvent(t, reconnect)
+	replayedTwo := waitForBackendEvent(t, stream)
 	if replayedTwo.Topic != "token.revoke" {
-		t.Fatalf("expected second replayed event token.revoke, got %s", replayedTwo.Topic)
+		t.Fatalf("expected replayed token.revoke, got %s", replayedTwo.Topic)
 	}
 
-	if err := client.DeleteActivePort(context.Background(), "token_stream", key, "node_01"); err != nil {
+	if err := adapter.DeleteActivePort(context.Background(), key, "node_01"); err != nil {
 		t.Fatalf("delete active port failed: %v", err)
 	}
-	live := waitForClientEvent(t, reconnect)
+	live := waitForBackendEvent(t, stream)
 	if live.Topic != "active-port.delete" {
-		t.Fatalf("expected live delete event, got %s", live.Topic)
+		t.Fatalf("expected live active-port.delete, got %s", live.Topic)
 	}
 }
 
 func TestRealtimeReconnectOrdering(t *testing.T) {
 	t.Parallel()
 
-	client := newRealtimeResilienceClient(t)
-	key := convexclient.RouteKey{OrgID: "org_01", NetworkID: "net_01", ServerNodeID: "node_01", RemotePort: 3000}
-	scope := convexclient.SubscriptionScope{OrgID: "org_01", NetworkID: "net_01"}
-
-	if err := client.UpsertActivePort(context.Background(), "token_stream", convexclient.ActivePort{Key: key, Advertiser: "node_01"}); err != nil {
-		t.Fatalf("event 1 failed: %v", err)
-	}
-	if err := client.PublishPolicyChange(context.Background(), "token_stream", key); err != nil {
-		t.Fatalf("event 2 failed: %v", err)
-	}
-	if err := client.PublishTokenRevocation(context.Background(), "token_stream", scope); err != nil {
-		t.Fatalf("event 3 failed: %v", err)
-	}
-	if err := client.DeleteActivePort(context.Background(), "token_stream", key, "node_01"); err != nil {
-		t.Fatalf("event 4 failed: %v", err)
-	}
-	if err := client.UpsertActivePort(context.Background(), "token_stream", convexclient.ActivePort{Key: key, Advertiser: "node_01"}); err != nil {
-		t.Fatalf("event 5 failed: %v", err)
-	}
+	functions := newRealtimeResilienceFunctions(t)
+	adapter := NewAdapter(newFlakySubscribeClient(NewFunctionClient(functions)), "token_stream")
+	key := controlbackend.RouteKey{OrgID: "org_01", NetworkID: "net_01", ServerNodeID: "node_01", RemotePort: 3000}
 
 	ctx, cancel := context.WithCancel(context.Background())
 	defer cancel()
-	stream, err := client.Subscribe(ctx, "token_stream", scope, "2")
+	stream, err := adapter.Subscribe(ctx, controlbackend.SubscriptionScope{OrgID: "org_01", NetworkID: "net_01"})
 	if err != nil {
-		t.Fatalf("subscribe with cursor failed: %v", err)
+		t.Fatalf("subscribe failed: %v", err)
 	}
 
-	for expectedVersion := 3; expectedVersion <= 5; expectedVersion++ {
-		event := waitForClientEvent(t, stream)
-		if event.Version != strconv.Itoa(expectedVersion) {
-			t.Fatalf("expected version %d in order, got %s", expectedVersion, event.Version)
+	if err := adapter.UpsertActivePort(context.Background(), controlbackend.ActivePort{Key: key, Advertiser: "node_01"}); err != nil {
+		t.Fatalf("event 1 failed: %v", err)
+	}
+	if err := functions.PublishPolicyChange(context.Background(), "token_stream", key); err != nil {
+		t.Fatalf("event 2 failed: %v", err)
+	}
+	if err := functions.PublishTokenRevocation(context.Background(), "token_stream", controlbackend.SubscriptionScope{OrgID: "org_01", NetworkID: "net_01"}); err != nil {
+		t.Fatalf("event 3 failed: %v", err)
+	}
+	if err := adapter.DeleteActivePort(context.Background(), key, "node_01"); err != nil {
+		t.Fatalf("event 4 failed: %v", err)
+	}
+	if err := adapter.UpsertActivePort(context.Background(), controlbackend.ActivePort{Key: key, Advertiser: "node_01"}); err != nil {
+		t.Fatalf("event 5 failed: %v", err)
+	}
+
+	versions := []string{}
+	for len(versions) < 5 {
+		event := waitForBackendEvent(t, stream)
+		versions = append(versions, event.Version)
+	}
+
+	for i := 1; i <= 5; i++ {
+		if versions[i-1] != strconv.Itoa(i) {
+			t.Fatalf("expected ordered version %d, got %s (versions=%v)", i, versions[i-1], versions)
 		}
 	}
 }
 
-func newRealtimeResilienceClient(t *testing.T) *convexclient.Client {
+type flakySubscribeClient struct {
+	base     *FunctionClient
+	dropOnce sync.Once
+}
+
+func newFlakySubscribeClient(base *FunctionClient) *flakySubscribeClient {
+	return &flakySubscribeClient{base: base}
+}
+
+func (c *flakySubscribeClient) Query(ctx context.Context, name string, args map[string]any) (convexgo.FunctionResult, error) {
+	return c.base.Query(ctx, name, args)
+}
+
+func (c *flakySubscribeClient) Mutation(ctx context.Context, name string, args map[string]any) (convexgo.FunctionResult, error) {
+	return c.base.Mutation(ctx, name, args)
+}
+
+func (c *flakySubscribeClient) Subscribe(ctx context.Context, name string, args map[string]any) (*convexgo.QuerySubscription, error) {
+	subscription, err := c.base.Subscribe(ctx, name, args)
+	if err != nil {
+		return nil, err
+	}
+
+	dropped := false
+	c.dropOnce.Do(func() { dropped = true })
+	if !dropped {
+		return subscription, nil
+	}
+
+	updates := make(chan convexgo.Value, 1)
+	go func() {
+		defer close(updates)
+		select {
+		case <-ctx.Done():
+			return
+		case update, ok := <-subscription.Updates():
+			if !ok {
+				return
+			}
+			updates <- update
+			return
+		}
+	}()
+
+	return &convexgo.QuerySubscription{UpdatesCh: updates}, nil
+}
+
+func newRealtimeResilienceFunctions(t *testing.T) *Functions {
 	t.Helper()
 
 	store := NewFunctionStore()
@@ -119,18 +168,17 @@ func newRealtimeResilienceClient(t *testing.T) *convexclient.Client {
 		t.Fatalf("seed policy failed: %v", err)
 	}
 
-	functions := NewFunctions(store)
-	return convexclient.NewClient(NewFunctionsTransport(functions))
+	return NewFunctions(store)
 }
 
-func waitForClientEvent(t *testing.T, stream <-chan convexclient.Event) convexclient.Event {
+func waitForBackendEvent(t *testing.T, stream <-chan controlbackend.Event) controlbackend.Event {
 	t.Helper()
 
 	select {
 	case event := <-stream:
 		return event
 	case <-time.After(2 * time.Second):
-		t.Fatalf("timed out waiting for client event")
-		return convexclient.Event{}
+		t.Fatalf("timed out waiting for backend event")
+		return controlbackend.Event{}
 	}
 }

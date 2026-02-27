@@ -176,7 +176,7 @@
         "No duplicate replay across reconnect",
         "Missed updates are recovered"
       ],
-      "completed": false
+      "completed": true
     },
     {
       "serial": 17,
