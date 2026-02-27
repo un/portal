@@ -275,7 +275,7 @@
         "No regressions in relay or agent modules",
         "Failures are resolved before merge"
       ],
-      "completed": false
+      "completed": true
     },
     {
       "serial": 26,
