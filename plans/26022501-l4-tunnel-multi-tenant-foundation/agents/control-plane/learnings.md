@@ -4,6 +4,14 @@ Track scope: Convex schema/functions, Go Convex client parity, adapter integrati
 
 Prepend new entries at the top.
 
+## 2026-02-26 - Parity suite now covers success/failure/retry/reconnect
+
+- Context: Step 62 executed parity validation for the external Go Convex client.
+- Learning: A dedicated parity test file is enough to lock expected behavior without a full Rust harness by encoding the same scenario contracts.
+- Action taken: Added `parity_test.go` and `PARITY_REPORT.md` under `external/convex-go-client`.
+- Needs cross-track share: no
+- Follow-up: Keep parity scenarios updated when adapter-facing method semantics change.
+
 ## 2026-02-26 - External Go Convex client module seeded
 
 - Context: Step 61 required building a separate Go client with query/mutation/subscription parity surface.
