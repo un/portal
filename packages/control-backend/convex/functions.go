@@ -95,6 +95,29 @@ func (s *FunctionStore) SeedPolicy(subject string, key controlbackend.RouteKey, 
 	return nil
 }
 
+func (s *FunctionStore) SeedActivePort(port controlbackend.ActivePort) error {
+	canonical, err := controlbackend.CanonicalRouteKey(port.Key)
+	if err != nil {
+		return err
+	}
+
+	advertiser := strings.ToLower(strings.TrimSpace(port.Advertiser))
+	if advertiser == "" {
+		return controlbackend.NewBackendError("convex.seedActivePort", controlbackend.ErrorUnknown, "advertiser is required", nil)
+	}
+
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	s.activePorts[fmt.Sprintf("%s::%s", canonical, advertiser)] = port
+	return nil
+}
+
+func (s *FunctionStore) SeedLease(lease controlbackend.Lease) {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	s.leases[strings.TrimSpace(lease.LeaseID)] = lease
+}
+
 func (s *FunctionStore) ValidateSession(_ context.Context, token string) (controlbackend.Identity, error) {
 	s.mu.RLock()
 	defer s.mu.RUnlock()
