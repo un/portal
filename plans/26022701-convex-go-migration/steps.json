@@ -198,7 +198,7 @@
         "Success and failure paths are covered",
         "Tests are deterministic"
       ],
-      "completed": false
+      "completed": true
     },
     {
       "serial": 19,

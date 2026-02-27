@@ -275,6 +275,48 @@ func TestSubscribeClosesPromptlyOnContextCancel(t *testing.T) {
 	}
 }
 
+func TestAdapterTranslatesConvexClientErrors(t *testing.T) {
+	t.Parallel()
+
+	adapter := NewAdapter(stubConvexClient{
+		queryFn: func(_ context.Context, _ string, _ map[string]any) (convexgo.FunctionResult, error) {
+			return convexgo.Failure(convexgo.ConvexError{Message: "denied", Data: map[string]any{"code": "POLICY_DENIED"}}), convexgo.ConvexError{Message: "denied", Data: map[string]any{"code": "POLICY_DENIED"}}
+		},
+	}, "token_control")
+
+	_, err := adapter.GetRoute(context.Background(), controlbackend.RouteKey{OrgID: "org_01", NetworkID: "net_01", ServerNodeID: "node_01", RemotePort: 3000})
+	assertBackendCode(t, err, controlbackend.ErrorPolicyDenied)
+}
+
+type stubConvexClient struct {
+	queryFn     func(ctx context.Context, name string, args map[string]any) (convexgo.FunctionResult, error)
+	mutationFn  func(ctx context.Context, name string, args map[string]any) (convexgo.FunctionResult, error)
+	subscribeFn func(ctx context.Context, name string, args map[string]any) (*convexgo.QuerySubscription, error)
+}
+
+func (s stubConvexClient) Query(ctx context.Context, name string, args map[string]any) (convexgo.FunctionResult, error) {
+	if s.queryFn != nil {
+		return s.queryFn(ctx, name, args)
+	}
+	return convexgo.Success(convexgo.NewValue(map[string]any{})), nil
+}
+
+func (s stubConvexClient) Mutation(ctx context.Context, name string, args map[string]any) (convexgo.FunctionResult, error) {
+	if s.mutationFn != nil {
+		return s.mutationFn(ctx, name, args)
+	}
+	return convexgo.Success(convexgo.NewValue(map[string]any{"ok": true})), nil
+}
+
+func (s stubConvexClient) Subscribe(ctx context.Context, name string, args map[string]any) (*convexgo.QuerySubscription, error) {
+	if s.subscribeFn != nil {
+		return s.subscribeFn(ctx, name, args)
+	}
+	updates := make(chan convexgo.Value)
+	close(updates)
+	return &convexgo.QuerySubscription{UpdatesCh: updates}, nil
+}
+
 func assertBackendCode(t *testing.T, err error, code controlbackend.ErrorCode) {
 	t.Helper()
 
