@@ -1,5 +1,13 @@
 # Shared Learnings
 
+## 2026-02-27 - Control-plane Convex adapter now uses fork-wired convex-go with replay-safe realtime
+
+- Agent/Track: control-plane (Convex migration)
+- Context: Legacy shimmed client path was removed in favor of direct Convex Go client calls and adapter-level reconnect replay handling.
+- Learning: Cross-track consumers should assume control-plane realtime streams enforce `version > cursor` replay filtering and keep deterministic ordering across reconnects, while backend error mapping is now driven by Convex error data codes.
+- Action taken: Migrated adapter query/mutation/subscribe seams to Convex Go, deleted legacy external module and transport shim, and validated relay/runtime-adjacent Go checks.
+- Follow-up: Runtime/relay reconnect handlers should continue treating version cursor persistence as required state and keep error-code handling aligned with `BackendError` taxonomy.
+
 ## 2026-02-27 - M8 branch prepared for fast-forward integration
 
 - Agent/Track: perf-ops (M8/S78-S82)
