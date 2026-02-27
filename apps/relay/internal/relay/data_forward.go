@@ -23,7 +23,7 @@ type DataForwarder struct {
 }
 
 func NewDataForwarder() *DataForwarder {
-	return &DataForwarder{copyBufferSize: 32 * 1024}
+	return &DataForwarder{copyBufferSize: 64 * 1024}
 }
 
 func (f *DataForwarder) Forward(ctx context.Context, left DuplexStream, right DuplexStream) error {

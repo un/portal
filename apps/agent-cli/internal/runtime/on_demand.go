@@ -6,6 +6,14 @@ import (
 	"time"
 )
 
+const (
+	defaultFirstConnectTimeout = 1800 * time.Millisecond
+	defaultReconnectBaseDelay  = 50 * time.Millisecond
+	defaultReconnectMaxDelay   = 350 * time.Millisecond
+	defaultReconnectFactor     = 1.8
+	defaultReconnectJitter     = 0.2
+)
+
 type RemotePathDialer interface {
 	OpenPath(ctx context.Context, mapping Mapping) error
 }
@@ -20,7 +28,7 @@ type OnDemandConnector struct {
 
 func NewOnDemandConnector(dialer RemotePathDialer, timeout time.Duration) *OnDemandConnector {
 	if timeout <= 0 {
-		timeout = 2 * time.Second
+		timeout = defaultFirstConnectTimeout
 	}
 	return &OnDemandConnector{Dialer: dialer, Timeout: timeout, WarmWindow: 15 * time.Minute}
 }
@@ -36,7 +44,12 @@ func (c *OnDemandConnector) Connect(ctx context.Context, mapping Mapping) error 
 		c.WarmIdle = NewWarmIdleLifecycle(c.WarmWindow)
 	}
 	if c.Reconnect == nil {
-		c.Reconnect = NewReconnector(BackoffConfig{Base: 100 * time.Millisecond, Max: 500 * time.Millisecond, Factor: 2})
+		c.Reconnect = NewReconnector(BackoffConfig{
+			Base:   defaultReconnectBaseDelay,
+			Max:    defaultReconnectMaxDelay,
+			Factor: defaultReconnectFactor,
+			Jitter: defaultReconnectJitter,
+		})
 	}
 	_ = c.WarmIdle.ExpireIdle()
 
