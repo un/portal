@@ -1,0 +1,314 @@
+{
+  "plan": "26022701-convex-go-migration",
+  "track": "control-plane",
+  "steps": [
+    {
+      "serial": 1,
+      "name": "Freeze boundary behavior",
+      "description": "List current `ControlBackend` method behaviors that must still hold after migration, including error codes and retry categories.",
+      "success_factors": [
+        "Boundary behavior list is written",
+        "Method-level expectations are explicit",
+        "Team agrees on must-keep semantics"
+      ],
+      "completed": false
+    },
+    {
+      "serial": 2,
+      "name": "Pick dependency wiring mode",
+      "description": "Choose temporary Go module wiring to your fork (`github.com/un/convex-go`) while upstream module publishing is pending.",
+      "success_factors": [
+        "One wiring approach is selected",
+        "Version pin or commit pin is documented",
+        "Reproducible local and CI setup is defined"
+      ],
+      "completed": false
+    },
+    {
+      "serial": 3,
+      "name": "Capture import inventory",
+      "description": "Enumerate every file importing `github.com/portal/convex-go-client` and classify by runtime code vs test-only code.",
+      "success_factors": [
+        "All import locations are listed",
+        "Runtime vs test impact is clear",
+        "No hidden references remain"
+      ],
+      "completed": false
+    },
+    {
+      "serial": 4,
+      "name": "Map old API to new API",
+      "description": "Create a function-by-function mapping from current client calls to Convex Go equivalents (query, mutation, subscribe, auth).",
+      "success_factors": [
+        "Each old call has a mapped replacement",
+        "Argument and response shape differences are identified",
+        "Known gaps are tracked"
+      ],
+      "completed": false
+    },
+    {
+      "serial": 5,
+      "name": "Define adapter DTO layer",
+      "description": "Define package-local request and response DTOs in `packages/control-backend/convex` to keep adapter code independent from raw Convex wire payloads.",
+      "success_factors": [
+        "DTOs cover all backend operations",
+        "No old client types leak across adapter boundary",
+        "Naming is aligned with `ControlBackend`"
+      ],
+      "completed": false
+    },
+    {
+      "serial": 6,
+      "name": "Refactor error translation contract",
+      "description": "Rewrite error mapping so Convex Go errors become `controlbackend.BackendError` with stable code and retry mapping.",
+      "success_factors": [
+        "Known auth and policy errors map correctly",
+        "Unknown errors map deterministically",
+        "Retry category behavior is preserved"
+      ],
+      "completed": false
+    },
+    {
+      "serial": 7,
+      "name": "Implement session validation call",
+      "description": "Replace `ValidateSession` implementation with Convex Go query call and proper identity normalization.",
+      "success_factors": [
+        "Valid token returns normalized identity",
+        "Invalid token returns typed auth error",
+        "Unit tests cover success and deny paths"
+      ],
+      "completed": false
+    },
+    {
+      "serial": 8,
+      "name": "Implement route mapping reads",
+      "description": "Rebuild `GetRoute` and `ListRoutesByNetwork` around Convex Go query patterns and route-key normalization.",
+      "success_factors": [
+        "Route lookup works for canonical keys",
+        "Not-found behavior is explicit",
+        "Cross-tenant leakage is prevented"
+      ],
+      "completed": false
+    },
+    {
+      "serial": 9,
+      "name": "Implement policy reads",
+      "description": "Rebuild `GetPolicy` integration with deny-by-default behavior and tenant consistency checks.",
+      "success_factors": [
+        "Policy lookup follows org scoping",
+        "Deny-by-default behavior is retained",
+        "Cross-tenant bypass attempts are denied"
+      ],
+      "completed": false
+    },
+    {
+      "serial": 10,
+      "name": "Implement active-port writes",
+      "description": "Rewrite `UpsertActivePort` and `DeleteActivePort` calls using Convex Go mutation APIs with idempotency guarantees.",
+      "success_factors": [
+        "Upsert and delete are idempotent",
+        "Advertiser normalization is consistent",
+        "Mutation error translation is correct"
+      ],
+      "completed": false
+    },
+    {
+      "serial": 11,
+      "name": "Implement active-port listing",
+      "description": "Rebuild `ListActivePorts` with strict org/network scope handling and optional node filtering.",
+      "success_factors": [
+        "Scoped list results are correct",
+        "Node filter behavior is deterministic",
+        "Validation errors are typed"
+      ],
+      "completed": false
+    },
+    {
+      "serial": 12,
+      "name": "Implement lease renewal",
+      "description": "Rework `RenewLease` to use Convex Go mutation flow, preserving TTL validation and response shape.",
+      "success_factors": [
+        "Lease renewal updates expiry consistently",
+        "Invalid lease inputs fail predictably",
+        "Error codes match contract"
+      ],
+      "completed": false
+    },
+    {
+      "serial": 13,
+      "name": "Decide revoke lease strategy",
+      "description": "Confirm whether `RevokeLease` remains no-op, becomes implemented, or is removed from interface and tests.",
+      "success_factors": [
+        "Chosen behavior is documented",
+        "Implementation matches chosen contract",
+        "Tests reflect final intent"
+      ],
+      "completed": false
+    },
+    {
+      "serial": 14,
+      "name": "Design realtime payload contract",
+      "description": "Define exact realtime payload format for topic, version, and payload bytes when sourced through Convex Go subscriptions.",
+      "success_factors": [
+        "Payload schema is documented",
+        "Topic names remain stable or migration is explicit",
+        "Version semantics are unambiguous"
+      ],
+      "completed": false
+    },
+    {
+      "serial": 15,
+      "name": "Implement realtime subscribe path",
+      "description": "Implement `Subscribe` with Convex Go live updates and bridge them to `controlbackend.Event` channel shape.",
+      "success_factors": [
+        "Subscription starts reliably",
+        "Context cancellation closes stream promptly",
+        "No goroutine leaks are observed"
+      ],
+      "completed": false
+    },
+    {
+      "serial": 16,
+      "name": "Implement cursor replay semantics",
+      "description": "Preserve replay behavior so reconnect with cursor receives events where `version > cursor` in order.",
+      "success_factors": [
+        "Replay ordering is deterministic",
+        "No duplicate replay across reconnect",
+        "Missed updates are recovered"
+      ],
+      "completed": false
+    },
+    {
+      "serial": 17,
+      "name": "Remove legacy transport shim",
+      "description": "Delete or archive `transport.go` and related helper code that only exists to emulate legacy client transport APIs.",
+      "success_factors": [
+        "No runtime path depends on shim",
+        "Dead helper functions are removed",
+        "Build graph is simpler"
+      ],
+      "completed": false
+    },
+    {
+      "serial": 18,
+      "name": "Rewrite adapter unit tests",
+      "description": "Update `adapter_test.go` and related tests to validate behavior against new implementation seams.",
+      "success_factors": [
+        "Tests focus on behavior not internals",
+        "Success and failure paths are covered",
+        "Tests are deterministic"
+      ],
+      "completed": false
+    },
+    {
+      "serial": 19,
+      "name": "Update contract suite wiring",
+      "description": "Ensure `contract_test.go` still runs shared `ControlBackend` suite against the migrated Convex adapter.",
+      "success_factors": [
+        "Contract suite passes",
+        "No mock-vs-convex drift on core operations",
+        "Failures are actionable"
+      ],
+      "completed": false
+    },
+    {
+      "serial": 20,
+      "name": "Update e2e adapter test",
+      "description": "Rework `e2e_test.go` for real migrated paths and verify mapping sync plus realtime mutation visibility.",
+      "success_factors": [
+        "E2E path exercises real adapter code",
+        "Mapping and policy reads are correct",
+        "Active-port update flow is validated"
+      ],
+      "completed": false
+    },
+    {
+      "serial": 21,
+      "name": "Update resilience tests",
+      "description": "Rework realtime resilience tests for drop, reconnect, replay, and ordering behavior under new subscription implementation.",
+      "success_factors": [
+        "Dropped subscription recovery is covered",
+        "Replay and ordering tests pass",
+        "Timeouts are stable in CI"
+      ],
+      "completed": false
+    },
+    {
+      "serial": 22,
+      "name": "Replace module dependencies",
+      "description": "Update `packages/control-backend/go.mod` and workspace wiring to remove `github.com/portal/convex-go-client` and point to Convex Go fork.",
+      "success_factors": [
+        "No old dependency remains in go.mod",
+        "Go module graph resolves cleanly",
+        "Local and CI builds are reproducible"
+      ],
+      "completed": false
+    },
+    {
+      "serial": 23,
+      "name": "Remove external legacy module",
+      "description": "Delete `external/convex-go-client` after migration is complete and tests are green.",
+      "success_factors": [
+        "Folder is removed or archived intentionally",
+        "No import references remain",
+        "Repository docs no longer mention it as active"
+      ],
+      "completed": false
+    },
+    {
+      "serial": 24,
+      "name": "Update docs and references",
+      "description": "Update plans, README files, and learning logs to describe new dependency path and migration rationale.",
+      "success_factors": [
+        "Docs match actual code path",
+        "Old module names are removed",
+        "Future maintainers can follow setup easily"
+      ],
+      "completed": false
+    },
+    {
+      "serial": 25,
+      "name": "Run focused Go test matrix",
+      "description": "Execute package-level tests for `packages/control-backend/convex`, then broader `go test` targets used by CI.",
+      "success_factors": [
+        "Convex package tests pass",
+        "No regressions in relay or agent modules",
+        "Failures are resolved before merge"
+      ],
+      "completed": false
+    },
+    {
+      "serial": 26,
+      "name": "Run CI-equivalent local checks",
+      "description": "Run CI-equivalent commands (Go test/build plus smoke scripts where relevant) to reduce merge risk.",
+      "success_factors": [
+        "Local checks mirror CI commands",
+        "No flaky failures remain",
+        "Results are recorded"
+      ],
+      "completed": false
+    },
+    {
+      "serial": 27,
+      "name": "Record migration learnings",
+      "description": "Document what changed, what broke, and reusable patterns in migration learnings file for future adapter updates.",
+      "success_factors": [
+        "Learnings are concrete and reusable",
+        "Cross-track impacts are called out",
+        "Follow-up actions are listed"
+      ],
+      "completed": false
+    },
+    {
+      "serial": 28,
+      "name": "Prepare follow-up upstream switch",
+      "description": "Document a small future task to switch from fork wiring to upstream dependency once package publication and module path are finalized.",
+      "success_factors": [
+        "Upstream switch checklist exists",
+        "Required code changes are minimal",
+        "No hidden fork assumptions remain"
+      ],
+      "completed": false
+    }
+  ]
+}
