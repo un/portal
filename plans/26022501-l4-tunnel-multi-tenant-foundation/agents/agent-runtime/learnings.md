@@ -4,6 +4,14 @@ Track scope: CLI commands, client/server runtime, bind manager, on-demand connec
 
 Prepend new entries at the top.
 
+## 2026-02-26 - Drain controller cleanly gates new streams while in-flight handlers finish
+
+- Context: Step 51 required DRAINING behavior on disable/revoke/shutdown paths.
+- Learning: Tracking in-flight stream count in a small drain controller is enough to deny new stream admission and provide deterministic wait-for-drain shutdown behavior.
+- Action taken: Added `DrainController`, wired server runtime drain-signal handling, and added tests for admission denial plus graceful in-flight completion.
+- Needs cross-track share: no
+- Follow-up: Hook policy/token-revocation events to `DrainSignals` once control-plane event wiring is implemented.
+
 ## 2026-02-26 - Reconnect helper centralizes retry class handling and capped backoff
 
 - Context: Step 50 required reconnect recovery for dropped sessions and transient failures.

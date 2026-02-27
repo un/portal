@@ -64,6 +64,49 @@ func (h *fakeHandler) HandleServerStream(_ context.Context, stream ServerStream)
 	return nil
 }
 
+type blockingHandler struct {
+	started chan struct{}
+	release chan struct{}
+	mu      sync.Mutex
+	count   int
+}
+
+func (h *blockingHandler) HandleServerStream(_ context.Context, _ ServerStream) error {
+	h.mu.Lock()
+	h.count++
+	h.mu.Unlock()
+	select {
+	case h.started <- struct{}{}:
+	default:
+	}
+	<-h.release
+	return nil
+}
+
+type controlledSource struct {
+	mu     sync.Mutex
+	count  int
+	second chan struct{}
+}
+
+func (s *controlledSource) AcceptStream(ctx context.Context) (ServerStream, error) {
+	s.mu.Lock()
+	s.count++
+	count := s.count
+	s.mu.Unlock()
+
+	if count == 1 {
+		return ServerStream{ID: "stream-1"}, nil
+	}
+
+	if s.second != nil {
+		close(s.second)
+		s.second = nil
+	}
+	<-ctx.Done()
+	return ServerStream{}, context.Canceled
+}
+
 func TestServerRuntimeRegistersSessionAndHandlesStreams(t *testing.T) {
 	session := &fakeSession{}
 	source := &fakeSource{done: make(chan struct{})}
@@ -104,5 +147,53 @@ func TestServerRuntimeRegistersSessionAndHandlesStreams(t *testing.T) {
 	}
 	if !session.closed {
 		t.Fatalf("expected session close on shutdown")
+	}
+}
+
+func TestServerRuntimeDrainRejectsNewAndWaitsForInFlight(t *testing.T) {
+	session := &fakeSession{}
+	source := &controlledSource{second: make(chan struct{})}
+	handler := &blockingHandler{started: make(chan struct{}, 1), release: make(chan struct{})}
+	drain := make(chan struct{})
+
+	runtime := &ServerRuntime{
+		Registry:          &fakeRegistry{session: session},
+		Source:            source,
+		Handler:           handler,
+		HeartbeatInterval: 20 * time.Millisecond,
+		DrainSignals:      drain,
+	}
+
+	ctx, cancel := context.WithTimeout(context.Background(), 100*time.Millisecond)
+	defer cancel()
+	errCh := make(chan error, 1)
+	go func() {
+		errCh <- runtime.Run(ctx, enroll.NodeIdentity{NodeID: "node-1", OrgID: "org-1", NetworkID: "net-1"})
+	}()
+
+	select {
+	case <-handler.started:
+	case <-time.After(20 * time.Millisecond):
+		t.Fatalf("expected first stream handler start")
+	}
+
+	close(drain)
+
+	select {
+	case err := <-errCh:
+		t.Fatalf("runtime exited before in-flight stream finished: %v", err)
+	case <-time.After(10 * time.Millisecond):
+	}
+
+	close(handler.release)
+
+	if err := <-errCh; err != nil {
+		t.Fatalf("run returned error: %v", err)
+	}
+
+	select {
+	case <-source.second:
+		t.Fatalf("expected no second stream acceptance while draining")
+	default:
 	}
 }

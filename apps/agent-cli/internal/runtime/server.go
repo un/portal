@@ -40,6 +40,8 @@ type ServerRuntime struct {
 	Source            ServerStreamSource
 	Handler           ServerStreamHandler
 	HeartbeatInterval time.Duration
+	DrainSignals      <-chan struct{}
+	Drainer           *DrainController
 }
 
 func (r *ServerRuntime) Run(ctx context.Context, identity enroll.NodeIdentity) error {
@@ -51,6 +53,9 @@ func (r *ServerRuntime) Run(ctx context.Context, identity enroll.NodeIdentity) e
 	}
 	if r.HeartbeatInterval <= 0 {
 		r.HeartbeatInterval = 10 * time.Second
+	}
+	if r.Drainer == nil {
+		r.Drainer = NewDrainController()
 	}
 
 	session, err := r.Registry.RegisterServerSession(ctx, identity)
@@ -69,6 +74,14 @@ func (r *ServerRuntime) Run(ctx context.Context, identity enroll.NodeIdentity) e
 
 	for {
 		select {
+		case <-ctx.Done():
+			return nil
+		case <-r.DrainSignals:
+			r.Drainer.StartDrain()
+			if err := r.Drainer.Wait(ctx); err != nil && !errors.Is(err, context.Canceled) {
+				return err
+			}
+			return nil
 		case err := <-heartbeatErr:
 			if err != nil {
 				return err
@@ -83,10 +96,14 @@ func (r *ServerRuntime) Run(ctx context.Context, identity enroll.NodeIdentity) e
 			}
 			return fmt.Errorf("accept stream: %w", err)
 		}
+		if err := r.Drainer.BeginStream(); err != nil {
+			continue
+		}
 
 		wg.Add(1)
 		go func(stream ServerStream) {
 			defer wg.Done()
+			defer r.Drainer.EndStream()
 			_ = r.Handler.HandleServerStream(ctx, stream)
 		}(stream)
 	}
