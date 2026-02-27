@@ -1,8 +1,15 @@
 package relay
 
 import (
+	"errors"
+	"fmt"
 	"sync"
 	"time"
+)
+
+var (
+	ErrStreamNotFound          = errors.New("stream not found")
+	ErrInvalidStreamTransition = errors.New("invalid stream transition")
 )
 
 type StreamState string
@@ -62,34 +69,36 @@ func (r *StreamRegistry) Touch(streamID string) {
 }
 
 func (r *StreamRegistry) MarkClosed(streamID string) {
-	now := r.now().UTC()
-
-	r.mu.Lock()
-	record, ok := r.streams[streamID]
-	if !ok {
-		r.mu.Unlock()
-		return
-	}
-	record.State = StreamStateClosed
-	record.ClosedAt = now
-	record.LastActivityAt = now
-	r.streams[streamID] = record
-	r.mu.Unlock()
+	_ = r.Transition(streamID, StreamStateClosed)
 }
 
 func (r *StreamRegistry) MarkAbandoned(streamID string) {
+	_ = r.Transition(streamID, StreamStateAbandoned)
+}
+
+func (r *StreamRegistry) Transition(streamID string, nextState StreamState) error {
 	now := r.now().UTC()
 
 	r.mu.Lock()
+	defer r.mu.Unlock()
+
 	record, ok := r.streams[streamID]
 	if !ok {
-		r.mu.Unlock()
-		return
+		return ErrStreamNotFound
 	}
-	record.State = StreamStateAbandoned
+
+	if !isAllowedStreamTransition(record.State, nextState) {
+		return fmt.Errorf("%s -> %s: %w", record.State, nextState, ErrInvalidStreamTransition)
+	}
+
+	record.State = nextState
+	if nextState == StreamStateClosed {
+		record.ClosedAt = now
+	}
 	record.LastActivityAt = now
 	r.streams[streamID] = record
-	r.mu.Unlock()
+
+	return nil
 }
 
 func (r *StreamRegistry) EvictAbandoned(maxIdle time.Duration) []StreamRecord {
@@ -118,4 +127,17 @@ func (r *StreamRegistry) Exists(streamID string) bool {
 	_, ok := r.streams[streamID]
 	r.mu.RUnlock()
 	return ok
+}
+
+func isAllowedStreamTransition(current, next StreamState) bool {
+	switch current {
+	case StreamStateActive:
+		return next == StreamStateClosed || next == StreamStateAbandoned
+	case StreamStateClosed:
+		return next == StreamStateAbandoned
+	case StreamStateAbandoned:
+		return false
+	default:
+		return false
+	}
 }

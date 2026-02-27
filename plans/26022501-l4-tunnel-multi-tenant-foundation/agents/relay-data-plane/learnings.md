@@ -4,6 +4,14 @@ Track scope: relay auth/session, routing, stream lifecycle, limits, and observab
 
 Prepend new entries at the top.
 
+## 2026-02-26 - Step 36 unit coverage hardening
+
+- Context: Step 36 focused on expanding relay unit test depth across core paths.
+- Learning: Explicit state-transition tests for stream lifecycle catch invalid post-abandon transitions and improve confidence in cleanup-driven state handling.
+- Action taken: Added stream registry transition tests (valid + invalid + missing stream) and ran relay coverage (`go test ./... -coverprofile=coverage.out`, internal/relay: 77.5%).
+- Needs cross-track share: no
+- Follow-up: Keep new relay features above current coverage by adding focused failure-path tests before integration changes.
+
 ## 2026-02-26 - Step 35 tenant-safe observability baseline
 
 - Context: Step 35 required metrics, structured logs, and traces for relay stream paths.

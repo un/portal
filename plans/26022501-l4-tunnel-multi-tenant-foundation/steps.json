@@ -478,7 +478,7 @@
         "Failure paths are included",
         "Coverage gate passes"
       ],
-      "completed": false
+      "completed": true
     },
     {
       "serial": 37,
