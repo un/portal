@@ -165,7 +165,7 @@
         "Context cancellation closes stream promptly",
         "No goroutine leaks are observed"
       ],
-      "completed": false
+      "completed": true
     },
     {
       "serial": 16,

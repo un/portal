@@ -254,6 +254,27 @@ func TestDecodeEventRealtimePayloadContract(t *testing.T) {
 	}
 }
 
+func TestSubscribeClosesPromptlyOnContextCancel(t *testing.T) {
+	t.Parallel()
+
+	adapter := newTestAdapter(t)
+	ctx, cancel := context.WithCancel(context.Background())
+	stream, err := adapter.Subscribe(ctx, controlbackend.SubscriptionScope{OrgID: "org_01", NetworkID: "net_01"})
+	if err != nil {
+		t.Fatalf("subscribe failed: %v", err)
+	}
+
+	cancel()
+	select {
+	case _, ok := <-stream:
+		if ok {
+			t.Fatalf("expected stream to close after context cancellation")
+		}
+	case <-time.After(2 * time.Second):
+		t.Fatalf("subscription stream did not close after cancellation")
+	}
+}
+
 func assertBackendCode(t *testing.T, err error, code controlbackend.ErrorCode) {
 	t.Helper()
 
