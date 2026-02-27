@@ -1,5 +1,13 @@
 # Surfaces/Platform Learnings
 
+## 2026-02-26 - Step 71 admin workflow integration tests
+
+- Context: Added integration-level workflow coverage for the operator control panel domain model.
+- Learning: Revocation actions should immediately move matching active-port rows to `draining` in UI state so operators can verify shutdown propagation before runtime catches up.
+- Action taken: Added `admin-workflows.integration.test.ts` for auth -> policy update -> revocation path and extended store revocation semantics.
+- Needs cross-track share: yes
+- Follow-up: Align runtime and relay UX hints around `draining` status after revocation events.
+
 ## 2026-02-26 - Step 70 policy and monitoring surfaces
 
 - Context: Added operator pages for mapping policy edits and observability state review.
