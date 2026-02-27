@@ -27,7 +27,7 @@
     {
       "serial": 3,
       "name": "Capture import inventory",
-      "description": "Enumerate every file importing `github.com/portal/convex-go-client` and classify by runtime code vs test-only code.",
+      "description": "Enumerate every file importing the legacy Convex client package and classify by runtime code vs test-only code.",
       "success_factors": [
         "All import locations are listed",
         "Runtime vs test impact is clear",
@@ -236,7 +236,7 @@
     {
       "serial": 22,
       "name": "Replace module dependencies",
-      "description": "Update `packages/control-backend/go.mod` and workspace wiring to remove `github.com/portal/convex-go-client` and point to Convex Go fork.",
+      "description": "Update `packages/control-backend/go.mod` and workspace wiring to remove the legacy client module and point to Convex Go fork.",
       "success_factors": [
         "No old dependency remains in go.mod",
         "Go module graph resolves cleanly",
@@ -247,7 +247,7 @@
     {
       "serial": 23,
       "name": "Remove external legacy module",
-      "description": "Delete `external/convex-go-client` after migration is complete and tests are green.",
+      "description": "Delete the legacy external client module after migration is complete and tests are green.",
       "success_factors": [
         "Folder is removed or archived intentionally",
         "No import references remain",
@@ -264,7 +264,7 @@
         "Old module names are removed",
         "Future maintainers can follow setup easily"
       ],
-      "completed": false
+      "completed": true
     },
     {
       "serial": 25,

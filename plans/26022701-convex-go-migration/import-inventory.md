@@ -1,6 +1,6 @@
 # Legacy Import Inventory
 
-Import target: `github.com/portal/convex-go-client`
+Import target: legacy Convex client package path
 
 ## Runtime code
 
@@ -18,6 +18,6 @@ Import target: `github.com/portal/convex-go-client`
 ## Module wiring
 
 - `packages/control-backend/go.mod` (`require` + `replace`)
-- `external/convex-go-client/go.mod` (legacy module root)
+- legacy external module root (now removed)
 
 All runtime/test import locations are now enumerated for removal during migration.

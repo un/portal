@@ -2,7 +2,7 @@
 
 ## Objective
 
-Migrate the control-plane integration from the local legacy client (`external/convex-go-client`) to the new Convex Go package (`github.com/un/convex-go`) with a direct refactor approach.
+Migrate the control-plane integration from the local legacy client module to the new Convex Go package fork (`github.com/un/convex-go`) with a direct refactor approach.
 
 Because this project is pre-release and unused in production, we will optimize for clean architecture over backward compatibility and remove obsolete code aggressively.
 
@@ -39,11 +39,11 @@ Because this project is pre-release and unused in production, we will optimize f
 
 - New migration step plan in `plans/26022701-convex-go-migration/steps.json`.
 - Learning log for this migration in `plans/26022701-convex-go-migration/learnings.md`.
-- Code changes (in later execution) that remove `external/convex-go-client` and replace adapter implementation.
+- Code changes (in later execution) that remove the legacy external client module and replace adapter implementation.
 
 ## Exit Criteria
 
-- No references remain to `github.com/portal/convex-go-client`.
+- No references remain to the legacy Convex client package path.
 - Convex adapter passes contract, e2e, and resilience tests.
 - Go CI remains green with the new dependency wiring.
 - Legacy external client folder is removed or explicitly archived with zero runtime dependency.

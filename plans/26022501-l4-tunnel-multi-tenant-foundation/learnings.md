@@ -124,7 +124,7 @@
 
 - Agent/Track: control-plane (M5/S63)
 - Context: Convex-backed `ControlBackend` adapter integration in monorepo.
-- Learning: `packages/control-backend/convex` now depends on `github.com/portal/convex-go-client` (via local replace) and uses a transport shim to keep runtime on the interface boundary.
+- Learning: `packages/control-backend/convex` depends on a legacy local Convex client module (via local replace) and uses a transport shim to keep runtime on the interface boundary.
 - Action taken: Added adapter + transport + translation tests and wired dependency in `packages/control-backend/go.mod`.
 - Follow-up: Use this adapter path for contract/e2e/realtime resilience validation to catch integration drift.
 
@@ -132,7 +132,7 @@
 
 - Agent/Track: control-plane (M5/S61)
 - Context: Separate Go Convex client implemented for parity and adapter integration.
-- Learning: External client now lives at `external/convex-go-client` with its own `go.mod`; run tests with `GOWORK=off` to avoid monorepo workspace scoping.
+- Learning: External client lives in a separate module with its own `go.mod`; run tests with `GOWORK=off` to avoid monorepo workspace scoping.
 - Action taken: Added client API, error model, subscription support, and parity checklist/tests.
 - Follow-up: Adapter integration should wire this module through a local replace before version pinning.
 

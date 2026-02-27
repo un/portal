@@ -40,14 +40,14 @@ Prepend new entries at the top.
 
 - Context: Step 62 executed parity validation for the external Go Convex client.
 - Learning: A dedicated parity test file is enough to lock expected behavior without a full Rust harness by encoding the same scenario contracts.
-- Action taken: Added `parity_test.go` and `PARITY_REPORT.md` under `external/convex-go-client`.
+- Action taken: Added parity tests and parity report docs under the legacy external Convex client module.
 - Needs cross-track share: no
 - Follow-up: Keep parity scenarios updated when adapter-facing method semantics change.
 
 ## 2026-02-26 - External Go Convex client module seeded
 
 - Context: Step 61 required building a separate Go client with query/mutation/subscription parity surface.
-- Learning: Keeping the external client as its own Go module (`external/convex-go-client`) allows parity testing independent from monorepo `go.work` constraints.
+- Learning: Keeping the external client as its own Go module allows parity testing independent from monorepo `go.work` constraints.
 - Action taken: Added typed client API, transport abstraction, error model, subscription cursor support, and parity checklist/tests.
 - Needs cross-track share: yes
 - Follow-up: Adapter integration should consume this module via a local `replace` and preserve request/method names.
