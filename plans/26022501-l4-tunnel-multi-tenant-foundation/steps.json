@@ -940,7 +940,7 @@
         "Benchmarks are repeatable",
         "Performance tests run in CI or nightly"
       ],
-      "completed": false
+      "completed": true
     },
     {
       "serial": 79,
@@ -951,7 +951,7 @@
         "Warm-idle churn is reduced",
         "Tuning changes are documented"
       ],
-      "completed": false
+      "completed": true
     },
     {
       "serial": 80,
@@ -962,7 +962,7 @@
         "Actionable alerts are configured",
         "On-call runbook references metrics"
       ],
-      "completed": false
+      "completed": true
     },
     {
       "serial": 81,
@@ -973,7 +973,7 @@
         "Rollback plan is validated",
         "Risk sign-off is recorded"
       ],
-      "completed": false
+      "completed": true
     },
     {
       "serial": 82,
@@ -984,7 +984,7 @@
         "Success and rollback metrics are explicit",
         "Runbook is ready for launch"
       ],
-      "completed": false
+      "completed": true
     }
   ]
 }

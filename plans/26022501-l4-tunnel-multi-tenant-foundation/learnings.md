@@ -1,5 +1,13 @@
 # Shared Learnings
 
+## 2026-02-27 - M8 acceptance gates are executable and ready for integration
+
+- Agent/Track: perf-ops (M8/S78-S82)
+- Context: Final handoff validation before integrator fast-forward.
+- Learning: M8 is most reliable to integrate when acceptance is tied to executable gates (`scripts/perf-harness.sh` and `scripts/validate-rollback.sh`) plus documented canary promotion thresholds.
+- Action taken: Revalidated these gates on rebased branch and marked plan steps 78-82 completed in `steps.json`.
+- Follow-up: Integrator should run both scripts as final merge gates and verify `tunnel_*` metric exports are present in runtime/control deployments.
+
 ## 2026-02-27 - Canary promotion and rollback gates are now explicit
 
 - Agent/Track: perf-ops (M8/S82)
