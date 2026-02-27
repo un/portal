@@ -4,6 +4,14 @@ Track scope: Convex schema/functions, Go Convex client parity, adapter integrati
 
 Prepend new entries at the top.
 
+## 2026-02-26 - Convex e2e path validated on adapter stack
+
+- Context: Step 65 executed end-to-end mapping sync and realtime update checks through adapter + external client + Convex function transport.
+- Learning: Running e2e tests through the full adapter chain catches integration issues that unit/contract tests miss while still staying deterministic.
+- Action taken: Added `TestConvexE2EMappingSyncAndRealtimeUpdates` in `packages/control-backend/convex/e2e_test.go`.
+- Needs cross-track share: yes
+- Follow-up: Runtime integration should reuse this e2e harness shape when relay/runtime tracks are wired.
+
 ## 2026-02-26 - Adapter contract parity validated against mock
 
 - Context: Step 64 ran the shared ControlBackend contract suite on the Convex adapter and compared behavior with mock storage.

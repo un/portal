@@ -797,7 +797,7 @@
         "Realtime changes apply without restart",
         "E2E suite passes"
       ],
-      "completed": false
+      "completed": true
     },
     {
       "serial": 66,

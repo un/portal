@@ -1,5 +1,13 @@
 # Shared Learnings
 
+## 2026-02-26 - End-to-end adapter chain test added
+
+- Agent/Track: control-plane (M5/S65)
+- Context: Real Convex-style e2e test coverage for mapping sync and realtime updates.
+- Learning: Deterministic e2e tests can still exercise the full path (`ControlBackend adapter -> external client -> Convex function transport`) and validate update application without process restart.
+- Action taken: Added `e2e_test.go` under `packages/control-backend/convex` and wired it into package test runs.
+- Follow-up: Relay/runtime integration should hook into this pattern for full stack acceptance tests.
+
 ## 2026-02-26 - Contract suite now exercises Convex adapter
 
 - Agent/Track: control-plane (M5/S64)
