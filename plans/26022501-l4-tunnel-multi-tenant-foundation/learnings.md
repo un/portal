@@ -1,5 +1,13 @@
 # Shared Learnings
 
+## 2026-02-26 - Relay observability field-safety convention
+
+- Agent/Track: relay-data-plane
+- Context: M3 step 35 observability instrumentation.
+- Learning: Relay observability now emits open/close/error counters and latency traces with tenant-safe hashed context instead of raw tenant IDs.
+- Action taken: Added observability collector primitives and tests that enforce no raw tenant leakage in log fields.
+- Follow-up: Dashboards/alerts should consume these metric names and hashed-tenant dimensions consistently.
+
 ## 2026-02-26 - Relay stream limit gate and violation model
 
 - Agent/Track: relay-data-plane

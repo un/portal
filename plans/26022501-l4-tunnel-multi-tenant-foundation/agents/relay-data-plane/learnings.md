@@ -4,6 +4,14 @@ Track scope: relay auth/session, routing, stream lifecycle, limits, and observab
 
 Prepend new entries at the top.
 
+## 2026-02-26 - Step 35 tenant-safe observability baseline
+
+- Context: Step 35 required metrics, structured logs, and traces for relay stream paths.
+- Learning: Log/trace fields should hash tenant identifiers while preserving operational keys (network/node/port) so multi-tenant debugging remains possible without exposing raw tenant IDs.
+- Action taken: Added in-memory observability collector with open/close/error counters, latency traces, and tenant-safe context tests.
+- Needs cross-track share: yes
+- Follow-up: Wire these metric/log names into runtime dashboards and alerting in later ops milestones.
+
 ## 2026-02-26 - Step 34 relay limit enforcement primitives
 
 - Context: Step 34 required rate limits and concurrent stream safety guards.

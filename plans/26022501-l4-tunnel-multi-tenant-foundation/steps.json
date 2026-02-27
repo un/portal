@@ -467,7 +467,7 @@
         "Logs include tenant-safe context",
         "Observability checks pass"
       ],
-      "completed": false
+      "completed": true
     },
     {
       "serial": 36,
