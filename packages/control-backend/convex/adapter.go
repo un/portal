@@ -2,40 +2,37 @@ package convex
 
 import (
 	"context"
-	"errors"
+	"encoding/base64"
+	"encoding/json"
+	"strconv"
 	"strings"
+	"time"
 
-	convexclient "github.com/portal/convex-go-client"
+	convexgo "github.com/get-convex/convex-go/convex"
 	controlbackend "github.com/un/portal/packages/control-backend"
 )
 
-type Client interface {
-	ValidateSession(ctx context.Context, token string) (convexclient.Identity, error)
-	QueryMapping(ctx context.Context, token string, key convexclient.RouteKey) (convexclient.RouteMapping, error)
-	ListMappingsByNetwork(ctx context.Context, token, orgID, networkID string) ([]convexclient.RouteMapping, error)
-	QueryPolicy(ctx context.Context, token string, key convexclient.RouteKey) (convexclient.Policy, error)
-	UpsertActivePort(ctx context.Context, token string, port convexclient.ActivePort) error
-	DeleteActivePort(ctx context.Context, token string, key convexclient.RouteKey, advertiser string) error
-	ListActivePorts(ctx context.Context, token string, scope convexclient.SubscriptionScope) ([]convexclient.ActivePort, error)
-	RenewLease(ctx context.Context, token, orgID string, renewal convexclient.LeaseRenewal) (convexclient.Lease, error)
-	Subscribe(ctx context.Context, token string, scope convexclient.SubscriptionScope, cursor string) (<-chan convexclient.Event, error)
+type ConvexClient interface {
+	Query(ctx context.Context, name string, args map[string]any) (convexgo.FunctionResult, error)
+	Mutation(ctx context.Context, name string, args map[string]any) (convexgo.FunctionResult, error)
+	Subscribe(ctx context.Context, name string, args map[string]any) (*convexgo.QuerySubscription, error)
 }
 
 type Adapter struct {
-	client       Client
+	client       ConvexClient
 	controlToken string
 }
 
-func NewAdapter(client Client, controlToken string) *Adapter {
+func NewAdapter(client ConvexClient, controlToken string) *Adapter {
 	return &Adapter{client: client, controlToken: strings.TrimSpace(controlToken)}
 }
 
 func (a *Adapter) ValidateSession(ctx context.Context, token string) (controlbackend.Identity, error) {
-	identity, err := a.client.ValidateSession(ctx, token)
-	if err != nil {
-		return controlbackend.Identity{}, translateClientError("convex.validateSession", err)
+	var identity identityDTO
+	if err := a.query(ctx, "convex.validateSession", "auth.validateSession", validateSessionRequestDTO{Token: token}, &identity); err != nil {
+		return controlbackend.Identity{}, err
 	}
-	return fromClientIdentity(identity), nil
+	return fromIdentityDTO(identity), nil
 }
 
 func (a *Adapter) GetRoute(ctx context.Context, key controlbackend.RouteKey) (controlbackend.RouteMapping, error) {
@@ -44,11 +41,12 @@ func (a *Adapter) GetRoute(ctx context.Context, key controlbackend.RouteKey) (co
 		return controlbackend.RouteMapping{}, err
 	}
 
-	route, err := a.client.QueryMapping(ctx, token, toClientRouteKey(key))
+	var route routeMappingDTO
+	err = a.query(ctx, "convex.getRoute", "mapping.get", mappingRequestDTO{Token: token, Key: toRouteKeyDTO(key)}, &route)
 	if err != nil {
-		return controlbackend.RouteMapping{}, translateClientError("convex.getRoute", err)
+		return controlbackend.RouteMapping{}, err
 	}
-	return fromClientRouteMapping(route), nil
+	return fromRouteMappingDTO(route), nil
 }
 
 func (a *Adapter) ListRoutesByNetwork(ctx context.Context, orgID, networkID string) ([]controlbackend.RouteMapping, error) {
@@ -57,14 +55,15 @@ func (a *Adapter) ListRoutesByNetwork(ctx context.Context, orgID, networkID stri
 		return nil, err
 	}
 
-	routes, err := a.client.ListMappingsByNetwork(ctx, token, orgID, networkID)
+	var routes []routeMappingDTO
+	err = a.query(ctx, "convex.listRoutesByNetwork", "mapping.listByNetwork", listMappingRequestDTO{Token: token, OrgID: orgID, NetworkID: networkID}, &routes)
 	if err != nil {
-		return nil, translateClientError("convex.listRoutesByNetwork", err)
+		return nil, err
 	}
 
 	mapped := make([]controlbackend.RouteMapping, 0, len(routes))
 	for _, route := range routes {
-		mapped = append(mapped, fromClientRouteMapping(route))
+		mapped = append(mapped, fromRouteMappingDTO(route))
 	}
 	return mapped, nil
 }
@@ -79,12 +78,13 @@ func (a *Adapter) GetPolicy(ctx context.Context, identity controlbackend.Identit
 		return controlbackend.Policy{}, err
 	}
 
-	policy, err := a.client.QueryPolicy(ctx, token, toClientRouteKey(key))
+	var policy policyDTO
+	err = a.query(ctx, "convex.getPolicy", "policy.get", mappingRequestDTO{Token: token, Key: toRouteKeyDTO(key)}, &policy)
 	if err != nil {
-		return controlbackend.Policy{}, translateClientError("convex.getPolicy", err)
+		return controlbackend.Policy{}, err
 	}
 
-	return controlbackend.Policy{Allow: policy.Allow, Scope: policy.Scope}, nil
+	return fromPolicyDTO(policy), nil
 }
 
 func (a *Adapter) UpsertActivePort(ctx context.Context, activePort controlbackend.ActivePort) error {
@@ -93,15 +93,7 @@ func (a *Adapter) UpsertActivePort(ctx context.Context, activePort controlbacken
 		return err
 	}
 
-	err = a.client.UpsertActivePort(ctx, token, convexclient.ActivePort{
-		Key:        toClientRouteKey(activePort.Key),
-		Advertiser: activePort.Advertiser,
-		LeaseID:    activePort.LeaseID,
-	})
-	if err != nil {
-		return translateClientError("convex.upsertActivePort", err)
-	}
-	return nil
+	return a.mutate(ctx, "convex.upsertActivePort", "activePort.upsert", activePortUpsertRequestDTO{Token: token, Port: toActivePortDTO(activePort)}, nil)
 }
 
 func (a *Adapter) DeleteActivePort(ctx context.Context, key controlbackend.RouteKey, advertiser string) error {
@@ -110,11 +102,7 @@ func (a *Adapter) DeleteActivePort(ctx context.Context, key controlbackend.Route
 		return err
 	}
 
-	err = a.client.DeleteActivePort(ctx, token, toClientRouteKey(key), advertiser)
-	if err != nil {
-		return translateClientError("convex.deleteActivePort", err)
-	}
-	return nil
+	return a.mutate(ctx, "convex.deleteActivePort", "activePort.delete", activePortDeleteRequestDTO{Token: token, Key: toRouteKeyDTO(key), Advertiser: advertiser}, nil)
 }
 
 func (a *Adapter) ListActivePorts(ctx context.Context, scope controlbackend.SubscriptionScope) ([]controlbackend.ActivePort, error) {
@@ -123,18 +111,15 @@ func (a *Adapter) ListActivePorts(ctx context.Context, scope controlbackend.Subs
 		return nil, err
 	}
 
-	activePorts, err := a.client.ListActivePorts(ctx, token, toClientScope(scope))
+	var activePorts []activePortDTO
+	err = a.query(ctx, "convex.listActivePorts", "activePort.list", listActivePortRequestDTO{Token: token, Scope: toScopeDTO(scope)}, &activePorts)
 	if err != nil {
-		return nil, translateClientError("convex.listActivePorts", err)
+		return nil, err
 	}
 
 	mapped := make([]controlbackend.ActivePort, 0, len(activePorts))
 	for _, activePort := range activePorts {
-		mapped = append(mapped, controlbackend.ActivePort{
-			Key:        fromClientRouteKey(activePort.Key),
-			Advertiser: activePort.Advertiser,
-			LeaseID:    activePort.LeaseID,
-		})
+		mapped = append(mapped, fromActivePortDTO(activePort))
 	}
 	return mapped, nil
 }
@@ -145,21 +130,18 @@ func (a *Adapter) RenewLease(ctx context.Context, renewal controlbackend.LeaseRe
 		return controlbackend.Lease{}, err
 	}
 
-	identity, err := a.client.ValidateSession(ctx, token)
+	identity, err := a.ValidateSession(ctx, token)
 	if err != nil {
-		return controlbackend.Lease{}, translateClientError("convex.renewLease", err)
+		return controlbackend.Lease{}, err
 	}
 
-	lease, err := a.client.RenewLease(ctx, token, identity.OrgID, convexclient.LeaseRenewal{
-		LeaseID:   renewal.LeaseID,
-		NodeID:    renewal.NodeID,
-		TTLSecond: renewal.TTLSecond,
-	})
+	var lease leaseDTO
+	err = a.mutate(ctx, "convex.renewLease", "lease.renew", leaseRenewRequestDTO{Token: token, OrgID: identity.OrgID, Renewal: toLeaseRenewalDTO(renewal)}, &lease)
 	if err != nil {
-		return controlbackend.Lease{}, translateClientError("convex.renewLease", err)
+		return controlbackend.Lease{}, err
 	}
 
-	return controlbackend.Lease{LeaseID: lease.LeaseID, ExpiresAtMS: lease.ExpiresAtMS}, nil
+	return fromLeaseDTO(lease), nil
 }
 
 func (a *Adapter) RevokeLease(_ context.Context, leaseID string) error {
@@ -175,27 +157,13 @@ func (a *Adapter) Subscribe(ctx context.Context, scope controlbackend.Subscripti
 		return nil, err
 	}
 
-	stream, err := a.client.Subscribe(ctx, token, toClientScope(scope), "")
+	subscription, err := a.openSubscription(ctx, token, toScopeDTO(scope), "")
 	if err != nil {
-		return nil, translateClientError("convex.subscribe", err)
+		return nil, translateConvexError("convex.subscribe", err)
 	}
 
 	out := make(chan controlbackend.Event, 16)
-	go func() {
-		defer close(out)
-		for {
-			select {
-			case <-ctx.Done():
-				return
-			case event, ok := <-stream:
-				if !ok {
-					return
-				}
-				out <- controlbackend.Event{Topic: event.Topic, Version: event.Version, Payload: event.Payload}
-			}
-		}
-	}()
-
+	go a.forwardWithReconnect(ctx, token, toScopeDTO(scope), subscription, out)
 	return out, nil
 }
 
@@ -206,52 +174,187 @@ func (a *Adapter) requireControlToken() (string, error) {
 	return a.controlToken, nil
 }
 
-func translateClientError(op string, err error) error {
-	if err == nil {
+func (a *Adapter) query(ctx context.Context, op, name string, request any, out any) error {
+	args, err := toArgs(request)
+	if err != nil {
+		return controlbackend.NewBackendError(op, controlbackend.ErrorUnknown, "invalid request payload", err)
+	}
+
+	result, err := a.client.Query(ctx, name, args)
+	if err != nil {
+		return translateConvexError(op, err)
+	}
+
+	value, err := result.Unwrap()
+	if err != nil {
+		return translateConvexError(op, err)
+	}
+
+	if err := decodeValue(value, out); err != nil {
+		return controlbackend.NewBackendError(op, controlbackend.ErrorUnknown, "invalid response payload", err)
+	}
+
+	return nil
+}
+
+func (a *Adapter) mutate(ctx context.Context, op, name string, request any, out any) error {
+	args, err := toArgs(request)
+	if err != nil {
+		return controlbackend.NewBackendError(op, controlbackend.ErrorUnknown, "invalid mutation payload", err)
+	}
+
+	result, err := a.client.Mutation(ctx, name, args)
+	if err != nil {
+		return translateConvexError(op, err)
+	}
+
+	if out == nil {
 		return nil
 	}
 
-	var clientErr *convexclient.Error
-	if errors.As(err, &clientErr) {
-		return controlbackend.NewBackendError(op, mapClientCode(clientErr.Code), clientErr.Message, clientErr)
+	value, err := result.Unwrap()
+	if err != nil {
+		return translateConvexError(op, err)
 	}
 
-	return controlbackend.WrapError(op, err)
+	if err := decodeValue(value, out); err != nil {
+		return controlbackend.NewBackendError(op, controlbackend.ErrorUnknown, "invalid mutation response payload", err)
+	}
+
+	return nil
 }
 
-func mapClientCode(code convexclient.ErrorCode) controlbackend.ErrorCode {
-	switch code {
-	case convexclient.ErrorAuthInvalidToken:
-		return controlbackend.ErrorAuthInvalidToken
-	case convexclient.ErrorPolicyDenied:
-		return controlbackend.ErrorPolicyDenied
-	case convexclient.ErrorRouteNotFound:
-		return controlbackend.ErrorRouteNotFound
-	case convexclient.ErrorLeaseExpired:
-		return controlbackend.ErrorLeaseExpired
-	case convexclient.ErrorUnavailable:
-		return controlbackend.ErrorUnavailable
-	default:
-		return controlbackend.ErrorUnknown
+func (a *Adapter) openSubscription(ctx context.Context, token string, scope subscriptionScopeDTO, cursor string) (*convexgo.QuerySubscription, error) {
+	args, err := toArgs(subscribeRequestDTO{Token: token, Scope: scope, Cursor: cursor})
+	if err != nil {
+		return nil, err
+	}
+	return a.client.Subscribe(ctx, "events.subscribe", args)
+}
+
+func (a *Adapter) forwardWithReconnect(ctx context.Context, token string, scope subscriptionScopeDTO, sub *convexgo.QuerySubscription, out chan<- controlbackend.Event) {
+	defer close(out)
+
+	cursor := ""
+	current := sub
+	for {
+		closed := false
+		for {
+			select {
+			case <-ctx.Done():
+				current.Close()
+				return
+			case update, ok := <-current.Updates():
+				if !ok {
+					closed = true
+					break
+				}
+				event, ok := decodeEvent(update)
+				if !ok {
+					continue
+				}
+				if !versionGreater(event.Version, cursor) {
+					continue
+				}
+				cursor = event.Version
+				select {
+				case out <- event:
+				case <-ctx.Done():
+					current.Close()
+					return
+				}
+			}
+			if closed {
+				break
+			}
+		}
+
+		if ctx.Err() != nil {
+			current.Close()
+			return
+		}
+
+		next, err := a.reconnectSubscription(ctx, token, scope, cursor)
+		if err != nil {
+			return
+		}
+		current = next
 	}
 }
 
-func toClientRouteKey(key controlbackend.RouteKey) convexclient.RouteKey {
-	return convexclient.RouteKey{OrgID: key.OrgID, NetworkID: key.NetworkID, ServerNodeID: key.ServerNodeID, RemotePort: key.RemotePort}
+func (a *Adapter) reconnectSubscription(ctx context.Context, token string, scope subscriptionScopeDTO, cursor string) (*convexgo.QuerySubscription, error) {
+	for {
+		if ctx.Err() != nil {
+			return nil, ctx.Err()
+		}
+
+		next, err := a.openSubscription(ctx, token, scope, cursor)
+		if err == nil {
+			return next, nil
+		}
+
+		select {
+		case <-ctx.Done():
+			return nil, ctx.Err()
+		case <-time.After(50 * time.Millisecond):
+		}
+	}
 }
 
-func fromClientRouteKey(key convexclient.RouteKey) controlbackend.RouteKey {
-	return controlbackend.RouteKey{OrgID: key.OrgID, NetworkID: key.NetworkID, ServerNodeID: key.ServerNodeID, RemotePort: key.RemotePort}
+func decodeEvent(value convexgo.Value) (controlbackend.Event, bool) {
+	var event eventDTO
+	if err := decodeValue(value, &event); err != nil {
+		return controlbackend.Event{}, false
+	}
+
+	payload := []byte(nil)
+	if strings.TrimSpace(event.PayloadBase64) != "" {
+		decoded, err := base64.StdEncoding.DecodeString(event.PayloadBase64)
+		if err != nil {
+			return controlbackend.Event{}, false
+		}
+		payload = decoded
+	}
+
+	return controlbackend.Event{Topic: event.Topic, Version: event.Version, Payload: payload}, true
 }
 
-func fromClientIdentity(identity convexclient.Identity) controlbackend.Identity {
-	return controlbackend.Identity{OrgID: identity.OrgID, NodeID: identity.NodeID, Subject: identity.Subject}
+func versionGreater(version, cursor string) bool {
+	current, err := strconv.ParseUint(strings.TrimSpace(version), 10, 64)
+	if err != nil {
+		return false
+	}
+	if strings.TrimSpace(cursor) == "" {
+		return true
+	}
+	prior, err := strconv.ParseUint(strings.TrimSpace(cursor), 10, 64)
+	if err != nil {
+		return true
+	}
+	return current > prior
 }
 
-func fromClientRouteMapping(mapping convexclient.RouteMapping) controlbackend.RouteMapping {
-	return controlbackend.RouteMapping{Key: fromClientRouteKey(mapping.Key), TargetID: mapping.TargetID, LeaseID: mapping.LeaseID, IsEnabled: mapping.IsEnabled}
+func toArgs(value any) (map[string]any, error) {
+	encoded, err := json.Marshal(value)
+	if err != nil {
+		return nil, err
+	}
+
+	args := map[string]any{}
+	if err := json.Unmarshal(encoded, &args); err != nil {
+		return nil, err
+	}
+	return args, nil
 }
 
-func toClientScope(scope controlbackend.SubscriptionScope) convexclient.SubscriptionScope {
-	return convexclient.SubscriptionScope{OrgID: scope.OrgID, NetworkID: scope.NetworkID, NodeID: scope.NodeID}
+func decodeValue(value convexgo.Value, out any) error {
+	return decodeRaw(value.Raw(), out)
+}
+
+func decodeRaw(raw any, out any) error {
+	encoded, err := json.Marshal(raw)
+	if err != nil {
+		return err
+	}
+	return json.Unmarshal(encoded, out)
 }

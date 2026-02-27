@@ -93,6 +93,11 @@ type leaseRenewRequestDTO struct {
 	Renewal leaseRenewalDTO `json:"renewal"`
 }
 
+type tokenRevocationPublishRequestDTO struct {
+	Token string               `json:"token"`
+	Scope subscriptionScopeDTO `json:"scope"`
+}
+
 type subscribeRequestDTO struct {
 	Token  string               `json:"token"`
 	Scope  subscriptionScopeDTO `json:"scope"`

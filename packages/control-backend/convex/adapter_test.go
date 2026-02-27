@@ -2,10 +2,10 @@ package convex
 
 import (
 	"context"
+	"errors"
 	"testing"
 	"time"
 
-	convexclient "github.com/portal/convex-go-client"
 	controlbackend "github.com/un/portal/packages/control-backend"
 )
 
@@ -80,6 +80,21 @@ func TestAdapterImplementsControlBackendContractShape(t *testing.T) {
 	}
 }
 
+func TestValidateSessionMapsInvalidTokenToTypedAuthError(t *testing.T) {
+	t.Parallel()
+
+	adapter := newTestAdapter(t)
+	_, err := adapter.ValidateSession(context.Background(), "invalid-token")
+
+	var backendErr *controlbackend.BackendError
+	if !errors.As(err, &backendErr) {
+		t.Fatalf("expected backend error, got %v", err)
+	}
+	if backendErr.Code != controlbackend.ErrorAuthInvalidToken {
+		t.Fatalf("expected auth invalid token code, got %s", backendErr.Code)
+	}
+}
+
 func newTestAdapter(t *testing.T) *Adapter {
 	t.Helper()
 
@@ -101,6 +116,6 @@ func newTestAdapter(t *testing.T) *Adapter {
 	}
 
 	functions := NewFunctions(store)
-	client := convexclient.NewClient(NewFunctionsTransport(functions))
+	client := NewFunctionClient(functions)
 	return NewAdapter(client, "token_a")
 }

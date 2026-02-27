@@ -77,7 +77,7 @@
         "Invalid token returns typed auth error",
         "Unit tests cover success and deny paths"
       ],
-      "completed": false
+      "completed": true
     },
     {
       "serial": 8,

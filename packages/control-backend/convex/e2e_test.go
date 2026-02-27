@@ -5,7 +5,6 @@ import (
 	"testing"
 	"time"
 
-	convexclient "github.com/portal/convex-go-client"
 	controlbackend "github.com/un/portal/packages/control-backend"
 )
 
@@ -105,6 +104,6 @@ func newE2EAdapter(t *testing.T) *Adapter {
 	}
 
 	functions := NewFunctions(store)
-	client := convexclient.NewClient(NewFunctionsTransport(functions))
+	client := NewFunctionClient(functions)
 	return NewAdapter(client, "token_control")
 }

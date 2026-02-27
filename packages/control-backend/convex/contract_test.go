@@ -3,7 +3,6 @@ package convex
 import (
 	"testing"
 
-	convexclient "github.com/portal/convex-go-client"
 	controlbackend "github.com/un/portal/packages/control-backend"
 	contract "github.com/un/portal/packages/control-backend/contract"
 	testfixtures "github.com/un/portal/packages/test-fixtures"
@@ -45,6 +44,6 @@ func adapterFromSeed(t *testing.T, seed testfixtures.ControlBackendSeed) *Adapte
 	}
 
 	functions := NewFunctions(store)
-	client := convexclient.NewClient(NewFunctionsTransport(functions))
+	client := NewFunctionClient(functions)
 	return NewAdapter(client, "token_valid")
 }
