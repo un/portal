@@ -7,3 +7,4 @@ Deployment manifests, CI-supporting infrastructure templates, and environment do
 - `packaging/linux`: systemd and install-template assets for Linux CLI packaging.
 - `ops/performance-tuning.md`: perf baseline/tuning decisions and measured harness deltas.
 - `ops/observability`: dashboard specs, alert rules, and on-call runbook for latency/errors/churn/denies.
+- `ops/readiness`: production-readiness checklist and rollback validation log.

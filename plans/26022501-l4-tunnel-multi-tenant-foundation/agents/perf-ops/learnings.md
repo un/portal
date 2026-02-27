@@ -4,6 +4,14 @@ Track scope: performance harness, tuning, dashboards, alerts, production readine
 
 Prepend new entries at the top.
 
+## 2026-02-27 - Rollback validation gate scripted
+
+- Context: M8 step 81 production readiness and rollback validation.
+- Learning: Readiness sign-off is more reliable when rollback checks are executable (not only documented), combining security deny/revoke tests with perf sanity in one command.
+- Action taken: Added `scripts/validate-rollback.sh` and readiness docs under `infra/ops/readiness` with latest passing validation evidence.
+- Needs cross-track share: no
+- Follow-up: Reuse `validate-rollback.sh` in pre-canary and post-rollback automation.
+
 ## 2026-02-27 - Observability contract finalized for rollout
 
 - Context: M8 step 80 dashboards/alerts/runbook completion.
