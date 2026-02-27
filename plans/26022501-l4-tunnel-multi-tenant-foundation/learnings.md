@@ -1,5 +1,13 @@
 # Shared Learnings
 
+## 2026-02-26 - Contract suite now exercises Convex adapter
+
+- Agent/Track: control-plane (M5/S64)
+- Context: Shared backend contract suite executed against Convex adapter.
+- Learning: Drift checks are strongest when Convex and mock adapters run from the same fixture seed and operation assertions.
+- Action taken: Added `TestConvexAdapterContractSuite` and direct behavior-compare tests in `packages/control-backend/convex`.
+- Follow-up: Keep both adapters wired into CI to catch regressions before runtime integration.
+
 ## 2026-02-26 - Adapter path now goes through external client
 
 - Agent/Track: control-plane (M5/S63)

@@ -4,6 +4,14 @@ Track scope: Convex schema/functions, Go Convex client parity, adapter integrati
 
 Prepend new entries at the top.
 
+## 2026-02-26 - Adapter contract parity validated against mock
+
+- Context: Step 64 ran the shared ControlBackend contract suite on the Convex adapter and compared behavior with mock storage.
+- Learning: Running both suites from shared fixture seeds is a quick drift detector before e2e/realtime resilience work.
+- Action taken: Added adapter contract test and explicit behavior comparison test in `packages/control-backend/convex`.
+- Needs cross-track share: yes
+- Follow-up: Keep fixture conversion helpers in sync with new control-backend fields.
+
 ## 2026-02-26 - Convex adapter wired through external client transport
 
 - Context: Step 63 integrated a Convex-backed `ControlBackend` adapter using the external Go client module.

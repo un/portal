@@ -786,7 +786,7 @@
         "No behavioral drift from mock contract",
         "Contract tests run in CI"
       ],
-      "completed": false
+      "completed": true
     },
     {
       "serial": 65,
