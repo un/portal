@@ -4,6 +4,14 @@ Track scope: performance harness, tuning, dashboards, alerts, production readine
 
 Prepend new entries at the top.
 
+## 2026-02-27 - Canary rollout staged with hard promotion gates
+
+- Context: M8 step 82 staged canary definition.
+- Learning: Canary safety improves when each stage has fixed duration, traffic scope, and measurable promote/rollback thresholds tied to existing alerts.
+- Action taken: Added canary rollout plan and execution runbook in `infra/ops/rollout`, including baseline perf artifact reference and rollback triggers.
+- Needs cross-track share: yes
+- Follow-up: Integrator should wire stage metadata and metric snapshots into deploy automation outputs.
+
 ## 2026-02-27 - Rollback validation gate scripted
 
 - Context: M8 step 81 production readiness and rollback validation.
