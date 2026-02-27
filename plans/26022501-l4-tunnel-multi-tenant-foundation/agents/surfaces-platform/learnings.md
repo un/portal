@@ -1,5 +1,13 @@
 # Surfaces/Platform Learnings
 
+## 2026-02-26 - Step 76 macOS packaging adds launchd startup integration
+
+- Context: Added reproducible packaging workflow for macOS CLI distribution.
+- Learning: Packaging install scripts should template launchd manifests at install time so custom prefix and log directories stay deterministic across operator environments.
+- Action taken: Added macOS package templates and `scripts/package-macos.sh` with smoke validation for install/uninstall and launchd manifest generation.
+- Needs cross-track share: no
+- Follow-up: Mirror service-template conventions in Linux packaging to reduce deployment drift.
+
 ## 2026-02-26 - Step 75 lifecycle constraints codified for iOS client mode
 
 - Context: Added lifecycle validation and docs for foreground/background/suspended behavior.

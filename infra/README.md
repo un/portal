@@ -3,3 +3,4 @@
 Deployment manifests, CI-supporting infrastructure templates, and environment docs.
 
 - `secrets-guidance.md`: local and CI secret handling rules.
+- `packaging/macos`: launchd and install-template assets for macOS CLI packaging.

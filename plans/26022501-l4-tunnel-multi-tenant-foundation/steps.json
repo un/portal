@@ -918,7 +918,7 @@
         "Startup management works",
         "Packaging smoke tests pass"
       ],
-      "completed": false
+      "completed": true
     },
     {
       "serial": 77,
