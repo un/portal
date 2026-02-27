@@ -4,6 +4,14 @@ Track scope: CLI commands, client/server runtime, bind manager, on-demand connec
 
 Prepend new entries at the top.
 
+## 2026-02-26 - Revision-aware sync applier prevents stale mapping regressions
+
+- Context: Step 46 required idempotent mapping application and out-of-order event safety.
+- Learning: Keeping per-mapping revision state in a dedicated applier lets runtime ignore duplicate/stale updates before touching listeners.
+- Action taken: Added `MappingSyncApplier`, wired client runtime event handling through it, and added duplicate/out-of-order unit coverage.
+- Needs cross-track share: no
+- Follow-up: Reuse the same revision gate for realtime control-backend adapters.
+
 ## 2026-02-26 - Bind manager keeps loopback as fixed security default
 
 - Context: Step 45 required dynamic localhost bind/unbind behavior.

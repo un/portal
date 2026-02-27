@@ -588,7 +588,7 @@
         "Out-of-order updates are handled",
         "Sync applier tests pass"
       ],
-      "completed": false
+      "completed": true
     },
     {
       "serial": 47,

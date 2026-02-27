@@ -16,7 +16,7 @@ type fakeControlPlane struct {
 	calls      int
 	firstError error
 	mappings   []Mapping
-	events     chan struct{}
+	events     chan MappingUpdate
 }
 
 func (f *fakeControlPlane) ListMappings(_ context.Context) ([]Mapping, error) {
@@ -29,8 +29,8 @@ func (f *fakeControlPlane) ListMappings(_ context.Context) ([]Mapping, error) {
 	return append([]Mapping{}, f.mappings...), nil
 }
 
-func (f *fakeControlPlane) Subscribe(ctx context.Context) (<-chan struct{}, error) {
-	ch := make(chan struct{}, 2)
+func (f *fakeControlPlane) Subscribe(ctx context.Context) (<-chan MappingUpdate, error) {
+	ch := make(chan MappingUpdate, 2)
 	f.events = ch
 	go func() {
 		<-ctx.Done()
