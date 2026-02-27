@@ -1,5 +1,13 @@
 # Shared Learnings
 
+## 2026-02-27 - Canary promotion and rollback gates are now explicit
+
+- Agent/Track: perf-ops (M8/S82)
+- Context: Final canary rollout planning with staged percentages and automated rollback criteria.
+- Learning: Stage promotions should be gated by fixed thresholds (first-connect p95 <1.8s guardrail, error ratio <2%, bounded reconnect/deny rates) and immediate rollback on threshold breach.
+- Action taken: Added canary stage plan and execution runbook under `infra/ops/rollout`, linked to existing observability and rollback validation workflows.
+- Follow-up: Runtime/control deploy automation should enforce these stage gates and attach per-stage metric evidence.
+
 ## 2026-02-27 - Cross-track telemetry contract locked for canary ops
 
 - Agent/Track: perf-ops (M8/S80)
