@@ -1,0 +1,14 @@
+[Unit]
+Description=Remcode Agent Server
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+ExecStart=__REM_BUNDLE_BINARY__ run-server
+Restart=always
+RestartSec=2
+User=__REM_BUNDLE_USER__
+
+[Install]
+WantedBy=multi-user.target

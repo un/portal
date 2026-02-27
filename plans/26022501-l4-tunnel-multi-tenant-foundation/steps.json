@@ -929,7 +929,7 @@
         "Service templates are documented",
         "Packaging tests pass"
       ],
-      "completed": false
+      "completed": true
     },
     {
       "serial": 78,

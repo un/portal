@@ -1,5 +1,13 @@
 # Surfaces/Platform Learnings
 
+## 2026-02-26 - Step 77 Linux packaging reaches service-template parity
+
+- Context: Added Linux packaging outputs for future rollout parity with macOS.
+- Learning: Keeping install-script placeholders and startup template conventions aligned across launchd/systemd reduces operator confusion and eases cross-platform rollout docs.
+- Action taken: Added Linux package templates plus `scripts/package-linux.sh` with smoke checks for install/uninstall and unit-file generation.
+- Needs cross-track share: no
+- Follow-up: Wire both packaging scripts into release automation once milestone M8 rollout tooling starts.
+
 ## 2026-02-26 - Step 76 macOS packaging adds launchd startup integration
 
 - Context: Added reproducible packaging workflow for macOS CLI distribution.
