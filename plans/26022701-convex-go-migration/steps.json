@@ -99,7 +99,7 @@
         "Deny-by-default behavior is retained",
         "Cross-tenant bypass attempts are denied"
       ],
-      "completed": false
+      "completed": true
     },
     {
       "serial": 10,

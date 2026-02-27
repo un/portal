@@ -112,6 +112,24 @@ func TestRouteReadsUseTypedNotFoundAndTenantScope(t *testing.T) {
 	assertBackendCode(t, err, controlbackend.ErrorPolicyDenied)
 }
 
+func TestPolicyReadsDenyByDefaultAndBlockCrossTenant(t *testing.T) {
+	t.Parallel()
+
+	key := controlbackend.RouteKey{OrgID: "org_01", NetworkID: "net_01", ServerNodeID: "node_01", RemotePort: 3000}
+
+	adapter := newTestAdapterWithoutPolicy(t)
+	policy, err := adapter.GetPolicy(context.Background(), controlbackend.Identity{OrgID: "org_01", Subject: "subject_a"}, key)
+	if err != nil {
+		t.Fatalf("expected deny-by-default policy read success, got %v", err)
+	}
+	if policy.Allow {
+		t.Fatalf("expected deny-by-default policy, got allow=true")
+	}
+
+	_, err = adapter.GetPolicy(context.Background(), controlbackend.Identity{OrgID: "org_02", Subject: "subject_b"}, key)
+	assertBackendCode(t, err, controlbackend.ErrorPolicyDenied)
+}
+
 func assertBackendCode(t *testing.T, err error, code controlbackend.ErrorCode) {
 	t.Helper()
 
@@ -142,6 +160,28 @@ func newTestAdapter(t *testing.T) *Adapter {
 	}
 	if err := store.SeedPolicy("subject_a", route.Key, controlbackend.Policy{Allow: true, Scope: "org"}); err != nil {
 		t.Fatalf("seed policy failed: %v", err)
+	}
+
+	functions := NewFunctions(store)
+	client := NewFunctionClient(functions)
+	return NewAdapter(client, "token_a")
+}
+
+func newTestAdapterWithoutPolicy(t *testing.T) *Adapter {
+	t.Helper()
+
+	store := NewFunctionStore()
+	store.SeedSession("token_a", controlbackend.Identity{OrgID: "org_01", Subject: "subject_a", NodeID: "node_01"})
+	store.SeedMembership("org_01", "subject_a", true)
+
+	route := controlbackend.RouteMapping{
+		Key:       controlbackend.RouteKey{OrgID: "org_01", NetworkID: "net_01", ServerNodeID: "node_01", RemotePort: 3000},
+		TargetID:  "target_01",
+		LeaseID:   "lease_01",
+		IsEnabled: true,
+	}
+	if err := store.SeedRoute(route); err != nil {
+		t.Fatalf("seed route failed: %v", err)
 	}
 
 	functions := NewFunctions(store)
