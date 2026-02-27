@@ -95,6 +95,35 @@ func TestValidateSessionMapsInvalidTokenToTypedAuthError(t *testing.T) {
 	}
 }
 
+func TestRouteReadsUseTypedNotFoundAndTenantScope(t *testing.T) {
+	t.Parallel()
+
+	adapter := newTestAdapter(t)
+
+	_, err := adapter.GetRoute(context.Background(), controlbackend.RouteKey{
+		OrgID:        "org_01",
+		NetworkID:    "net_01",
+		ServerNodeID: "missing-node",
+		RemotePort:   3000,
+	})
+	assertBackendCode(t, err, controlbackend.ErrorRouteNotFound)
+
+	_, err = adapter.ListRoutesByNetwork(context.Background(), "org_02", "net_99")
+	assertBackendCode(t, err, controlbackend.ErrorPolicyDenied)
+}
+
+func assertBackendCode(t *testing.T, err error, code controlbackend.ErrorCode) {
+	t.Helper()
+
+	var backendErr *controlbackend.BackendError
+	if !errors.As(err, &backendErr) {
+		t.Fatalf("expected backend error, got %v", err)
+	}
+	if backendErr.Code != code {
+		t.Fatalf("expected backend code %s, got %s", code, backendErr.Code)
+	}
+}
+
 func newTestAdapter(t *testing.T) *Adapter {
 	t.Helper()
 
