@@ -4,6 +4,14 @@ Track scope: performance harness, tuning, dashboards, alerts, production readine
 
 Prepend new entries at the top.
 
+## 2026-02-27 - M8 handoff validation is script-first
+
+- Context: Final M8 delivery validation and integration handoff prep.
+- Learning: Keeping perf, rollback, and canary checks executable (`perf-harness` + `validate-rollback`) makes rebased handoff reproducible for integrator fast-forward.
+- Action taken: Re-ran M8 validation commands on rebased branch and marked steps 78-82 complete in plan tracking.
+- Needs cross-track share: no
+- Follow-up: Integrator can use the same commands as merge gates for M8 acceptance.
+
 ## 2026-02-27 - Canary rollout staged with hard promotion gates
 
 - Context: M8 step 82 staged canary definition.
