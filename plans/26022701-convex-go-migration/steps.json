@@ -44,7 +44,7 @@
         "Argument and response shape differences are identified",
         "Known gaps are tracked"
       ],
-      "completed": false
+      "completed": true
     },
     {
       "serial": 5,
