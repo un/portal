@@ -3,7 +3,7 @@ package convex
 import (
 	"context"
 
-	convexclient "github.com/remcode/convex-go-client"
+	convexclient "github.com/portal/convex-go-client"
 )
 
 type FunctionsTransport struct {

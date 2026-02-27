@@ -3,10 +3,10 @@ package convex
 import (
 	"testing"
 
-	convexclient "github.com/remcode/convex-go-client"
-	controlbackend "github.com/remcode/l4-tunnel/packages/control-backend"
-	contract "github.com/remcode/l4-tunnel/packages/control-backend/contract"
-	testfixtures "github.com/remcode/l4-tunnel/packages/test-fixtures"
+	convexclient "github.com/portal/convex-go-client"
+	controlbackend "github.com/un/portal/packages/control-backend"
+	contract "github.com/un/portal/packages/control-backend/contract"
+	testfixtures "github.com/un/portal/packages/test-fixtures"
 )
 
 func TestConvexAdapterContractSuite(t *testing.T) {

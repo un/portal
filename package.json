@@ -1,17 +1,17 @@
 {
-  "name": "remcode-monorepo",
+  "name": "portal-monorepo",
   "private": true,
   "workspaces": [
     "apps/web",
     "packages/protocol"
   ],
   "scripts": {
-    "dev:web": "pnpm --filter @remcode/web dev",
-    "build": "pnpm --filter @remcode/web build",
-    "lint": "pnpm --filter @remcode/web lint",
-    "typecheck": "pnpm --filter @remcode/web typecheck",
-    "test": "pnpm --filter @remcode/web test",
-    "test:protocol": "pnpm --filter @remcode/protocol test"
+    "dev:web": "pnpm --filter @portal/web dev",
+    "build": "pnpm --filter @portal/web build",
+    "lint": "pnpm --filter @portal/web lint",
+    "typecheck": "pnpm --filter @portal/web typecheck",
+    "test": "pnpm --filter @portal/web test",
+    "test:protocol": "pnpm --filter @portal/protocol test"
   },
   "packageManager": "pnpm@10.17.0"
 }

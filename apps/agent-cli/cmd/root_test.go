@@ -6,11 +6,11 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/remcode/l4-tunnel/apps/agent-cli/internal/auth"
-	"github.com/remcode/l4-tunnel/apps/agent-cli/internal/credentials"
-	"github.com/remcode/l4-tunnel/apps/agent-cli/internal/enroll"
-	runtimepkg "github.com/remcode/l4-tunnel/apps/agent-cli/internal/runtime"
-	controlbackend "github.com/remcode/l4-tunnel/packages/control-backend"
+	"github.com/un/portal/apps/agent-cli/internal/auth"
+	"github.com/un/portal/apps/agent-cli/internal/credentials"
+	"github.com/un/portal/apps/agent-cli/internal/enroll"
+	runtimepkg "github.com/un/portal/apps/agent-cli/internal/runtime"
+	controlbackend "github.com/un/portal/packages/control-backend"
 )
 
 func testDeps(t *testing.T) Deps {

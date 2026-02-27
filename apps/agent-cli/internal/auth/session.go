@@ -6,8 +6,8 @@ import (
 	"errors"
 	"fmt"
 
-	"github.com/remcode/l4-tunnel/apps/agent-cli/internal/credentials"
-	controlbackend "github.com/remcode/l4-tunnel/packages/control-backend"
+	"github.com/un/portal/apps/agent-cli/internal/credentials"
+	controlbackend "github.com/un/portal/packages/control-backend"
 )
 
 const SessionStoreKey = "agent/session"

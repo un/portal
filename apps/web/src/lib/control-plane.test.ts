@@ -19,7 +19,7 @@ describe("control-plane auth and onboarding", () => {
 
     expect(network.orgId).toBe(session.orgId);
     expect(enrollment.node.networkId).toBe(network.id);
-    expect(enrollment.cliCommand).toContain("remcode-agent enroll");
+    expect(enrollment.cliCommand).toContain("portal-agent enroll");
   });
 
   it("rejects invalid login credentials", () => {

@@ -1,6 +1,6 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "https://remcode.dev/protocol/v0alpha1/lease-renew.schema.json",
+  "$id": "https://portal.dev/protocol/v0alpha1/lease-renew.schema.json",
   "title": "LEASE_RENEW",
   "description": "Schema for lease renewal frame",
   "type": "object",

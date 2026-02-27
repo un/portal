@@ -228,7 +228,7 @@ export function createControlPlaneStore(seed?: Partial<SeedState>) {
 
     return {
       node,
-      cliCommand: `remcode-agent enroll --network ${network.id} --token ${node.enrollmentToken}`,
+      cliCommand: `portal-agent enroll --network ${network.id} --token ${node.enrollmentToken}`,
     };
   }
 

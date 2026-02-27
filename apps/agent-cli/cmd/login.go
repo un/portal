@@ -8,8 +8,8 @@ import (
 	"io"
 	"strings"
 
-	"github.com/remcode/l4-tunnel/apps/agent-cli/internal/auth"
-	controlbackend "github.com/remcode/l4-tunnel/packages/control-backend"
+	"github.com/un/portal/apps/agent-cli/internal/auth"
+	controlbackend "github.com/un/portal/packages/control-backend"
 )
 
 func loginHandler(ctx context.Context, args []string, stdout, stderr io.Writer, deps Deps) error {

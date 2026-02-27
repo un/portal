@@ -5,8 +5,8 @@ import (
 	"errors"
 	"strings"
 
-	convexclient "github.com/remcode/convex-go-client"
-	controlbackend "github.com/remcode/l4-tunnel/packages/control-backend"
+	convexclient "github.com/portal/convex-go-client"
+	controlbackend "github.com/un/portal/packages/control-backend"
 )
 
 type Client interface {

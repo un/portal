@@ -6,7 +6,7 @@ import (
 	"fmt"
 	"time"
 
-	"github.com/remcode/l4-tunnel/apps/agent-cli/internal/auth"
+	"github.com/un/portal/apps/agent-cli/internal/auth"
 )
 
 type Mapping struct {

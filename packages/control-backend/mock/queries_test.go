@@ -5,8 +5,8 @@ import (
 	"errors"
 	"testing"
 
-	controlbackend "github.com/remcode/l4-tunnel/packages/control-backend"
-	testfixtures "github.com/remcode/l4-tunnel/packages/test-fixtures"
+	controlbackend "github.com/un/portal/packages/control-backend"
+	testfixtures "github.com/un/portal/packages/test-fixtures"
 )
 
 func TestGetRouteReturnsExpectedMapping(t *testing.T) {

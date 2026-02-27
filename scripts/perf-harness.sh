@@ -15,7 +15,7 @@ echo "running performance harness"
 echo "report: ${REPORT_FILE}"
 
 {
-  echo "# remcode perf harness"
+  echo "# portal perf harness"
   echo "timestamp_utc=${STAMP}"
   echo "go_version=$(go version)"
   echo "bench_count=${BENCH_COUNT}"

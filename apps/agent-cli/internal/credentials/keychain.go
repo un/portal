@@ -27,7 +27,7 @@ type KeychainStore struct {
 func NewKeychainStore(service string) *KeychainStore {
 	service = strings.TrimSpace(service)
 	if service == "" {
-		service = "l4-tunnel-agent"
+		service = "portal-agent"
 	}
 	return &KeychainStore{service: service, runner: execRunner{}}
 }

@@ -2,8 +2,8 @@
 
 This folder contains startup integration templates used by `scripts/package-macos.sh`.
 
-- `launchd/com.remcode.agent-client.plist`: launch agent template for client mode.
-- `launchd/com.remcode.agent-server.plist`: launch agent template for server mode.
+- `launchd/com.portal.agent-client.plist`: launch agent template for client mode.
+- `launchd/com.portal.agent-server.plist`: launch agent template for server mode.
 
 Both templates use placeholders replaced by the install script inside packaged artifacts:
 

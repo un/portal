@@ -7,7 +7,7 @@ import (
 	"testing"
 	"time"
 
-	controlbackend "github.com/remcode/l4-tunnel/packages/control-backend"
+	controlbackend "github.com/un/portal/packages/control-backend"
 )
 
 type fakeDialer struct {

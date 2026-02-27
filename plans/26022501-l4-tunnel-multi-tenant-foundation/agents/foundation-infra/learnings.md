@@ -68,7 +68,7 @@
 
 - Context: Step 16 required automated protocol contract coverage for encode/decode, validation failures, and compatibility behavior.
 - Learning: Node built-in test runner plus Ajv gives fast schema contract coverage without adding runtime coupling to Go components.
-- Action taken: Added `@remcode/protocol` test workspace with codec/negotiation tests and integrated it into `dev-smoke.sh`; marked step 16 complete.
+- Action taken: Added `@portal/protocol` test workspace with codec/negotiation tests and integrated it into `dev-smoke.sh`; marked step 16 complete.
 - Needs cross-track share: yes
 - Follow-up: Keep schema changes paired with contract test updates to preserve compatibility guarantees.
 

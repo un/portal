@@ -7,7 +7,7 @@ import (
 	"os/signal"
 	"syscall"
 
-	"github.com/remcode/l4-tunnel/apps/relay/internal/relay"
+	"github.com/un/portal/apps/relay/internal/relay"
 )
 
 func main() {

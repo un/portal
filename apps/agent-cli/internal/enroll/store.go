@@ -6,7 +6,7 @@ import (
 	"errors"
 	"fmt"
 
-	"github.com/remcode/l4-tunnel/apps/agent-cli/internal/credentials"
+	"github.com/un/portal/apps/agent-cli/internal/credentials"
 )
 
 const IdentityStoreKey = "agent/node-identity"

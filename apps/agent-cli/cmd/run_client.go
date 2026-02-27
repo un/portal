@@ -6,7 +6,7 @@ import (
 	"fmt"
 	"io"
 
-	"github.com/remcode/l4-tunnel/apps/agent-cli/internal/auth"
+	"github.com/un/portal/apps/agent-cli/internal/auth"
 )
 
 func runClientHandler(ctx context.Context, args []string, stdout, stderr io.Writer, deps Deps) error {

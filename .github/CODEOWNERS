@@ -1,16 +1,16 @@
 # Default owners for all repository paths
-* @remcode/foundation-infra
+* @portal/foundation-infra
 
 # Shared protocol contracts
-/packages/protocol/ @remcode/foundation-infra @remcode/relay-data-plane @remcode/agent-runtime
+/packages/protocol/ @portal/foundation-infra @portal/relay-data-plane @portal/agent-runtime
 
 # Runtime-to-control boundary contracts
-/packages/control-backend/ @remcode/foundation-infra @remcode/control-plane @remcode/agent-runtime
+/packages/control-backend/ @portal/foundation-infra @portal/control-plane @portal/agent-runtime
 
 # CI and repository policy
-/.github/workflows/ @remcode/foundation-infra
-/.github/CODEOWNERS @remcode/foundation-infra @remcode/perf-ops
+/.github/workflows/ @portal/foundation-infra
+/.github/CODEOWNERS @portal/foundation-infra @portal/perf-ops
 
 # Security-sensitive policy, env, and rollout controls
-/infra/ @remcode/foundation-infra @remcode/perf-ops
-/plans/26022501-l4-tunnel-multi-tenant-foundation/scope-slos.md @remcode/foundation-infra @remcode/perf-ops
+/infra/ @portal/foundation-infra @portal/perf-ops
+/plans/26022501-l4-tunnel-multi-tenant-foundation/scope-slos.md @portal/foundation-infra @portal/perf-ops

@@ -5,9 +5,9 @@ import (
 	"context"
 	"testing"
 
-	"github.com/remcode/l4-tunnel/apps/agent-cli/internal/auth"
-	"github.com/remcode/l4-tunnel/apps/agent-cli/internal/credentials"
-	controlbackend "github.com/remcode/l4-tunnel/packages/control-backend"
+	"github.com/un/portal/apps/agent-cli/internal/auth"
+	"github.com/un/portal/apps/agent-cli/internal/credentials"
+	controlbackend "github.com/un/portal/packages/control-backend"
 )
 
 type fakeClientRunner struct {

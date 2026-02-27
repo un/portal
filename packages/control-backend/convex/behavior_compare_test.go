@@ -6,9 +6,9 @@ import (
 	"sort"
 	"testing"
 
-	controlbackend "github.com/remcode/l4-tunnel/packages/control-backend"
-	"github.com/remcode/l4-tunnel/packages/control-backend/mock"
-	testfixtures "github.com/remcode/l4-tunnel/packages/test-fixtures"
+	controlbackend "github.com/un/portal/packages/control-backend"
+	"github.com/un/portal/packages/control-backend/mock"
+	testfixtures "github.com/un/portal/packages/test-fixtures"
 )
 
 func TestConvexAdapterMatchesMockBehavior(t *testing.T) {

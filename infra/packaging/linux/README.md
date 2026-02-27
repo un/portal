@@ -2,8 +2,8 @@
 
 This folder contains Linux service templates used by `scripts/package-linux.sh`.
 
-- `systemd/remcode-agent-client.service`: systemd unit template for client mode.
-- `systemd/remcode-agent-server.service`: systemd unit template for server mode.
+- `systemd/portal-agent-client.service`: systemd unit template for client mode.
+- `systemd/portal-agent-server.service`: systemd unit template for server mode.
 
 Placeholders replaced by package install script:
 

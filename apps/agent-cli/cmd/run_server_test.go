@@ -5,8 +5,8 @@ import (
 	"context"
 	"testing"
 
-	"github.com/remcode/l4-tunnel/apps/agent-cli/internal/credentials"
-	"github.com/remcode/l4-tunnel/apps/agent-cli/internal/enroll"
+	"github.com/un/portal/apps/agent-cli/internal/credentials"
+	"github.com/un/portal/apps/agent-cli/internal/enroll"
 )
 
 type fakeServerRunner struct {

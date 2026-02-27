@@ -10,9 +10,9 @@ import (
 	"testing"
 	"time"
 
-	"github.com/remcode/l4-tunnel/apps/agent-cli/internal/auth"
-	controlbackend "github.com/remcode/l4-tunnel/packages/control-backend"
-	mockbackend "github.com/remcode/l4-tunnel/packages/control-backend/mock"
+	"github.com/un/portal/apps/agent-cli/internal/auth"
+	controlbackend "github.com/un/portal/packages/control-backend"
+	mockbackend "github.com/un/portal/packages/control-backend/mock"
 )
 
 type mockStorageControlPlane struct {

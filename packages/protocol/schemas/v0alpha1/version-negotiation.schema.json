@@ -1,6 +1,6 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "https://remcode.dev/protocol/v0alpha1/version-negotiation.schema.json",
+  "$id": "https://portal.dev/protocol/v0alpha1/version-negotiation.schema.json",
   "title": "VERSION_NEGOTIATION",
   "description": "Schema for negotiated protocol compatibility",
   "type": "object",

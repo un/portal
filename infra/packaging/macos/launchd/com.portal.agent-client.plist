@@ -3,12 +3,12 @@
 <plist version="1.0">
 <dict>
   <key>Label</key>
-  <string>com.remcode.agent-server</string>
+  <string>com.portal.agent-client</string>
 
   <key>ProgramArguments</key>
   <array>
     <string>__REM_BUNDLE_BINARY__</string>
-    <string>run-server</string>
+    <string>run-client</string>
   </array>
 
   <key>KeepAlive</key>
@@ -18,9 +18,9 @@
   <true/>
 
   <key>StandardOutPath</key>
-  <string>__REM_BUNDLE_LOG_DIR__/agent-server.out.log</string>
+  <string>__REM_BUNDLE_LOG_DIR__/agent-client.out.log</string>
 
   <key>StandardErrorPath</key>
-  <string>__REM_BUNDLE_LOG_DIR__/agent-server.err.log</string>
+  <string>__REM_BUNDLE_LOG_DIR__/agent-client.err.log</string>
 </dict>
 </plist>

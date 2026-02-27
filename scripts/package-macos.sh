@@ -10,7 +10,7 @@ usage() {
   cat <<'EOF'
 Usage: scripts/package-macos.sh [--version <value>] [--output <dir>] [--smoke]
 
-Builds macOS packaging artifacts for remcode-agent and includes launchd startup templates.
+Builds macOS packaging artifacts for portal-agent and includes launchd startup templates.
 EOF
 }
 
@@ -44,17 +44,17 @@ mkdir -p "${OUT_DIR}"
 
 build_one() {
   local arch="$1"
-  local bundle_dir="${OUT_DIR}/remcode-agent-${VERSION}-darwin-${arch}"
-  local binary_path="${bundle_dir}/bin/remcode-agent"
-  local archive_path="${OUT_DIR}/remcode-agent-${VERSION}-darwin-${arch}.tar.gz"
+  local bundle_dir="${OUT_DIR}/portal-agent-${VERSION}-darwin-${arch}"
+  local binary_path="${bundle_dir}/bin/portal-agent"
+  local archive_path="${OUT_DIR}/portal-agent-${VERSION}-darwin-${arch}.tar.gz"
 
   rm -rf "${bundle_dir}"
   mkdir -p "${bundle_dir}/bin" "${bundle_dir}/launchd"
 
   GOOS=darwin GOARCH="${arch}" go build -o "${binary_path}" "${ROOT_DIR}/apps/agent-cli"
 
-  cp "${ROOT_DIR}/infra/packaging/macos/launchd/com.remcode.agent-client.plist" "${bundle_dir}/launchd/"
-  cp "${ROOT_DIR}/infra/packaging/macos/launchd/com.remcode.agent-server.plist" "${bundle_dir}/launchd/"
+  cp "${ROOT_DIR}/infra/packaging/macos/launchd/com.portal.agent-client.plist" "${bundle_dir}/launchd/"
+  cp "${ROOT_DIR}/infra/packaging/macos/launchd/com.portal.agent-server.plist" "${bundle_dir}/launchd/"
   cp "${ROOT_DIR}/infra/packaging/macos/install.sh" "${bundle_dir}/install.sh"
   cp "${ROOT_DIR}/infra/packaging/macos/uninstall.sh" "${bundle_dir}/uninstall.sh"
   chmod +x "${bundle_dir}/install.sh" "${bundle_dir}/uninstall.sh"
@@ -72,12 +72,12 @@ build_one() {
 
     PREFIX="${test_prefix}" LAUNCHD_DIR="${test_launchd}" LOG_DIR="${test_logs}" "${bundle_dir}/install.sh"
 
-    [[ -x "${test_prefix}/bin/remcode-agent" ]]
-    [[ -f "${test_launchd}/com.remcode.agent-client.plist" ]]
-    [[ -f "${test_launchd}/com.remcode.agent-server.plist" ]]
+    [[ -x "${test_prefix}/bin/portal-agent" ]]
+    [[ -f "${test_launchd}/com.portal.agent-client.plist" ]]
+    [[ -f "${test_launchd}/com.portal.agent-server.plist" ]]
 
     PREFIX="${test_prefix}" LAUNCHD_DIR="${test_launchd}" "${bundle_dir}/uninstall.sh"
-    [[ ! -f "${test_prefix}/bin/remcode-agent" ]]
+    [[ ! -f "${test_prefix}/bin/portal-agent" ]]
   fi
 }
 

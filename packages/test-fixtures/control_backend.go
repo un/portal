@@ -1,6 +1,6 @@
 package testfixtures
 
-import controlbackend "github.com/remcode/l4-tunnel/packages/control-backend"
+import controlbackend "github.com/un/portal/packages/control-backend"
 
 type IdentityRecord struct {
 	Token    string

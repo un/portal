@@ -8,8 +8,8 @@ import (
 	"testing"
 	"time"
 
-	controlbackend "github.com/remcode/l4-tunnel/packages/control-backend"
-	"github.com/remcode/l4-tunnel/packages/control-backend/mock"
+	controlbackend "github.com/un/portal/packages/control-backend"
+	"github.com/un/portal/packages/control-backend/mock"
 )
 
 func TestOpenStreamHandlerAllowsValidOpen(t *testing.T) {

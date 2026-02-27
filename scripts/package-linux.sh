@@ -10,7 +10,7 @@ usage() {
   cat <<'EOF'
 Usage: scripts/package-linux.sh [--version <value>] [--output <dir>] [--smoke]
 
-Builds Linux packaging artifacts for remcode-agent and includes systemd startup templates.
+Builds Linux packaging artifacts for portal-agent and includes systemd startup templates.
 EOF
 }
 
@@ -44,17 +44,17 @@ mkdir -p "${OUT_DIR}"
 
 build_one() {
   local arch="$1"
-  local bundle_dir="${OUT_DIR}/remcode-agent-${VERSION}-linux-${arch}"
-  local binary_path="${bundle_dir}/bin/remcode-agent"
-  local archive_path="${OUT_DIR}/remcode-agent-${VERSION}-linux-${arch}.tar.gz"
+  local bundle_dir="${OUT_DIR}/portal-agent-${VERSION}-linux-${arch}"
+  local binary_path="${bundle_dir}/bin/portal-agent"
+  local archive_path="${OUT_DIR}/portal-agent-${VERSION}-linux-${arch}.tar.gz"
 
   rm -rf "${bundle_dir}"
   mkdir -p "${bundle_dir}/bin" "${bundle_dir}/systemd"
 
   GOOS=linux GOARCH="${arch}" go build -o "${binary_path}" "${ROOT_DIR}/apps/agent-cli"
 
-  cp "${ROOT_DIR}/infra/packaging/linux/systemd/remcode-agent-client.service" "${bundle_dir}/systemd/"
-  cp "${ROOT_DIR}/infra/packaging/linux/systemd/remcode-agent-server.service" "${bundle_dir}/systemd/"
+  cp "${ROOT_DIR}/infra/packaging/linux/systemd/portal-agent-client.service" "${bundle_dir}/systemd/"
+  cp "${ROOT_DIR}/infra/packaging/linux/systemd/portal-agent-server.service" "${bundle_dir}/systemd/"
   cp "${ROOT_DIR}/infra/packaging/linux/install.sh" "${bundle_dir}/install.sh"
   cp "${ROOT_DIR}/infra/packaging/linux/uninstall.sh" "${bundle_dir}/uninstall.sh"
   chmod +x "${bundle_dir}/install.sh" "${bundle_dir}/uninstall.sh"
@@ -70,12 +70,12 @@ build_one() {
 
     PREFIX="${test_prefix}" SYSTEMD_DIR="${test_systemd}" SERVICE_USER="root" "${bundle_dir}/install.sh"
 
-    [[ -x "${test_prefix}/bin/remcode-agent" ]]
-    [[ -f "${test_systemd}/remcode-agent-client.service" ]]
-    [[ -f "${test_systemd}/remcode-agent-server.service" ]]
+    [[ -x "${test_prefix}/bin/portal-agent" ]]
+    [[ -f "${test_systemd}/portal-agent-client.service" ]]
+    [[ -f "${test_systemd}/portal-agent-server.service" ]]
 
     PREFIX="${test_prefix}" SYSTEMD_DIR="${test_systemd}" "${bundle_dir}/uninstall.sh"
-    [[ ! -f "${test_prefix}/bin/remcode-agent" ]]
+    [[ ! -f "${test_prefix}/bin/portal-agent" ]]
   fi
 }
 

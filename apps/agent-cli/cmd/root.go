@@ -9,10 +9,10 @@ import (
 	"strings"
 	"time"
 
-	"github.com/remcode/l4-tunnel/apps/agent-cli/internal/auth"
-	"github.com/remcode/l4-tunnel/apps/agent-cli/internal/credentials"
-	"github.com/remcode/l4-tunnel/apps/agent-cli/internal/enroll"
-	runtimepkg "github.com/remcode/l4-tunnel/apps/agent-cli/internal/runtime"
+	"github.com/un/portal/apps/agent-cli/internal/auth"
+	"github.com/un/portal/apps/agent-cli/internal/credentials"
+	"github.com/un/portal/apps/agent-cli/internal/enroll"
+	runtimepkg "github.com/un/portal/apps/agent-cli/internal/runtime"
 )
 
 type Handler func(context.Context, []string, io.Writer, io.Writer, Deps) error
@@ -27,7 +27,7 @@ type Deps struct {
 
 func DefaultDeps() Deps {
 	return Deps{
-		CredentialStore: credentials.NewDefaultStore("l4-tunnel-agent"),
+		CredentialStore: credentials.NewDefaultStore("portal-agent"),
 		AuthProvider:    auth.NewDemoProvider(),
 		EnrollProvider:  enroll.NewDemoProvider(),
 		ServerRuntime: &runtimepkg.ServerRuntime{
