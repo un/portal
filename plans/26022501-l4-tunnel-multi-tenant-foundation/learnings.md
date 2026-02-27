@@ -1,5 +1,13 @@
 # Shared Learnings
 
+## 2026-02-27 - M8 branch prepared for fast-forward integration
+
+- Agent/Track: perf-ops (M8/S78-S82)
+- Context: Fresh branch creation from latest `origin/main` for integrator `--ff-only` merge path.
+- Learning: Reapplying M8 as a clean cherry-pick stack on top of current main keeps the integration path linear and avoids unrelated milestone drift.
+- Action taken: Created `opencode/m8-perf-ops-v3` from `origin/main`, cherry-picked validated M8 commits, and reran M8 validation suite.
+- Follow-up: Integrator can merge with `git merge --ff-only` once branch checks are green.
+
 ## 2026-02-27 - M8 acceptance gates are executable and ready for integration
 
 - Agent/Track: perf-ops (M8/S78-S82)

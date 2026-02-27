@@ -4,6 +4,14 @@ Track scope: performance harness, tuning, dashboards, alerts, production readine
 
 Prepend new entries at the top.
 
+## 2026-02-27 - FF-only integration branch created from origin main
+
+- Context: Rebuilt M8 delivery on `opencode/m8-perf-ops-v3` by cherry-picking validated M8 commits onto latest `origin/main`.
+- Learning: Keeping M8 as a linear cherry-picked stack from `origin/main` reduces integrator friction for `git merge --ff-only` handoff.
+- Action taken: Created fresh branch from `origin/main`, reapplied M8 commits, and re-ran validation commands.
+- Needs cross-track share: yes
+- Follow-up: Integrator can fast-forward merge this branch after final checks.
+
 ## 2026-02-27 - M8 handoff validation is script-first
 
 - Context: Final M8 delivery validation and integration handoff prep.
