@@ -110,7 +110,7 @@
         "Advertiser normalization is consistent",
         "Mutation error translation is correct"
       ],
-      "completed": false
+      "completed": true
     },
     {
       "serial": 11,

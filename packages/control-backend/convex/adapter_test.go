@@ -130,6 +130,45 @@ func TestPolicyReadsDenyByDefaultAndBlockCrossTenant(t *testing.T) {
 	assertBackendCode(t, err, controlbackend.ErrorPolicyDenied)
 }
 
+func TestActivePortWritesAreIdempotentAndNormalized(t *testing.T) {
+	t.Parallel()
+
+	adapter := newTestAdapter(t)
+	key := controlbackend.RouteKey{OrgID: "org_01", NetworkID: "net_01", ServerNodeID: "node_01", RemotePort: 3000}
+
+	err := adapter.UpsertActivePort(context.Background(), controlbackend.ActivePort{Key: key, Advertiser: "NODE_01", LeaseID: "lease_01"})
+	if err != nil {
+		t.Fatalf("upsert failed: %v", err)
+	}
+	err = adapter.UpsertActivePort(context.Background(), controlbackend.ActivePort{Key: key, Advertiser: "node_01", LeaseID: "lease_01"})
+	if err != nil {
+		t.Fatalf("idempotent upsert failed: %v", err)
+	}
+
+	ports, err := adapter.ListActivePorts(context.Background(), controlbackend.SubscriptionScope{OrgID: "org_01", NetworkID: "net_01"})
+	if err != nil {
+		t.Fatalf("list ports failed: %v", err)
+	}
+	if len(ports) != 1 {
+		t.Fatalf("expected one active port, got %d", len(ports))
+	}
+	if ports[0].Advertiser != "node_01" {
+		t.Fatalf("expected normalized advertiser, got %q", ports[0].Advertiser)
+	}
+
+	err = adapter.DeleteActivePort(context.Background(), key, "node_01")
+	if err != nil {
+		t.Fatalf("delete failed: %v", err)
+	}
+	err = adapter.DeleteActivePort(context.Background(), key, "node_01")
+	if err != nil {
+		t.Fatalf("idempotent delete failed: %v", err)
+	}
+
+	err = adapter.UpsertActivePort(context.Background(), controlbackend.ActivePort{Key: key, Advertiser: "", LeaseID: "lease_01"})
+	assertBackendCode(t, err, controlbackend.ErrorUnknown)
+}
+
 func assertBackendCode(t *testing.T, err error, code controlbackend.ErrorCode) {
 	t.Helper()
 
