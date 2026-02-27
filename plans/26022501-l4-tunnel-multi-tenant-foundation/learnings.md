@@ -1,5 +1,13 @@
 # Shared Learnings
 
+## 2026-02-26 - External Convex Go client module location
+
+- Agent/Track: control-plane (M5/S61)
+- Context: Separate Go Convex client implemented for parity and adapter integration.
+- Learning: External client now lives at `external/convex-go-client` with its own `go.mod`; run tests with `GOWORK=off` to avoid monorepo workspace scoping.
+- Action taken: Added client API, error model, subscription support, and parity checklist/tests.
+- Follow-up: Adapter integration should wire this module through a local replace before version pinning.
+
 ## 2026-02-26 - Realtime reconnect cursor contract
 
 - Agent/Track: control-plane (M5/S60)

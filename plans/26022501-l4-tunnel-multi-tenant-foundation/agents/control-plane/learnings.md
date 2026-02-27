@@ -4,6 +4,14 @@ Track scope: Convex schema/functions, Go Convex client parity, adapter integrati
 
 Prepend new entries at the top.
 
+## 2026-02-26 - External Go Convex client module seeded
+
+- Context: Step 61 required building a separate Go client with query/mutation/subscription parity surface.
+- Learning: Keeping the external client as its own Go module (`external/convex-go-client`) allows parity testing independent from monorepo `go.work` constraints.
+- Action taken: Added typed client API, transport abstraction, error model, subscription cursor support, and parity checklist/tests.
+- Needs cross-track share: yes
+- Follow-up: Adapter integration should consume this module via a local `replace` and preserve request/method names.
+
 ## 2026-02-26 - Realtime replay cursor semantics locked
 
 - Context: Step 60 added Convex-style realtime subscriptions and reconnect replay behavior.
