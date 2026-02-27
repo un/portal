@@ -4,6 +4,14 @@ Track scope: CLI commands, client/server runtime, bind manager, on-demand connec
 
 Prepend new entries at the top.
 
+## 2026-02-26 - Full-duplex bridge should close write/read halves after copy completion
+
+- Context: Step 48 added local<->tunnel stream forwarding behavior.
+- Learning: Calling optional `CloseWrite`/`CloseRead` on each direction after `io.Copy` gives predictable half-close semantics without requiring transport-specific types.
+- Action taken: Added `BridgeStreams` helper with bidirectional copy loops, error propagation, and half-close coverage tests.
+- Needs cross-track share: no
+- Follow-up: Wire bridge helper into real accept/connect runtime path once stream endpoints are connected.
+
 ## 2026-02-26 - On-demand connector memoizes warm paths and enforces connect timeout
 
 - Context: Step 47 required lazy remote connect only on first local demand with bounded connect latency.

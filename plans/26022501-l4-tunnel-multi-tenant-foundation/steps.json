@@ -610,7 +610,7 @@
         "Half-close is respected",
         "Stream handling tests pass"
       ],
-      "completed": false
+      "completed": true
     },
     {
       "serial": 49,
