@@ -4,6 +4,14 @@ Track scope: relay auth/session, routing, stream lifecycle, limits, and observab
 
 Prepend new entries at the top.
 
+## 2026-02-26 - Step 33 cleanup scheduler safety rules
+
+- Context: Step 33 required periodic cleanup for idle mappings, stale sessions, and abandoned streams.
+- Learning: A single sweep should reclaim warm-cache/session/abandoned-stream state together, but active stream records must never be evicted by idle cleanup.
+- Action taken: Added `CleanupScheduler` + `StreamRegistry` and tests validating stale reclamation and active-stream preservation.
+- Needs cross-track share: yes
+- Follow-up: Runtime should mark streams closed/abandoned explicitly so scheduler can reclaim them after TTL.
+
 ## 2026-02-26 - Step 32 warm-idle cache reuse window
 
 - Context: Step 32 required relay-side warm idle reuse for 15-minute inactivity windows.

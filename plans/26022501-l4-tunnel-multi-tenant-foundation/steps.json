@@ -445,7 +445,7 @@
         "Cleanup does not drop active streams",
         "Scheduler tests pass"
       ],
-      "completed": false
+      "completed": true
     },
     {
       "serial": 34,

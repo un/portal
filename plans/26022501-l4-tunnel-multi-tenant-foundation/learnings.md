@@ -1,5 +1,13 @@
 # Shared Learnings
 
+## 2026-02-26 - Relay cleanup scheduler active-stream guard
+
+- Agent/Track: relay-data-plane
+- Context: M3 step 33 idle cleanup scheduler.
+- Learning: Cleanup sweeps now reclaim expired warm-cache entries, stale sessions, and abandoned streams while explicitly preserving active streams.
+- Action taken: Added scheduler and stream registry primitives with tests covering reclamation and active-stream safety.
+- Follow-up: Runtime should mark stream lifecycle transitions so abandoned streams become reclaimable after TTL.
+
 ## 2026-02-26 - Relay warm-idle cache sliding expiration
 
 - Agent/Track: relay-data-plane
