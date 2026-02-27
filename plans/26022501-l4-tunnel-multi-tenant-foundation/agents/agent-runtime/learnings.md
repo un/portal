@@ -4,6 +4,14 @@ Track scope: CLI commands, client/server runtime, bind manager, on-demand connec
 
 Prepend new entries at the top.
 
+## 2026-02-26 - Bind manager conflict policy supports fail, skip, and stable remap behavior
+
+- Context: Step 54 required deterministic local port collision handling with clear diagnostics.
+- Learning: Tracking mapping->requested and mapping->assigned bindings lets remapped ports remain stable across sync loops while exposing conflict diagnostics regardless of policy.
+- Action taken: Extended `LocalBindManager` with conflict policies (`fail`, `skip`, `remap`), configurable remap range, and `LastConflicts` diagnostics; added unit coverage for each policy path.
+- Needs cross-track share: no
+- Follow-up: Surface `LastConflicts` in future `agent diagnostics` output.
+
 ## 2026-02-26 - Allowlist publisher wrapper keeps policy enforcement near discovery output
 
 - Context: Step 53 required network/node allowlists to gate discovered ports before activation.
