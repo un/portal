@@ -1,0 +1,32 @@
+name: perf-nightly
+
+on:
+  schedule:
+    - cron: "0 5 * * *"
+  workflow_dispatch:
+
+jobs:
+  perf-harness:
+    name: perf-harness
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Go
+        uses: actions/setup-go@v5
+        with:
+          go-version-file: .go-version
+
+      - name: Run performance harness
+        env:
+          PERF_BENCH_COUNT: "5"
+          PERF_BENCHTIME: "100x"
+        run: bash scripts/perf-harness.sh
+
+      - name: Upload performance report
+        uses: actions/upload-artifact@v4
+        with:
+          name: perf-harness-report
+          path: .tmp/perf-harness/*.txt
+          if-no-files-found: error
