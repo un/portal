@@ -1,0 +1,42 @@
+groups:
+  - name: l4-tunnel-slo
+    rules:
+      - alert: L4TunnelFirstConnectP95High
+        expr: histogram_quantile(0.95, sum(rate(tunnel_first_connect_latency_seconds_bucket[10m])) by (le)) > 1.8
+        for: 10m
+        labels:
+          severity: page
+          service: l4-tunnel
+        annotations:
+          summary: "First-connect latency p95 above guardrail"
+          description: "First-connect latency p95 is above 1.8s for 10m and is approaching/exceeding the 2.0s SLO budget."
+
+      - alert: L4TunnelStreamErrorRatioHigh
+        expr: (sum(rate(relay_error_total[5m])) / clamp_min(sum(rate(relay_open_total[5m])), 1)) > 0.02
+        for: 10m
+        labels:
+          severity: page
+          service: l4-tunnel
+        annotations:
+          summary: "Relay stream error ratio high"
+          description: "Relay stream error ratio has exceeded 2% for 10m."
+
+      - alert: L4TunnelReconnectChurnSpike
+        expr: sum(rate(tunnel_reconnect_attempt_total[5m])) > 25
+        for: 15m
+        labels:
+          severity: warning
+          service: l4-tunnel
+        annotations:
+          summary: "Reconnect churn spike detected"
+          description: "Reconnect attempts exceed 25/sec sustained for 15m; investigate network instability or retry storm."
+
+      - alert: L4TunnelPolicyDenySpike
+        expr: sum(rate(tunnel_policy_deny_total[5m])) > 5
+        for: 15m
+        labels:
+          severity: warning
+          service: l4-tunnel
+        annotations:
+          summary: "Policy deny spike"
+          description: "Policy deny rate exceeds 5/sec; validate policy rollout or potential abuse patterns."

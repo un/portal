@@ -1,5 +1,13 @@
 # Shared Learnings
 
+## 2026-02-27 - Cross-track telemetry contract locked for canary ops
+
+- Agent/Track: perf-ops (M8/S80)
+- Context: Finalizing dashboards, alerts, and on-call runbook for latency/errors/churn/denies.
+- Learning: Canary readiness depends on aligned metric names across relay/runtime/control (`relay_*` plus `tunnel_first_connect_latency_seconds`, `tunnel_warm_reuse_latency_seconds`, `tunnel_reconnect_attempt_total`, `tunnel_policy_deny_total`, and state transition counters).
+- Action taken: Added observability contract, dashboard panel/query spec, alert rules, and triage runbook under `infra/ops/observability`.
+- Follow-up: Runtime and control-plane tracks should implement/export missing `tunnel_*` metrics before production canary.
+
 ## 2026-02-27 - Runtime reconnect defaults tuned for lower-latency, de-synced retries
 
 - Agent/Track: perf-ops (M8/S79)

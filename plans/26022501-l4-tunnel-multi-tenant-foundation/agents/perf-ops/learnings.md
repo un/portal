@@ -4,6 +4,14 @@ Track scope: performance harness, tuning, dashboards, alerts, production readine
 
 Prepend new entries at the top.
 
+## 2026-02-27 - Observability contract finalized for rollout
+
+- Context: M8 step 80 dashboards/alerts/runbook completion.
+- Learning: Operations need one explicit metrics contract spanning relay counters, runtime latency/reconnect histograms, and deny-reason counters to keep dashboard and alert semantics consistent across tracks.
+- Action taken: Added observability metric contract, dashboard spec, Prometheus alerts, and an on-call runbook under `infra/ops/observability`.
+- Needs cross-track share: yes
+- Follow-up: Runtime and control-plane should emit the expected `tunnel_*` metrics before production canary.
+
 ## 2026-02-27 - Reconnect and forwarding defaults tuned
 
 - Context: M8 step 79 tuning pass using the new perf harness.

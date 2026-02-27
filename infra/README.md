@@ -6,3 +6,4 @@ Deployment manifests, CI-supporting infrastructure templates, and environment do
 - `packaging/macos`: launchd and install-template assets for macOS CLI packaging.
 - `packaging/linux`: systemd and install-template assets for Linux CLI packaging.
 - `ops/performance-tuning.md`: perf baseline/tuning decisions and measured harness deltas.
+- `ops/observability`: dashboard specs, alert rules, and on-call runbook for latency/errors/churn/denies.
