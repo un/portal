@@ -32,6 +32,7 @@ type ClientRuntime struct {
 	BindManager  ClientBindManager
 	SyncInterval time.Duration
 	Applier      *MappingSyncApplier
+	Connector    *OnDemandConnector
 }
 
 func (r *ClientRuntime) Run(ctx context.Context, session auth.Session) error {
@@ -87,6 +88,13 @@ func (r *ClientRuntime) Run(ctx context.Context, session auth.Session) error {
 			}
 		}
 	}
+}
+
+func (r *ClientRuntime) OnLocalConnection(ctx context.Context, mapping Mapping) error {
+	if r.Connector == nil {
+		return nil
+	}
+	return r.Connector.Connect(ctx, mapping)
 }
 
 func (r *ClientRuntime) syncSnapshot(ctx context.Context) error {

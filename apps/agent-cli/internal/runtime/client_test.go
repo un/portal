@@ -78,3 +78,17 @@ func TestClientRuntimeRecoversFromTransientSyncErrors(t *testing.T) {
 		t.Fatalf("expected mappings to eventually apply")
 	}
 }
+
+func TestClientRuntimeOnLocalConnectionUsesOnDemandConnector(t *testing.T) {
+	dialer := &fakeDialer{}
+	runtime := &ClientRuntime{Connector: NewOnDemandConnector(dialer, 50*time.Millisecond)}
+	if err := runtime.OnLocalConnection(context.Background(), Mapping{ID: "map-1", LocalPort: 3000}); err != nil {
+		t.Fatalf("on local connection failed: %v", err)
+	}
+
+	dialer.mu.Lock()
+	defer dialer.mu.Unlock()
+	if dialer.calls != 1 {
+		t.Fatalf("expected one dial call, got %d", dialer.calls)
+	}
+}

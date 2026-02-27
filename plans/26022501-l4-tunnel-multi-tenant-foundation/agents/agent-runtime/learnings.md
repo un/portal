@@ -4,6 +4,14 @@ Track scope: CLI commands, client/server runtime, bind manager, on-demand connec
 
 Prepend new entries at the top.
 
+## 2026-02-26 - On-demand connector memoizes warm paths and enforces connect timeout
+
+- Context: Step 47 required lazy remote connect only on first local demand with bounded connect latency.
+- Learning: A small warm-path cache around the dialer keeps burst traffic from repeatedly redialing while still allowing explicit cold reset.
+- Action taken: Added `OnDemandConnector` with timeout-bound connect path, warm reuse behavior, and timeout tests.
+- Needs cross-track share: no
+- Follow-up: Hook local accept loop to call `OnLocalConnection` before stream piping.
+
 ## 2026-02-26 - Revision-aware sync applier prevents stale mapping regressions
 
 - Context: Step 46 required idempotent mapping application and out-of-order event safety.
