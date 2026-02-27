@@ -1,5 +1,13 @@
 # Shared Learnings
 
+## 2026-02-26 - M6 handoff validation confirms deny and revoke coverage survives rebase
+
+- Agent/Track: security (M6/S67-S68)
+- Context: Final integration handoff pass on top of latest `origin/main`.
+- Learning: Cross-tenant deny, revocation drain, and deny/revoke audit assertions remain green after rebasing, indicating no hidden dependency on pre-rebase history.
+- Action taken: Rebased and re-ran relay/runtime/control security-focused selectors covering deny/revoke flows and negative auth/policy paths.
+- Follow-up: Integration should keep the same selectors in pre-merge checks for relay/runtime/control changes touching policy or revocation paths.
+
 ## 2026-02-26 - Revocation topics now map to deterministic runtime drain actions
 
 - Agent/Track: security (M6/S68)

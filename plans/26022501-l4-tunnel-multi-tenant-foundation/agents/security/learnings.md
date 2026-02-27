@@ -1,5 +1,13 @@
 # Security Track Learnings
 
+## 2026-02-26 - M6 handoff rebase and security regression sweep is clean
+
+- Step: M6/S67-S68 handoff
+- Context: Final branch preparation before integration required rebase + targeted security regression checks.
+- Learning: Current M6 changes replay cleanly on `origin/main`; targeted deny/revoke/drain/audit assertions remain stable after rebase.
+- Action taken: Rebased on latest `origin/main` and re-ran cross-tenant deny, revocation+drain, negative auth/policy, and deny/revoke audit assertions.
+- Follow-up: Keep these focused test selectors in integration CI to catch regressions on future runtime/control wiring.
+
 ## 2026-02-26 - Step 68 revocation events now trigger deterministic drain and immediate deny gates
 
 - Step: M6/S68
