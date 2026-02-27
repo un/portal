@@ -819,7 +819,7 @@
         "Deny events are audited",
         "Security tests pass"
       ],
-      "completed": false
+      "completed": true
     },
     {
       "serial": 68,

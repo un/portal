@@ -43,10 +43,24 @@ type OpenStreamResult struct {
 	RequesterTenant string
 }
 
+type OpenStreamAuditEvent struct {
+	At        time.Time
+	Outcome   string
+	Reason    string
+	SessionID string
+	TenantID  string
+	RouteKey  controlbackend.RouteKey
+}
+
+type OpenStreamAuditor interface {
+	RecordOpenStreamAudit(event OpenStreamAuditEvent)
+}
+
 type OpenStreamHandler struct {
 	policyReader controlbackend.PolicyReader
 	sessions     *SessionRegistry
 	routes       *RouteTable
+	auditor      OpenStreamAuditor
 	random       io.Reader
 	now          func() time.Time
 }
@@ -61,32 +75,42 @@ func NewOpenStreamHandler(policyReader controlbackend.PolicyReader, sessions *Se
 	}
 }
 
+func (h *OpenStreamHandler) SetAuditor(auditor OpenStreamAuditor) {
+	h.auditor = auditor
+}
+
 func (h *OpenStreamHandler) Open(ctx context.Context, request OpenStreamRequest) (OpenStreamResult, error) {
 	if request.Direction == "" {
+		h.recordAudit("deny", "invalid_direction", request.SessionID, "", request.RouteKey)
 		return OpenStreamResult{}, ErrOpenInvalidDirection
 	}
 
 	requester, ok := h.sessions.Get(request.SessionID)
 	if !ok {
+		h.recordAudit("deny", "requester_session_not_found", request.SessionID, "", request.RouteKey)
 		return OpenStreamResult{}, ErrOpenSessionNotFound
 	}
 
 	route, ok, err := h.routes.Get(request.RouteKey, requester.TenantID)
 	if err != nil {
 		if errors.Is(err, ErrRouteTenantMismatch) {
+			h.recordAudit("deny", "route_tenant_mismatch", requester.SessionID, requester.TenantID, request.RouteKey)
 			return OpenStreamResult{}, ErrOpenTenantMismatch
 		}
 		return OpenStreamResult{}, fmt.Errorf("resolve route: %w", err)
 	}
 	if !ok {
+		h.recordAudit("deny", "route_not_found", requester.SessionID, requester.TenantID, request.RouteKey)
 		return OpenStreamResult{}, ErrOpenRouteNotFound
 	}
 
 	target, ok := h.sessions.Get(route.SessionID)
 	if !ok {
+		h.recordAudit("deny", "target_session_not_found", requester.SessionID, requester.TenantID, request.RouteKey)
 		return OpenStreamResult{}, ErrOpenTargetNotFound
 	}
 	if target.TenantID != requester.TenantID {
+		h.recordAudit("deny", "target_tenant_mismatch", requester.SessionID, requester.TenantID, request.RouteKey)
 		return OpenStreamResult{}, ErrOpenTenantMismatch
 	}
 
@@ -95,6 +119,7 @@ func (h *OpenStreamHandler) Open(ctx context.Context, request OpenStreamRequest)
 		return OpenStreamResult{}, fmt.Errorf("read policy: %w", err)
 	}
 	if !policy.Allow {
+		h.recordAudit("deny", "policy_denied", requester.SessionID, requester.TenantID, route.Key)
 		return OpenStreamResult{}, controlbackend.NewBackendError(
 			"relay.openStream",
 			controlbackend.ErrorPolicyDenied,
@@ -108,7 +133,7 @@ func (h *OpenStreamHandler) Open(ctx context.Context, request OpenStreamRequest)
 		return OpenStreamResult{}, fmt.Errorf("generate stream id: %w", err)
 	}
 
-	return OpenStreamResult{
+	result := OpenStreamResult{
 		StreamID:        streamID,
 		FromSessionID:   requester.SessionID,
 		ToSessionID:     target.SessionID,
@@ -116,7 +141,24 @@ func (h *OpenStreamHandler) Open(ctx context.Context, request OpenStreamRequest)
 		OpenedAt:        h.now().UTC(),
 		Direction:       request.Direction,
 		RequesterTenant: requester.TenantID,
-	}, nil
+	}
+	h.recordAudit("allow", "", requester.SessionID, requester.TenantID, route.Key)
+
+	return result, nil
+}
+
+func (h *OpenStreamHandler) recordAudit(outcome, reason, sessionID, tenantID string, routeKey controlbackend.RouteKey) {
+	if h.auditor == nil {
+		return
+	}
+	h.auditor.RecordOpenStreamAudit(OpenStreamAuditEvent{
+		At:        h.now().UTC(),
+		Outcome:   outcome,
+		Reason:    reason,
+		SessionID: sessionID,
+		TenantID:  tenantID,
+		RouteKey:  routeKey,
+	})
 }
 
 func randomStreamID(reader io.Reader) (string, error) {

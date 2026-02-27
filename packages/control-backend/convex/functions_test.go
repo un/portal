@@ -99,6 +99,34 @@ func TestQueriesAndMutationsDenyUnauthorizedAccess(t *testing.T) {
 	}
 }
 
+func TestCrossTenantMappingReadAndPolicyBypassAreDenied(t *testing.T) {
+	t.Parallel()
+
+	store := NewFunctionStore()
+	seedFunctionsStore(t, store)
+
+	fn := NewFunctions(store)
+	ctx := context.Background()
+	org1Route := controlbackend.RouteKey{OrgID: "org_01", NetworkID: "net_01", ServerNodeID: "node_01", RemotePort: 3000}
+
+	_, err := fn.QueryMapping(ctx, "token_b", org1Route)
+	var backendErr *controlbackend.BackendError
+	if !errors.As(err, &backendErr) {
+		t.Fatalf("expected backend error, got %v", err)
+	}
+	if backendErr.Code != controlbackend.ErrorPolicyDenied {
+		t.Fatalf("expected policy denied for cross-tenant mapping read, got %s", backendErr.Code)
+	}
+
+	err = fn.PublishPolicyChange(ctx, "token_b", org1Route)
+	if !errors.As(err, &backendErr) {
+		t.Fatalf("expected backend error for cross-tenant policy publish, got %v", err)
+	}
+	if backendErr.Code != controlbackend.ErrorPolicyDenied {
+		t.Fatalf("expected policy denied for policy bypass attempt, got %s", backendErr.Code)
+	}
+}
+
 func TestRealtimeSubscriptionOrdering(t *testing.T) {
 	t.Parallel()
 

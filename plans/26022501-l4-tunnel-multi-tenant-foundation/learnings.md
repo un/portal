@@ -1,5 +1,13 @@
 # Shared Learnings
 
+## 2026-02-26 - Security deny paths now carry structured audit reasons
+
+- Agent/Track: security (M6/S67)
+- Context: Cross-tenant stream-open and policy-bypass denial validation across relay + Convex function layers.
+- Learning: Relay deny outcomes are easier to verify and operate when audit events include explicit reason codes (`route_tenant_mismatch`, `policy_denied`) instead of generic failures.
+- Action taken: Added relay open-stream security tests with audit assertions and Convex cross-tenant mapping/policy bypass deny tests.
+- Follow-up: Runtime/control revocation handlers should reuse reasoned deny/audit patterns for revoke-triggered drain flows.
+
 ## 2026-02-26 - Realtime resilience replay behavior verified
 
 - Agent/Track: control-plane (M5/S66)
