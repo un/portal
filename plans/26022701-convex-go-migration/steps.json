@@ -286,7 +286,7 @@
         "No flaky failures remain",
         "Results are recorded"
       ],
-      "completed": false
+      "completed": true
     },
     {
       "serial": 27,
