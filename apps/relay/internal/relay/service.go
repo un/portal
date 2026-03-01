@@ -41,6 +41,7 @@ type Service struct {
 	observer      *InMemoryObserver
 	auditEmitter  *InMemoryAuditEmitter
 	tlsReloader   *tlsReloader
+	limits        *LimitGuard
 
 	streamMu      sync.Mutex
 	activeStreams map[string]*activeRelayStream
@@ -87,6 +88,7 @@ type activeRelayStream struct {
 	serverConn net.Conn
 	cancel     context.CancelFunc
 	done       chan struct{}
+	release    func()
 }
 
 func NewService(config Config, hooks LifecycleHooks) (*Service, error) {
@@ -130,6 +132,7 @@ func NewServiceWithDeps(config Config, hooks LifecycleHooks, deps ServiceDeps) (
 		observer:         NewInMemoryObserver(),
 		auditEmitter:     NewInMemoryAuditEmitter(),
 		tlsReloader:      tlsReloader,
+		limits:           NewLimitGuard(config.Limits),
 		activeStreams:    map[string]*activeRelayStream{},
 		denyReasonCounts: map[string]int64{},
 		revokedTenant:    map[string]string{},
@@ -995,6 +998,8 @@ func (s *Service) handleOpenStream(w http.ResponseWriter, req *http.Request) {
 			status = http.StatusNotFound
 		case wrapped.Code == controlbackend.ErrorPolicyDenied:
 			status = http.StatusForbidden
+		case wrapped.Code == controlbackend.ErrorRateLimited:
+			status = http.StatusTooManyRequests
 		case errors.Is(err, ErrOpenSessionNotFound):
 			status = http.StatusUnauthorized
 		}
@@ -1010,7 +1015,22 @@ func (s *Service) handleOpenStream(w http.ResponseWriter, req *http.Request) {
 
 	_, _ = s.warmIdle.Put(result.ResolvedRoute.Key, result.ToSessionID)
 
-	if err := s.startStreamForwarder(result); err != nil {
+	requesterSession, ok := s.sessions.Get(result.FromSessionID)
+	if !ok {
+		writeBackendError(w, http.StatusUnauthorized, controlbackend.NewBackendError("relay.openStream", controlbackend.ErrorAuthInvalidToken, "requester session expired", nil), nil)
+		return
+	}
+	releaseLimit, limitErr := s.limits.TryAcquire(requesterSession.Identity.Subject, requesterSession.TenantID, requesterSession.SessionID)
+	if limitErr != nil {
+		wrapped := controlbackend.NewBackendError("relay.openStream", controlbackend.ErrorRateLimited, "stream limit exceeded", limitErr)
+		s.emitAudit("open", "deny", "rate_limited", result.FromSessionID, result.StreamID, result.RequesterTenant, result.ResolvedRoute.Key)
+		s.observer.RecordError(result.RequesterTenant, result.ResolvedRoute.Key, wrapped)
+		writeBackendError(w, http.StatusTooManyRequests, wrapped, nil)
+		return
+	}
+
+	if err := s.startStreamForwarder(result, releaseLimit); err != nil {
+		releaseLimit()
 		s.emitAudit("open", "deny", "forward_start_failed", result.FromSessionID, result.StreamID, result.RequesterTenant, result.ResolvedRoute.Key)
 		s.observer.RecordError(result.RequesterTenant, result.ResolvedRoute.Key, err)
 		writeBackendError(w, http.StatusInternalServerError, controlbackend.NewBackendError("relay.openStream", controlbackend.ErrorUnavailable, "start stream forwarding failed", err), nil)
@@ -1192,7 +1212,7 @@ func (s *Service) handleStreamClose(w http.ResponseWriter, req *http.Request) {
 	writeJSON(w, http.StatusOK, streamCloseResponseJSON{StreamID: body.StreamID, Closed: true, Reason: body.Reason})
 }
 
-func (s *Service) startStreamForwarder(result OpenStreamResult) error {
+func (s *Service) startStreamForwarder(result OpenStreamResult, releaseLimit func()) error {
 	clientConn, relayLeft := net.Pipe()
 	serverConn, relayRight := net.Pipe()
 	ctx, cancel := context.WithCancel(context.Background())
@@ -1223,6 +1243,7 @@ func (s *Service) startStreamForwarder(result OpenStreamResult) error {
 		serverConn: serverConn,
 		cancel:     cancel,
 		done:       done,
+		release:    releaseLimit,
 	}
 	s.streamMu.Unlock()
 
@@ -1268,6 +1289,9 @@ func (s *Service) closeActiveStream(streamID string, stream *activeRelayStream, 
 	s.streamMu.Lock()
 	delete(s.activeStreams, streamID)
 	s.streamMu.Unlock()
+	if stream.release != nil {
+		stream.release()
+	}
 
 	return nil
 }

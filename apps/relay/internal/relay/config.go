@@ -40,6 +40,7 @@ type Config struct {
 	TLSClientCAFile   string
 	TLSRequireClient  bool
 	TLSReloadInterval time.Duration
+	Limits            LimitConfig
 	BackendConfig     backendruntime.Config
 }
 
@@ -137,6 +138,34 @@ func LoadConfigFromEnv() (Config, error) {
 		}
 		cfg.TLSReloadInterval = duration
 	}
+	if v := os.Getenv("RELAY_LIMIT_MAX_GLOBAL_STREAMS"); v != "" {
+		parsed, err := strconv.Atoi(v)
+		if err != nil {
+			return Config{}, fmt.Errorf("RELAY_LIMIT_MAX_GLOBAL_STREAMS must be integer: %w", err)
+		}
+		cfg.Limits.MaxConcurrentGlobal = parsed
+	}
+	if v := os.Getenv("RELAY_LIMIT_MAX_TENANT_STREAMS"); v != "" {
+		parsed, err := strconv.Atoi(v)
+		if err != nil {
+			return Config{}, fmt.Errorf("RELAY_LIMIT_MAX_TENANT_STREAMS must be integer: %w", err)
+		}
+		cfg.Limits.MaxConcurrentPerTenant = parsed
+	}
+	if v := os.Getenv("RELAY_LIMIT_MAX_SESSION_STREAMS"); v != "" {
+		parsed, err := strconv.Atoi(v)
+		if err != nil {
+			return Config{}, fmt.Errorf("RELAY_LIMIT_MAX_SESSION_STREAMS must be integer: %w", err)
+		}
+		cfg.Limits.MaxConcurrentPerSession = parsed
+	}
+	if v := os.Getenv("RELAY_LIMIT_MAX_OPEN_PER_MIN_IDENTITY"); v != "" {
+		parsed, err := strconv.Atoi(v)
+		if err != nil {
+			return Config{}, fmt.Errorf("RELAY_LIMIT_MAX_OPEN_PER_MIN_IDENTITY must be integer: %w", err)
+		}
+		cfg.Limits.MaxOpenPerMinuteIdentity = parsed
+	}
 
 	backendConfig, err := backendruntime.LoadConfig()
 	if err != nil {
@@ -192,6 +221,18 @@ func (c Config) Validate() error {
 	}
 	if hasTLSCert && c.TLSReloadInterval <= 0 {
 		return fmt.Errorf("tls reload interval must be positive when tls is enabled")
+	}
+	if c.Limits.MaxConcurrentGlobal < 0 {
+		return fmt.Errorf("max global streams must be >= 0")
+	}
+	if c.Limits.MaxConcurrentPerTenant < 0 {
+		return fmt.Errorf("max tenant streams must be >= 0")
+	}
+	if c.Limits.MaxConcurrentPerSession < 0 {
+		return fmt.Errorf("max session streams must be >= 0")
+	}
+	if c.Limits.MaxOpenPerMinuteIdentity < 0 {
+		return fmt.Errorf("max open per minute identity must be >= 0")
 	}
 	if _, err := backendruntime.LoadConfigFromEnv(func(key string) (string, bool) {
 		switch key {
