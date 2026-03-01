@@ -934,7 +934,7 @@
         "Rollback preserves session safety",
         "Operational steps are scriptable"
       ],
-      "completed": false
+      "completed": true
     },
     {
       "serial": 78,
