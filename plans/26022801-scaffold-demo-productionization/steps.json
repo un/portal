@@ -923,7 +923,7 @@
         "Rollback actions are explicit",
         "Escalation criteria are documented"
       ],
-      "completed": false
+      "completed": true
     },
     {
       "serial": 77,

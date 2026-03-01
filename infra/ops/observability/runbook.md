@@ -35,6 +35,7 @@ Use this runbook with `l4-tunnel-slo` dashboard and `l4-tunnel-slo` alert rules.
 2. Correlate failures with auth provider deployment or key/token rotation windows.
 3. If failures include unexpected tenant scope mismatches, pause rollout and validate middleware/session scope policy.
 4. If failures are global and sustained, execute auth provider rollback plan before broad canary promotion.
+5. Follow `infra/ops/readiness/auth-enroll-incident-playbook.md` for full auth/enroll triage and recovery steps.
 
 ## Alert: Subscription lag p95 high
 
