@@ -98,7 +98,7 @@
         "Each item has an owning track",
         "No disputed scope items remain"
       ],
-      "completed": false
+      "completed": true
     },
     {
       "serial": 2,
@@ -109,7 +109,7 @@
         "Criteria map to testable commands",
         "Team agrees on production baseline"
       ],
-      "completed": false
+      "completed": true
     },
     {
       "serial": 3,
@@ -120,7 +120,7 @@
         "Required vs optional variables are clear",
         "Template and guidance locations are assigned"
       ],
-      "completed": false
+      "completed": true
     },
     {
       "serial": 4,
@@ -131,7 +131,7 @@
         "Error envelopes are consistent",
         "Versioning expectations are stated"
       ],
-      "completed": false
+      "completed": true
     },
     {
       "serial": 5,
@@ -142,7 +142,7 @@
         "Revocation behavior is deterministic",
         "Storage and rotation policy is documented"
       ],
-      "completed": false
+      "completed": true
     },
     {
       "serial": 6,
@@ -153,7 +153,7 @@
         "Error responses are typed",
         "Node identity persistence contract is clear"
       ],
-      "completed": false
+      "completed": true
     },
     {
       "serial": 7,
@@ -164,7 +164,7 @@
         "Sensitive fields are redacted by default",
         "Schema supports operator triage use cases"
       ],
-      "completed": false
+      "completed": true
     },
     {
       "serial": 8,
@@ -175,7 +175,7 @@
         "Gating strategy for CI is clear",
         "Each tier has a command entrypoint"
       ],
-      "completed": false
+      "completed": true
     },
     {
       "serial": 9,
@@ -186,7 +186,7 @@
         "Track owners are assigned",
         "Parallel execution map is approved"
       ],
-      "completed": false
+      "completed": true
     },
     {
       "serial": 10,
