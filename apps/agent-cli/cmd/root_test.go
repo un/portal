@@ -144,3 +144,38 @@ func TestDefaultDepsUsesBackendControlPlaneByDefault(t *testing.T) {
 		t.Fatalf("expected backend control plane, got %T", clientRuntime.ControlPlane)
 	}
 }
+
+func TestDefaultDepsAppliesBindPolicyConfig(t *testing.T) {
+	t.Setenv("CONTROL_BACKEND_MODE", "mock")
+	t.Setenv("CONTROL_BACKEND_ENDPOINT", "http://localhost:3210")
+	t.Setenv("AGENT_BIND_CONFLICT_POLICY", "remap")
+	t.Setenv("AGENT_BIND_REMAP_START", "4100")
+	t.Setenv("AGENT_BIND_REMAP_FINISH", "4200")
+
+	deps := DefaultDeps()
+	clientRuntime, ok := deps.ClientRuntime.(*runtimepkg.ClientRuntime)
+	if !ok {
+		t.Fatalf("expected default client runtime type, got %T", deps.ClientRuntime)
+	}
+	binds, ok := clientRuntime.BindManager.(*runtimepkg.LocalBindManager)
+	if !ok {
+		t.Fatalf("expected local bind manager, got %T", clientRuntime.BindManager)
+	}
+	if binds.ConflictPolicy != runtimepkg.PortConflictPolicyRemap {
+		t.Fatalf("expected remap conflict policy, got %s", binds.ConflictPolicy)
+	}
+	if binds.RemapRangeStart != 4100 || binds.RemapRangeFinish != 4200 {
+		t.Fatalf("unexpected remap range: %d-%d", binds.RemapRangeStart, binds.RemapRangeFinish)
+	}
+}
+
+func TestDefaultDepsBindPolicyConfigErrorSetsInitError(t *testing.T) {
+	t.Setenv("CONTROL_BACKEND_MODE", "mock")
+	t.Setenv("CONTROL_BACKEND_ENDPOINT", "http://localhost:3210")
+	t.Setenv("AGENT_BIND_CONFLICT_POLICY", "unknown")
+
+	deps := DefaultDeps()
+	if deps.InitError == nil {
+		t.Fatalf("expected init error when bind policy config is invalid")
+	}
+}

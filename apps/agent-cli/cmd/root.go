@@ -102,6 +102,12 @@ func DefaultDeps() Deps {
 		clientRuntime.ControlPlane = runtimepkg.NewBackendControlPlane(backend, scope)
 		clientRuntime.CursorStore = runtimepkg.NewCredentialCursorStore(deps.CredentialStore)
 		clientRuntime.HealthStore = deps.CredentialStore
+		bindConfig, bindErr := runtimepkg.LoadBindPolicyConfigFromEnv(os.LookupEnv)
+		if bindErr != nil {
+			deps.InitError = firstError(deps.InitError, fmt.Errorf("load bind policy config: %w", bindErr))
+		} else if bindManager, ok := clientRuntime.BindManager.(*runtimepkg.LocalBindManager); ok {
+			runtimepkg.ApplyBindPolicyConfig(bindManager, bindConfig)
+		}
 	}
 	if serverRuntime, ok := deps.ServerRuntime.(*runtimepkg.ServerRuntime); ok {
 		serverRuntime.HealthStore = deps.CredentialStore
