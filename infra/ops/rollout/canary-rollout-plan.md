@@ -52,6 +52,9 @@ Release type: runtime/relay performance and operations hardening.
 - Stream error ratio `>= 2%` for 10 minutes.
 - Reconnect churn `>= 25/sec` for 15 minutes.
 - Unexplained policy deny spike `>= 5/sec` for 15 minutes.
+- Auth/session failure rate `>= 2/sec` for 10 minutes.
+- Subscription lag p95 `>= 5s` for 10 minutes.
+- Diagnostics export failure rate `> 0` for 10 minutes.
 - Any customer-visible `P1` incident attributed to canary build.
 
 ## Rollback criteria

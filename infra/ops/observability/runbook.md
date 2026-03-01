@@ -29,6 +29,31 @@ Use this runbook with `l4-tunnel-slo` dashboard and `l4-tunnel-slo` alert rules.
 2. Inspect deny reason labels to detect unexpected `route_tenant_mismatch` growth.
 3. If deny reasons are unexpected, pause policy automation and restore prior policy snapshot.
 
+## Alert: Auth/session failure spike
+
+1. Check auth failure panel (`tunnel_auth_fail_total`) by `component` and `reason`.
+2. Correlate failures with auth provider deployment or key/token rotation windows.
+3. If failures include unexpected tenant scope mismatches, pause rollout and validate middleware/session scope policy.
+4. If failures are global and sustained, execute auth provider rollback plan before broad canary promotion.
+
+## Alert: Subscription lag p95 high
+
+1. Compare lag panel with reconnect churn and control-backend readiness probes.
+2. Verify replay cursor progression and subscription reconnect outcomes.
+3. If lag continues to grow, reduce rollout traffic and prioritize control-plane recovery.
+
+## Alert: Drain event storm
+
+1. Break down drain source labels (`token.revoke`, `policy.change`, `drain.signal`, `manual`).
+2. Validate whether drain storm aligns with planned revoke/policy actions.
+3. If unplanned, pause automation and evaluate abuse/misconfiguration before continuing rollout.
+
+## Alert: Diagnostics export failures
+
+1. Confirm failure ratio in diagnostics panels (`agent_diagnostics_bundle_total`).
+2. Run local probe `agent diagnostics --format json` on affected runtime host.
+3. If failures persist, escalate to runtime owner; incident evidence collection may be incomplete until repaired.
+
 ## Escalation and evidence
 
 - Attach dashboard screenshots and alert history to incident timeline.

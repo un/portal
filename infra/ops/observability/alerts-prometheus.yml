@@ -40,3 +40,43 @@ groups:
         annotations:
           summary: "Policy deny spike"
           description: "Policy deny rate exceeds 5/sec; validate policy rollout or potential abuse patterns."
+
+      - alert: L4TunnelAuthFailureSpike
+        expr: sum(rate(tunnel_auth_fail_total[5m])) > 2
+        for: 10m
+        labels:
+          severity: page
+          service: l4-tunnel
+        annotations:
+          summary: "Auth/session failure spike"
+          description: "Auth/session validation failures exceed 2/sec for 10m; investigate auth provider health, token rotation, or scope validation regressions."
+
+      - alert: L4TunnelSubscriptionLagP95High
+        expr: histogram_quantile(0.95, sum(rate(tunnel_subscription_lag_seconds_bucket[10m])) by (le)) > 5
+        for: 10m
+        labels:
+          severity: warning
+          service: l4-tunnel
+        annotations:
+          summary: "Subscription lag p95 high"
+          description: "Subscription lag p95 is above 5s for 10m; check control-plane health and replay cursor progress."
+
+      - alert: L4TunnelDrainEventStorm
+        expr: sum(rate(tunnel_drain_events_total[5m])) > 3
+        for: 10m
+        labels:
+          severity: warning
+          service: l4-tunnel
+        annotations:
+          summary: "Drain event storm detected"
+          description: "Drain events exceed 3/sec for 10m; verify revoke/policy automation and active incident context."
+
+      - alert: L4TunnelDiagnosticsExportFailures
+        expr: sum(rate(agent_diagnostics_bundle_total{result="failure"}[10m])) > 0
+        for: 10m
+        labels:
+          severity: warning
+          service: l4-tunnel
+        annotations:
+          summary: "Diagnostics export failures"
+          description: "Diagnostics bundle failures detected for 10m; operator evidence capture may be degraded during incidents."

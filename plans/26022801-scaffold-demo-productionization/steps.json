@@ -912,7 +912,7 @@
         "Alerts map to runbook procedures",
         "False positive rate is acceptable"
       ],
-      "completed": false
+      "completed": true
     },
     {
       "serial": 76,
