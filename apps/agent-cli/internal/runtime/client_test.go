@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"strings"
 	"sync"
 	"testing"
 	"time"
@@ -191,6 +192,37 @@ func TestClientRuntimeRecoversFromTransientSyncErrors(t *testing.T) {
 	defer binder.mu.Unlock()
 	if binder.applied == 0 {
 		t.Fatalf("expected mappings to eventually apply")
+	}
+}
+
+func TestClientRuntimeFailsWhenControlPlaneUnavailable(t *testing.T) {
+	subscribeErr := controlbackend.NewBackendError("subscribe", controlbackend.ErrorUnavailable, "control-plane unavailable", errors.New("dial failed"))
+	subscribeErr.Retry = controlbackend.RetryNever
+
+	control := &fakeControlPlane{
+		firstError:      fmt.Errorf("control-plane unavailable"),
+		subscribeErrors: []error{subscribeErr},
+	}
+	binder := &fakeBindManager{}
+	reconnector := NewReconnector(BackoffConfig{Base: time.Millisecond, Max: 2 * time.Millisecond, Factor: 2})
+	reconnector.sleep = func(_ context.Context, _ time.Duration) error { return nil }
+	runtime := &ClientRuntime{ControlPlane: control, BindManager: binder, SyncInterval: 5 * time.Millisecond, Reconnector: reconnector}
+
+	ctx, cancel := context.WithTimeout(context.Background(), 100*time.Millisecond)
+	defer cancel()
+
+	err := runtime.Run(ctx, auth.Session{AccessToken: "token", RefreshToken: "refresh", Identity: controlbackend.Identity{Subject: "user-1"}})
+	if err == nil {
+		t.Fatalf("expected runtime failure when control plane is unavailable")
+	}
+	if !strings.Contains(err.Error(), "subscribe mappings") {
+		t.Fatalf("expected subscribe failure context, got %v", err)
+	}
+
+	binder.mu.Lock()
+	defer binder.mu.Unlock()
+	if binder.applied != 0 {
+		t.Fatalf("expected no fallback mapping apply during outage, got %d", binder.applied)
 	}
 }
 

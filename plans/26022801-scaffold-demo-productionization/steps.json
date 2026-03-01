@@ -945,7 +945,7 @@
         "Recovery behavior is deterministic",
         "No unsafe fallback to demo paths occurs"
       ],
-      "completed": false
+      "completed": true
     },
     {
       "serial": 79,

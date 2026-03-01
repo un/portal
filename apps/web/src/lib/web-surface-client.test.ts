@@ -61,4 +61,53 @@ describe("web surface client boundary", () => {
       message: "policy denied: <redacted>",
     });
   });
+
+  it("recovers deterministically after a transient control-plane outage", async () => {
+    let calls = 0;
+    const client = createWebSurfaceClient({
+      fetchImpl: async () => {
+        calls += 1;
+        if (calls === 1) {
+          return new Response(JSON.stringify({ error: "control backend unavailable token=transient-token" }), {
+            status: 503,
+            headers: {
+              "content-type": "application/json",
+            },
+          });
+        }
+
+        return new Response(
+          JSON.stringify({
+            items: [
+              {
+                id: "policy_1",
+                network_id: "net_1",
+                server_node_id: "node_1",
+                remote_port: 443,
+                action: "allow",
+                created_at: "2026-03-01T00:00:00Z",
+                updated_at: "2026-03-01T00:00:00Z",
+              },
+            ],
+          }),
+          {
+            status: 200,
+            headers: {
+              "content-type": "application/json",
+            },
+          },
+        );
+      },
+    });
+
+    await expect(client.listPolicies("net_1")).rejects.toMatchObject({
+      name: "WebSurfaceError",
+      status: 503,
+      message: "control backend unavailable <redacted>",
+    });
+
+    await expect(client.listPolicies("net_1")).resolves.toMatchObject({
+      items: [{ id: "policy_1", action: "allow" }],
+    });
+  });
 });
