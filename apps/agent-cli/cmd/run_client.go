@@ -5,16 +5,24 @@ import (
 	"flag"
 	"fmt"
 	"io"
+	"time"
 
 	"github.com/un/portal/apps/agent-cli/internal/auth"
+	controlbackend "github.com/un/portal/packages/control-backend"
 )
 
 func runClientHandler(ctx context.Context, args []string, stdout, stderr io.Writer, deps Deps) error {
+	if deps.InitError != nil {
+		return newCommandError("initialize dependencies", ExitCodePreflight, deps.InitError)
+	}
 	if deps.CredentialStore == nil {
-		return fmt.Errorf("credential storage is not configured")
+		return newCommandError("credential storage is not configured", ExitCodePreflight, nil)
 	}
 	if deps.ClientRuntime == nil {
-		return fmt.Errorf("client runtime is not configured")
+		return newCommandError("client runtime is not configured", ExitCodePreflight, nil)
+	}
+	if deps.AuthProvider == nil {
+		return newCommandError("auth provider is not configured", ExitCodePreflight, nil)
 	}
 
 	fs := flag.NewFlagSet("run-client", flag.ContinueOnError)
@@ -26,14 +34,45 @@ func runClientHandler(ctx context.Context, args []string, stdout, stderr io.Writ
 
 	session, err := auth.LoadSession(ctx, deps.CredentialStore)
 	if err != nil {
-		return fmt.Errorf("load login session: %w", err)
+		return newCommandError("load login session", ExitCodeAuth, err)
+	}
+
+	now := time.Now().UTC()
+	session, _, err = auth.EnsureRefreshedSession(ctx, deps.AuthProvider, deps.CredentialStore, session, now, 120*time.Second)
+	if err != nil {
+		return err
+	}
+
+	identity, err := deps.AuthProvider.ValidateSession(ctx, session.AccessToken)
+	if err != nil {
+		return newCommandError("validate login session", classifyExitCode(err), err)
+	}
+	session.Identity = identity
+
+	backendHealth, err := probeBackend(ctx, deps)
+	if err != nil {
+		return newCommandError("control backend preflight failed", ExitCodePreflight, err)
 	}
 
 	if *dryRun {
-		_, _ = fmt.Fprintf(stdout, "Client runtime dry-run successful for subject=%s\n", session.Identity.Subject)
+		_, _ = fmt.Fprintf(stdout, "Client runtime dry-run successful for subject=%s backendHealthy=%t\n", session.Identity.Subject, backendHealth.Healthy)
 		return nil
 	}
 
 	_, _ = fmt.Fprintf(stdout, "Client runtime starting for subject=%s\n", session.Identity.Subject)
 	return deps.ClientRuntime.Run(ctx, session)
+}
+
+func probeBackend(ctx context.Context, deps Deps) (controlbackend.HealthStatus, error) {
+	if deps.ControlBackend == nil {
+		return controlbackend.HealthStatus{}, fmt.Errorf("control backend is not configured")
+	}
+
+	probeToken := deps.BackendConfig.ControlToken
+	status, err := controlbackend.ProbeHealth(ctx, deps.ControlBackend, probeToken)
+	if err != nil {
+		return status, err
+	}
+
+	return status, nil
 }

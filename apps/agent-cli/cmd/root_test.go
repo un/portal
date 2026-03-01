@@ -11,7 +11,42 @@ import (
 	"github.com/un/portal/apps/agent-cli/internal/enroll"
 	runtimepkg "github.com/un/portal/apps/agent-cli/internal/runtime"
 	controlbackend "github.com/un/portal/packages/control-backend"
+	backendruntime "github.com/un/portal/packages/control-backend/runtime"
 )
+
+type permissiveAuthProvider struct{}
+
+func (p *permissiveAuthProvider) StartLogin(_ context.Context) (auth.StartResponse, error) {
+	return auth.StartResponse{LoginURL: "https://login.test", State: "state-test"}, nil
+}
+
+func (p *permissiveAuthProvider) ExchangeCode(_ context.Context, _, _ string) (auth.TokenResponse, error) {
+	return auth.TokenResponse{AccessToken: "access", RefreshToken: "refresh"}, nil
+}
+
+func (p *permissiveAuthProvider) Refresh(_ context.Context, _ string) (auth.TokenResponse, error) {
+	return auth.TokenResponse{AccessToken: "access", RefreshToken: "refresh"}, nil
+}
+
+func (p *permissiveAuthProvider) ValidateSession(_ context.Context, token string) (controlbackend.Identity, error) {
+	if strings.TrimSpace(token) == "" {
+		return controlbackend.Identity{}, controlbackend.NewBackendError("auth.validate", controlbackend.ErrorAuthInvalidToken, "missing token", nil)
+	}
+	return controlbackend.Identity{OrgID: "org-test", Subject: "subject-test", NodeID: "node-test"}, nil
+}
+
+type healthyBackend struct{}
+
+func (b *healthyBackend) ValidateSession(_ context.Context, token string) (controlbackend.Identity, error) {
+	if strings.TrimSpace(token) == "" {
+		return controlbackend.Identity{}, controlbackend.NewBackendError("controlbackend.health", controlbackend.ErrorAuthInvalidToken, "missing token", nil)
+	}
+	return controlbackend.Identity{OrgID: "org-test", Subject: "control-subject", NodeID: "control-node"}, nil
+}
+
+func (b *healthyBackend) ListActivePorts(_ context.Context, _ controlbackend.SubscriptionScope) ([]controlbackend.ActivePort, error) {
+	return []controlbackend.ActivePort{{Key: controlbackend.RouteKey{OrgID: "org-test", NetworkID: "net-test", ServerNodeID: "node-test", RemotePort: 8080}, Advertiser: "node-test", LeaseID: "lease-1"}}, nil
+}
 
 func testDeps(t *testing.T) Deps {
 	t.Helper()
@@ -19,13 +54,13 @@ func testDeps(t *testing.T) Deps {
 	if err := auth.SaveSession(context.Background(), store, auth.Session{AccessToken: "access", RefreshToken: "refresh", Identity: controlbackend.Identity{OrgID: "org-test", Subject: "subject-test", NodeID: "node-test"}}); err != nil {
 		t.Fatalf("seed session: %v", err)
 	}
-	if err := enroll.SaveIdentity(context.Background(), store, enroll.NodeIdentity{NodeID: "node-test", OrgID: "org-test", NetworkID: "net-test"}); err != nil {
+	if err := enroll.SaveIdentity(context.Background(), store, enroll.NodeIdentity{NodeID: "node-server-mock", OrgID: "org-mock", NetworkID: "net-mock"}); err != nil {
 		t.Fatalf("seed identity: %v", err)
 	}
 	return Deps{
 		CredentialStore: store,
-		AuthProvider:    auth.NewDemoProvider(),
-		EnrollProvider:  enroll.NewDemoProvider(),
+		AuthProvider:    &permissiveAuthProvider{},
+		EnrollProvider:  enroll.NewMockProvider(),
 		ServerRuntime: &runtimepkg.ServerRuntime{
 			Registry:          runtimepkg.NewMemoryServerSessionRegistry(),
 			Source:            &runtimepkg.BlockingStreamSource{},
@@ -37,6 +72,9 @@ func testDeps(t *testing.T) Deps {
 			BindManager:  &runtimepkg.NoopBindManager{},
 			SyncInterval: 5,
 		},
+		ControlBackend: &healthyBackend{},
+		BackendConfig:  backendruntime.Config{Mode: backendruntime.ModeMock, Endpoint: "http://localhost:3210", ControlToken: "control-token"},
+		AgentMode:      "client",
 	}
 }
 
@@ -59,8 +97,8 @@ func TestExecutePrintsHelpWithNoArgs(t *testing.T) {
 
 func TestExecuteKnownCommandsParse(t *testing.T) {
 	commands := [][]string{
-		{"login", "--auth-code", "demo-code"},
-		{"enroll", "--bootstrap-token", "demo-bootstrap"},
+		{"login", "--auth-code", "mock-code"},
+		{"enroll", "--bootstrap-token", "mock-bootstrap"},
 		{"run-client", "--dry-run"},
 		{"run-server", "--dry-run"},
 		{"status"},

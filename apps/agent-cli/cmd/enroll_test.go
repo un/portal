@@ -57,21 +57,56 @@ func TestEnrollCommandRequiresBootstrapToken(t *testing.T) {
 	}
 }
 
+func TestEnrollCommandIdempotentWhenIdentityMatches(t *testing.T) {
+	store := credentials.NewMemoryStore()
+	if err := enroll.SaveIdentity(context.Background(), store, enroll.NodeIdentity{NodeID: "node-1", OrgID: "org-1", NetworkID: "net-1"}); err != nil {
+		t.Fatalf("seed identity: %v", err)
+	}
+	provider := &fakeEnrollProvider{identity: enroll.NodeIdentity{NodeID: "node-1", OrgID: "org-1", NetworkID: "net-1"}}
+	deps := Deps{CredentialStore: store, EnrollProvider: provider}
+
+	var out bytes.Buffer
+	var errOut bytes.Buffer
+	code := Execute(context.Background(), []string{"enroll", "--bootstrap-token", "token-1"}, &out, &errOut, deps)
+	if code != ExitCodeSuccess {
+		t.Fatalf("expected success, got code=%d stderr=%q", code, errOut.String())
+	}
+	if !bytes.Contains(out.Bytes(), []byte("already enrolled")) {
+		t.Fatalf("expected idempotent message, got %q", out.String())
+	}
+}
+
+func TestEnrollCommandConflictingIdentityReturnsConflictCode(t *testing.T) {
+	store := credentials.NewMemoryStore()
+	if err := enroll.SaveIdentity(context.Background(), store, enroll.NodeIdentity{NodeID: "node-local", OrgID: "org-1", NetworkID: "net-1"}); err != nil {
+		t.Fatalf("seed identity: %v", err)
+	}
+	provider := &fakeEnrollProvider{identity: enroll.NodeIdentity{NodeID: "node-remote", OrgID: "org-1", NetworkID: "net-1"}}
+	deps := Deps{CredentialStore: store, EnrollProvider: provider}
+
+	var out bytes.Buffer
+	var errOut bytes.Buffer
+	code := Execute(context.Background(), []string{"enroll", "--bootstrap-token", "token-1"}, &out, &errOut, deps)
+	if code != ExitCodeConflict {
+		t.Fatalf("expected conflict code %d, got %d stderr=%q", ExitCodeConflict, code, errOut.String())
+	}
+}
+
 func TestDemoEnrollTokenSingleUse(t *testing.T) {
-	provider := enroll.NewDemoProvider()
+	provider := enroll.NewMockProvider()
 	store := credentials.NewMemoryStore()
 	deps := Deps{CredentialStore: store, EnrollProvider: provider, AuthProvider: nil}
 
 	firstOut := bytes.Buffer{}
 	firstErr := bytes.Buffer{}
-	firstCode := Execute(context.Background(), []string{"enroll", "--bootstrap-token", "demo-bootstrap"}, &firstOut, &firstErr, deps)
+	firstCode := Execute(context.Background(), []string{"enroll", "--bootstrap-token", "mock-bootstrap"}, &firstOut, &firstErr, deps)
 	if firstCode != 0 {
 		t.Fatalf("first enroll should succeed: code=%d stderr=%q", firstCode, firstErr.String())
 	}
 
 	secondOut := bytes.Buffer{}
 	secondErr := bytes.Buffer{}
-	secondCode := Execute(context.Background(), []string{"enroll", "--bootstrap-token", "demo-bootstrap"}, &secondOut, &secondErr, deps)
+	secondCode := Execute(context.Background(), []string{"enroll", "--bootstrap-token", "mock-bootstrap"}, &secondOut, &secondErr, deps)
 	if secondCode == 0 {
 		t.Fatalf("second enroll should fail for one-time token")
 	}

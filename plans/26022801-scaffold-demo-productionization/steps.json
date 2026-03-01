@@ -329,7 +329,7 @@
         "Real and mock providers are isolated",
         "Compile-time wiring prevents accidental demo usage"
       ],
-      "completed": false
+      "completed": true
     },
     {
       "serial": 23,
@@ -340,7 +340,7 @@
         "Flow supports non-interactive environments gracefully",
         "Start flow tests cover invalid state handling"
       ],
-      "completed": false
+      "completed": true
     },
     {
       "serial": 24,
@@ -351,7 +351,7 @@
         "Returned tokens are validated before persistence",
         "Error mapping is deterministic"
       ],
-      "completed": false
+      "completed": true
     },
     {
       "serial": 25,
@@ -362,7 +362,7 @@
         "Revoked refresh token fails fast",
         "Refresh behavior is unit tested"
       ],
-      "completed": false
+      "completed": true
     },
     {
       "serial": 26,
@@ -373,7 +373,7 @@
         "No token plaintext leakage",
         "Rollback path for failed migration is defined"
       ],
-      "completed": false
+      "completed": true
     },
     {
       "serial": 27,
@@ -384,7 +384,7 @@
         "Invalid or reused token is rejected",
         "Persisted identity is securely stored"
       ],
-      "completed": false
+      "completed": true
     },
     {
       "serial": 28,
@@ -395,7 +395,7 @@
         "Accidental overwrite is prevented",
         "Idempotency tests pass"
       ],
-      "completed": false
+      "completed": true
     },
     {
       "serial": 29,
@@ -406,7 +406,7 @@
         "Backend health is verified",
         "Failure output is actionable"
       ],
-      "completed": false
+      "completed": true
     },
     {
       "serial": 30,
@@ -417,7 +417,7 @@
         "Backend reachability check exists",
         "Startup failures are typed"
       ],
-      "completed": false
+      "completed": true
     },
     {
       "serial": 31,
@@ -428,7 +428,7 @@
         "Human and JSON modes both work",
         "Status snapshots are test-covered"
       ],
-      "completed": false
+      "completed": true
     },
     {
       "serial": 32,
@@ -439,7 +439,7 @@
         "Secrets are redacted",
         "Bundle generation is stable and testable"
       ],
-      "completed": false
+      "completed": true
     },
     {
       "serial": 33,
@@ -450,7 +450,7 @@
         "Errors are concise and actionable",
         "Help output reflects real behavior"
       ],
-      "completed": false
+      "completed": true
     },
     {
       "serial": 34,
@@ -461,7 +461,7 @@
         "Mock and live-gated tests are separated",
         "Suite is stable in CI"
       ],
-      "completed": false
+      "completed": true
     },
     {
       "serial": 35,

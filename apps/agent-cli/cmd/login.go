@@ -2,22 +2,24 @@ package cmd
 
 import (
 	"context"
-	"errors"
 	"flag"
 	"fmt"
 	"io"
 	"strings"
+	"time"
 
 	"github.com/un/portal/apps/agent-cli/internal/auth"
-	controlbackend "github.com/un/portal/packages/control-backend"
 )
 
 func loginHandler(ctx context.Context, args []string, stdout, stderr io.Writer, deps Deps) error {
+	if deps.InitError != nil {
+		return newCommandError("initialize dependencies", ExitCodePreflight, deps.InitError)
+	}
 	if deps.CredentialStore == nil {
-		return fmt.Errorf("credential storage is not configured")
+		return newCommandError("credential storage is not configured", ExitCodePreflight, nil)
 	}
 	if deps.AuthProvider == nil {
-		return fmt.Errorf("auth provider is not configured")
+		return newCommandError("auth provider is not configured", ExitCodePreflight, nil)
 	}
 
 	fs := flag.NewFlagSet("login", flag.ContinueOnError)
@@ -35,34 +37,34 @@ func loginHandler(ctx context.Context, args []string, stdout, stderr io.Writer, 
 	if err != nil {
 		return fmt.Errorf("start login: %w", err)
 	}
-	_, _ = fmt.Fprintf(stdout, "Open in browser: %s\n", start.LoginURL)
+	if !start.Expires.IsZero() {
+		_, _ = fmt.Fprintf(stdout, "Open in browser before %s: %s\n", start.Expires.UTC().Format(time.RFC3339), start.LoginURL)
+	} else {
+		_, _ = fmt.Fprintf(stdout, "Open in browser: %s\n", start.LoginURL)
+	}
 
-	token, err := deps.AuthProvider.ExchangeCode(ctx, start.State, *authCode)
+	tokens, err := deps.AuthProvider.ExchangeCode(ctx, start.State, *authCode)
 	if err != nil {
 		return fmt.Errorf("exchange auth code: %w", err)
 	}
 
-	identity, err := deps.AuthProvider.ValidateSession(ctx, token.AccessToken)
-	if err != nil {
-		var backendErr *controlbackend.BackendError
-		if errors.As(err, &backendErr) && backendErr.Code == controlbackend.ErrorAuthExpiredToken {
-			refreshed, refreshErr := deps.AuthProvider.Refresh(ctx, token.RefreshToken)
-			if refreshErr != nil {
-				return fmt.Errorf("refresh token: %w", refreshErr)
-			}
-			token = refreshed
-			identity, err = deps.AuthProvider.ValidateSession(ctx, token.AccessToken)
-		}
-	}
+	identity, err := deps.AuthProvider.ValidateSession(ctx, tokens.AccessToken)
 	if err != nil {
 		return fmt.Errorf("validate session: %w", err)
 	}
 
-	if err := auth.SaveSession(ctx, deps.CredentialStore, auth.Session{
-		AccessToken:  token.AccessToken,
-		RefreshToken: token.RefreshToken,
-		Identity:     identity,
-	}); err != nil {
+	session := auth.Session{
+		AccessToken:      tokens.AccessToken,
+		RefreshToken:     tokens.RefreshToken,
+		Identity:         identity,
+		IssuedAt:         tokens.IssuedAt,
+		AccessExpiresAt:  tokens.AccessExpiresAt,
+		RefreshExpiresAt: tokens.RefreshExpiresAt,
+	}
+	if session.IssuedAt.IsZero() {
+		session.IssuedAt = time.Now().UTC()
+	}
+	if err := auth.SaveSession(ctx, deps.CredentialStore, session); err != nil {
 		return fmt.Errorf("persist session: %w", err)
 	}
 

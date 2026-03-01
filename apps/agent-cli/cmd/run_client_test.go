@@ -8,6 +8,7 @@ import (
 	"github.com/un/portal/apps/agent-cli/internal/auth"
 	"github.com/un/portal/apps/agent-cli/internal/credentials"
 	controlbackend "github.com/un/portal/packages/control-backend"
+	backendruntime "github.com/un/portal/packages/control-backend/runtime"
 )
 
 type fakeClientRunner struct {
@@ -21,13 +22,47 @@ func (r *fakeClientRunner) Run(_ context.Context, session auth.Session) error {
 	return nil
 }
 
+type staticAuthProvider struct{}
+
+func (p *staticAuthProvider) StartLogin(_ context.Context) (auth.StartResponse, error) {
+	return auth.StartResponse{LoginURL: "https://login.test", State: "state"}, nil
+}
+
+func (p *staticAuthProvider) ExchangeCode(_ context.Context, _, _ string) (auth.TokenResponse, error) {
+	return auth.TokenResponse{AccessToken: "access", RefreshToken: "refresh"}, nil
+}
+
+func (p *staticAuthProvider) Refresh(_ context.Context, _ string) (auth.TokenResponse, error) {
+	return auth.TokenResponse{AccessToken: "access", RefreshToken: "refresh"}, nil
+}
+
+func (p *staticAuthProvider) ValidateSession(_ context.Context, _ string) (controlbackend.Identity, error) {
+	return controlbackend.Identity{Subject: "subject-b", OrgID: "org-b", NodeID: "node-b"}, nil
+}
+
+type staticBackend struct{}
+
+func (b *staticBackend) ValidateSession(_ context.Context, _ string) (controlbackend.Identity, error) {
+	return controlbackend.Identity{Subject: "control", OrgID: "org-b", NodeID: "node-b"}, nil
+}
+
+func (b *staticBackend) ListActivePorts(_ context.Context, _ controlbackend.SubscriptionScope) ([]controlbackend.ActivePort, error) {
+	return nil, nil
+}
+
 func TestRunClientDryRun(t *testing.T) {
 	store := credentials.NewMemoryStore()
-	if err := auth.SaveSession(context.Background(), store, auth.Session{AccessToken: "access", RefreshToken: "refresh", Identity: controlbackend.Identity{Subject: "subject-a"}}); err != nil {
+	if err := auth.SaveSession(context.Background(), store, auth.Session{AccessToken: "access", RefreshToken: "refresh", Identity: controlbackend.Identity{Subject: "subject-a", OrgID: "org-a", NodeID: "node-a"}}); err != nil {
 		t.Fatalf("seed session: %v", err)
 	}
 	runner := &fakeClientRunner{}
-	deps := Deps{CredentialStore: store, ClientRuntime: runner}
+	deps := Deps{
+		CredentialStore: store,
+		ClientRuntime:   runner,
+		AuthProvider:    &staticAuthProvider{},
+		ControlBackend:  &staticBackend{},
+		BackendConfig:   backendruntime.Config{Mode: backendruntime.ModeMock, Endpoint: "http://localhost:3210", ControlToken: "control-token"},
+	}
 
 	var out bytes.Buffer
 	var errOut bytes.Buffer
@@ -42,11 +77,17 @@ func TestRunClientDryRun(t *testing.T) {
 
 func TestRunClientStartsRuntime(t *testing.T) {
 	store := credentials.NewMemoryStore()
-	if err := auth.SaveSession(context.Background(), store, auth.Session{AccessToken: "access", RefreshToken: "refresh", Identity: controlbackend.Identity{Subject: "subject-b"}}); err != nil {
+	if err := auth.SaveSession(context.Background(), store, auth.Session{AccessToken: "access", RefreshToken: "refresh", Identity: controlbackend.Identity{Subject: "subject-b", OrgID: "org-b", NodeID: "node-b"}}); err != nil {
 		t.Fatalf("seed session: %v", err)
 	}
 	runner := &fakeClientRunner{}
-	deps := Deps{CredentialStore: store, ClientRuntime: runner}
+	deps := Deps{
+		CredentialStore: store,
+		ClientRuntime:   runner,
+		AuthProvider:    &staticAuthProvider{},
+		ControlBackend:  &staticBackend{},
+		BackendConfig:   backendruntime.Config{Mode: backendruntime.ModeMock, Endpoint: "http://localhost:3210", ControlToken: "control-token"},
+	}
 
 	var out bytes.Buffer
 	var errOut bytes.Buffer

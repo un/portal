@@ -10,11 +10,14 @@ import (
 )
 
 func runServerHandler(ctx context.Context, args []string, stdout, stderr io.Writer, deps Deps) error {
+	if deps.InitError != nil {
+		return newCommandError("initialize dependencies", ExitCodePreflight, deps.InitError)
+	}
 	if deps.CredentialStore == nil {
-		return fmt.Errorf("credential storage is not configured")
+		return newCommandError("credential storage is not configured", ExitCodePreflight, nil)
 	}
 	if deps.ServerRuntime == nil {
-		return fmt.Errorf("server runtime is not configured")
+		return newCommandError("server runtime is not configured", ExitCodePreflight, nil)
 	}
 
 	fs := flag.NewFlagSet("run-server", flag.ContinueOnError)
@@ -26,11 +29,20 @@ func runServerHandler(ctx context.Context, args []string, stdout, stderr io.Writ
 
 	identity, err := enroll.LoadIdentity(ctx, deps.CredentialStore)
 	if err != nil {
-		return fmt.Errorf("load enrolled node identity: %w", err)
+		return newCommandError("load enrolled node identity", ExitCodeAuth, err)
+	}
+
+	if identity.NodeID == "" || identity.OrgID == "" || identity.NetworkID == "" {
+		return newCommandError("node identity is incomplete; rerun enroll", ExitCodePreflight, nil)
+	}
+
+	backendHealth, err := probeBackend(ctx, deps)
+	if err != nil {
+		return newCommandError("control backend preflight failed", ExitCodePreflight, err)
 	}
 
 	if *dryRun {
-		_, _ = fmt.Fprintf(stdout, "Server runtime dry-run successful for node=%s\n", identity.NodeID)
+		_, _ = fmt.Fprintf(stdout, "Server runtime dry-run successful for node=%s backendHealthy=%t\n", identity.NodeID, backendHealth.Healthy)
 		return nil
 	}
 

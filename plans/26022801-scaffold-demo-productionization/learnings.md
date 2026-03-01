@@ -8,6 +8,22 @@ Use this shared file for learnings that impact more than one track.
 
 Template:
 
+## 2026-02-28 - M3 handoff audit keeps CLI integration gates deterministic
+
+- Agent/Track: agent-cli-runtime
+- Context: Final handoff verification for M3 steps 22-34.
+- Learning: CLI milestone handoff is most reliable when completion toggles are audited against `HEAD`, focused `apps/agent-cli` tests are rerun, and live checks execute through explicit env-gated tests that SKIP safely without secrets.
+- Action taken: Verified only steps `22-34` toggled, re-ran auth/enroll/cmd plus status/diagnostics and integration tests, and published `plans/26022801-scaffold-demo-productionization/m3-handoff.md` with risks/open items.
+- Follow-up: M4/M5/M6 should preserve this dual-lane validation pattern (default deterministic lane + explicit live-gated lane) for runtime/relay/web integration.
+
+## 2026-02-28 - M3 CLI contract path keeps dual-lane gates intact
+
+- Agent/Track: agent-cli-runtime
+- Context: Milestone M3 completion for steps 22-34.
+- Learning: CLI productionization is stable when startup preflight consumes M2 backend runtime config/factory wiring directly and live integration coverage remains explicit env-gated (`LIVE_BACKEND_E2E` + required `LIVE_CONTROL_BACKEND_*`) with safe skip behavior.
+- Action taken: Replaced demo auth/enroll command paths with mode-split providers, added status/diagnostics schema outputs with token hashing redaction, standardized automation-focused exit codes, and added mock + live-gated CLI integration tests.
+- Follow-up: M4/M5/M6 should keep the same gate semantics and avoid adding bespoke env parsing around control-backend startup checks.
+
 ## 2026-02-28 - M2 handoff confirms dual-lane validation contract
 
 - Agent/Track: control-plane-integration

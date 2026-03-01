@@ -5,6 +5,7 @@ import (
 	"errors"
 	"fmt"
 	"io"
+	"os"
 	"sort"
 	"strings"
 	"time"
@@ -13,9 +14,17 @@ import (
 	"github.com/un/portal/apps/agent-cli/internal/credentials"
 	"github.com/un/portal/apps/agent-cli/internal/enroll"
 	runtimepkg "github.com/un/portal/apps/agent-cli/internal/runtime"
+	controlbackend "github.com/un/portal/packages/control-backend"
+	"github.com/un/portal/packages/control-backend/mock"
+	backendruntime "github.com/un/portal/packages/control-backend/runtime"
 )
 
 type Handler func(context.Context, []string, io.Writer, io.Writer, Deps) error
+
+type ControlBackendSurface interface {
+	controlbackend.AuthValidator
+	ListActivePorts(ctx context.Context, scope controlbackend.SubscriptionScope) ([]controlbackend.ActivePort, error)
+}
 
 type Deps struct {
 	CredentialStore credentials.Store
@@ -23,13 +32,18 @@ type Deps struct {
 	EnrollProvider  enroll.Provider
 	ServerRuntime   runtimepkg.ServerRunner
 	ClientRuntime   runtimepkg.ClientRunner
+
+	ControlBackend ControlBackendSurface
+	BackendConfig  backendruntime.Config
+	AgentMode      string
+	RelayURL       string
+
+	InitError error
 }
 
 func DefaultDeps() Deps {
-	return Deps{
+	deps := Deps{
 		CredentialStore: credentials.NewDefaultStore("portal-agent"),
-		AuthProvider:    auth.NewDemoProvider(),
-		EnrollProvider:  enroll.NewDemoProvider(),
 		ServerRuntime: &runtimepkg.ServerRuntime{
 			Registry:          runtimepkg.NewMemoryServerSessionRegistry(),
 			Source:            &runtimepkg.BlockingStreamSource{},
@@ -41,37 +55,105 @@ func DefaultDeps() Deps {
 			BindManager:  runtimepkg.NewLocalBindManager(),
 			SyncInterval: 15 * time.Second,
 		},
+		AgentMode: strings.ToLower(strings.TrimSpace(os.Getenv("AGENT_MODE"))),
+		RelayURL:  strings.TrimSpace(os.Getenv("RELAY_URL")),
 	}
+	if deps.AgentMode == "" {
+		deps.AgentMode = "client"
+	}
+
+	config, err := backendruntime.LoadConfig()
+	if err != nil {
+		deps.InitError = fmt.Errorf("load control backend config: %w", err)
+		deps.AuthProvider = auth.NewMockProvider()
+		deps.EnrollProvider = enroll.NewMockProvider()
+		return deps
+	}
+	if config.Mode == backendruntime.ModeMock && strings.TrimSpace(config.ControlToken) == "" {
+		config.ControlToken = "mock-control-token"
+	}
+
+	backend, err := backendruntime.NewBackend(config, backendruntime.FactoryOptions{
+		MockFactory: func(config backendruntime.Config) (controlbackend.ControlBackend, error) {
+			storage := mock.NewStorage()
+			if token := strings.TrimSpace(config.ControlToken); token != "" {
+				if err := storage.LoadFixture(mock.Fixture{Identities: []mock.IdentityFixture{{
+					Token: token,
+					Identity: controlbackend.Identity{
+						OrgID:   "org-mock",
+						NodeID:  "node-mock-control",
+						Subject: "control-mock",
+					},
+				}}}); err != nil {
+					return nil, err
+				}
+			}
+			return storage, nil
+		},
+	})
+	if err != nil {
+		deps.InitError = fmt.Errorf("construct control backend: %w", err)
+	}
+	deps.BackendConfig = config
+	deps.ControlBackend = backend
+
+	if config.Mode == backendruntime.ModeLive {
+		liveAuth, authErr := auth.NewLiveProvider(config.Endpoint, auth.LiveProviderOptions{})
+		if authErr != nil {
+			deps.InitError = firstError(deps.InitError, fmt.Errorf("configure auth provider: %w", authErr))
+		} else {
+			deps.AuthProvider = liveAuth
+		}
+
+		liveEnroll, enrollErr := enroll.NewLiveProvider(config.Endpoint, enroll.LiveProviderOptions{})
+		if enrollErr != nil {
+			deps.InitError = firstError(deps.InitError, fmt.Errorf("configure enroll provider: %w", enrollErr))
+		} else {
+			deps.EnrollProvider = liveEnroll
+		}
+	} else {
+		deps.AuthProvider = auth.NewMockProvider()
+		deps.EnrollProvider = enroll.NewMockProvider()
+	}
+
+	if deps.AuthProvider == nil {
+		deps.AuthProvider = auth.NewMockProvider()
+	}
+	if deps.EnrollProvider == nil {
+		deps.EnrollProvider = enroll.NewMockProvider()
+	}
+
+	return deps
 }
 
 func Execute(ctx context.Context, args []string, stdout, stderr io.Writer, deps Deps) int {
 	if len(args) == 0 {
 		writeHelp(stdout)
-		return 0
+		return ExitCodeSuccess
 	}
 
 	if args[0] == "help" || args[0] == "-h" || args[0] == "--help" {
 		writeHelp(stdout)
-		return 0
+		return ExitCodeSuccess
 	}
 
-	handlers := commandHandlers()
-	handler, ok := handlers[args[0]]
+	handler, ok := commandHandlers()[args[0]]
 	if !ok {
 		_, _ = fmt.Fprintf(stderr, "unknown command %q\n\n", args[0])
 		writeHelp(stderr)
-		return 2
+		return ExitCodeUsage
 	}
 
 	if err := handler(ctx, args[1:], stdout, stderr, deps); err != nil {
+		exitCode := classifyExitCode(err)
 		if errors.Is(err, errUsage) {
-			return 2
+			exitCode = ExitCodeUsage
 		}
 		_, _ = fmt.Fprintf(stderr, "error: %v\n", err)
-		return 1
+		return exitCode
 	}
 
-	return 0
+	return ExitCodeSuccess
 }
 
 var errUsage = errors.New("usage")
@@ -82,22 +164,8 @@ func commandHandlers() map[string]Handler {
 		"enroll":      enrollHandler,
 		"run-client":  runClientHandler,
 		"run-server":  runServerHandler,
-		"status":      stub("status", "Print runtime status and active mappings"),
-		"diagnostics": stub("diagnostics", "Print runtime diagnostics bundle"),
-	}
-}
-
-func stub(name, desc string) Handler {
-	return func(_ context.Context, args []string, stdout, _ io.Writer, _ Deps) error {
-		if len(args) > 0 && isHelp(args[0]) {
-			_, _ = fmt.Fprintf(stdout, "Usage: agent %s\n\n%s\n", name, desc)
-			return nil
-		}
-		if len(args) > 0 {
-			return errUsage
-		}
-		_, _ = fmt.Fprintf(stdout, "%s command scaffold ready\n", name)
-		return nil
+		"status":      statusHandler,
+		"diagnostics": diagnosticsHandler,
 	}
 }
 
@@ -106,7 +174,7 @@ func isHelp(arg string) bool {
 }
 
 func writeHelp(w io.Writer) {
-	_, _ = io.WriteString(w, "agent CLI\n\nUsage:\n  agent <command>\n\nCommands:\n")
+	_, _ = io.WriteString(w, "agent CLI\n\nUsage:\n  agent <command> [flags]\n\nCommands:\n")
 	commands := make([]string, 0, len(commandHandlers()))
 	for name := range commandHandlers() {
 		commands = append(commands, name)
@@ -116,18 +184,26 @@ func writeHelp(w io.Writer) {
 		line := ""
 		switch name {
 		case "login":
-			line = "  login        Authenticate this device via browser flow\n"
+			line = "  login        Start browser login and persist session\n"
 		case "enroll":
-			line = "  enroll       Exchange bootstrap credentials for node identity\n"
+			line = "  enroll       Exchange bootstrap token and persist node identity\n"
 		case "run-client":
-			line = "  run-client   Run local client runtime mode\n"
+			line = "  run-client   Run local client runtime mode with startup preflight\n"
 		case "run-server":
-			line = "  run-server   Run remote server runtime mode\n"
+			line = "  run-server   Run remote server runtime mode with startup preflight\n"
 		case "status":
-			line = "  status       Print runtime status and active mappings\n"
+			line = "  status       Print runtime status in human or JSON format\n"
 		case "diagnostics":
-			line = "  diagnostics  Print runtime diagnostics bundle\n"
+			line = "  diagnostics  Print diagnostics bundle in human or JSON format\n"
 		}
 		_, _ = io.WriteString(w, line)
 	}
+	_, _ = io.WriteString(w, "\nExit codes:\n  0 success\n  1 generic failure\n  2 usage error\n  3 auth required\n  4 conflict\n  5 unavailable\n  6 preflight failed\n")
+}
+
+func firstError(existing error, next error) error {
+	if existing != nil {
+		return existing
+	}
+	return next
 }
