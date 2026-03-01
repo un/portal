@@ -31,9 +31,14 @@ Primary board name: `l4-tunnel-slo`.
    - Use to distinguish expected denies from regressions.
 
 3. **Reconnect churn**
+    - Query:
+    - `sum(rate(tunnel_reconnect_attempt_total[5m])) by (reason, outcome)`
+    - Watch for bursty retry patterns after deploys.
+
+4. **Auth failure rate**
    - Query:
-   - `sum(rate(tunnel_reconnect_attempt_total[5m])) by (reason, outcome)`
-   - Watch for bursty retry patterns after deploys.
+   - `sum(rate(tunnel_auth_fail_total[5m])) by (component, reason)`
+   - Distinguishes auth regressions from transport failures.
 
 ## Row 3: Session health
 
@@ -46,9 +51,31 @@ Primary board name: `l4-tunnel-slo`.
    - `sum(rate(tunnel_session_state_transitions_total{from_state="WARM_IDLE",to_state="ACTIVE"}[10m])) / clamp_min(sum(rate(tunnel_session_state_transitions_total{to_state="ACTIVE"}[10m])), 1)`
 
 3. **Open vs close balance**
+    - Query:
+    - `sum(rate(relay_open_total[5m])) - sum(rate(relay_close_total[5m]))`
+    - Non-zero drift may indicate leaked streams.
+
+4. **Drain activity by source**
    - Query:
-   - `sum(rate(relay_open_total[5m])) - sum(rate(relay_close_total[5m]))`
-   - Non-zero drift may indicate leaked streams.
+   - `sum(rate(tunnel_drain_events_total[5m])) by (source)`
+   - Surges in `token.revoke`/`policy.change` should correlate with expected security events.
+
+## Row 4: Control-plane and diagnostics posture
+
+1. **Subscription lag (p95)**
+   - Query:
+   - `histogram_quantile(0.95, sum(rate(tunnel_subscription_lag_seconds_bucket[10m])) by (le))`
+   - Alerts when replay lag grows during control-plane degradation.
+
+2. **Diagnostics bundle failures**
+   - Query:
+   - `sum(rate(agent_diagnostics_bundle_total{result="failure"}[10m]))`
+   - Highlights broken operator evidence capture paths.
+
+3. **Diagnostics success/failure ratio**
+   - Query:
+   - `sum(rate(agent_diagnostics_bundle_total{result="success"}[10m])) / clamp_min(sum(rate(agent_diagnostics_bundle_total[10m])), 1)`
+   - Should stay near `1.0`; sustained drops imply tooling regressions.
 
 ## Operational filters
 

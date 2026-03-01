@@ -20,6 +20,10 @@ This contract defines the metrics consumed by dashboards and alerts.
 | `tunnel_reconnect_attempt_total` | counter | Reconnect attempts labeled by reason/outcome. | agent-runtime |
 | `tunnel_session_state_transitions_total` | counter | State transitions (`CONNECTING`, `ACTIVE`, `WARM_IDLE`, `DRAINING`, `ERROR_BACKOFF`). | agent-runtime |
 | `tunnel_policy_deny_total` | counter | Denies by reason (`policy_denied`, `route_tenant_mismatch`, etc). | relay + control-plane |
+| `tunnel_auth_fail_total` | counter | Auth/session validation failures by component/reason (`runtime`, `relay`, `web`). | security-ops + platform |
+| `tunnel_subscription_lag_seconds` | gauge | Subscription lag between last acknowledged cursor and head revision. | agent-runtime + relay |
+| `tunnel_drain_events_total` | counter | Drain-trigger events by source (`token.revoke`, `policy.change`, `drain.signal`, `manual`). | agent-runtime + relay |
+| `agent_diagnostics_bundle_total` | counter | Diagnostics bundle generation attempts by result (`success`, `failure`). | agent-runtime |
 
 ## Labeling rules
 

@@ -901,7 +901,7 @@
         "Queries use canonical metric names",
         "On-call can triage common incidents"
       ],
-      "completed": false
+      "completed": true
     },
     {
       "serial": 75,
