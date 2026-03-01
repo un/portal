@@ -85,6 +85,15 @@ func (p *BackendControlPlane) Subscribe(ctx context.Context, cursor string) (<-c
 				if !ok {
 					return
 				}
+				if shouldDrainForTopic(event.Topic) {
+					update := MappingUpdate{Topic: event.Topic, Version: event.Version, Revision: parseEventRevision(event.Version), Drain: true}
+					select {
+					case out <- update:
+					case <-ctx.Done():
+						return
+					}
+					continue
+				}
 				if !strings.HasPrefix(event.Topic, "active-port.") {
 					continue
 				}
@@ -220,4 +229,12 @@ func normalizeSubscriptionScope(scope controlbackend.SubscriptionScope) controlb
 		NetworkID: strings.ToLower(strings.TrimSpace(scope.NetworkID)),
 		NodeID:    strings.ToLower(strings.TrimSpace(scope.NodeID)),
 	}
+}
+
+func parseEventRevision(version string) uint64 {
+	value, err := strconv.ParseUint(strings.TrimSpace(version), 10, 64)
+	if err != nil {
+		return 0
+	}
+	return value
 }

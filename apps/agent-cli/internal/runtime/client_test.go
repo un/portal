@@ -2,6 +2,7 @@ package runtime
 
 import (
 	"context"
+	"errors"
 	"fmt"
 	"sync"
 	"testing"
@@ -114,6 +115,17 @@ func (p *replayControlPlane) Subscribe(ctx context.Context, cursor string) (<-ch
 type captureBindManager struct {
 	mu        sync.Mutex
 	snapshots [][]Mapping
+}
+
+type captureAuditor struct {
+	mu     sync.Mutex
+	events []RevocationAuditEvent
+}
+
+func (a *captureAuditor) RecordRevocation(event RevocationAuditEvent) {
+	a.mu.Lock()
+	defer a.mu.Unlock()
+	a.events = append(a.events, event)
 }
 
 func (m *captureBindManager) ApplyMappings(_ context.Context, mappings []Mapping) error {
@@ -293,5 +305,62 @@ func TestClientRuntimeReconnectReplayRecoversMissedUpdatesWithoutDuplicates(t *t
 	last := binder.snapshots[len(binder.snapshots)-1]
 	if len(last) != 1 || last[0].LocalPort != 3001 {
 		t.Fatalf("expected final replayed mapping at local port 3001, got %+v", last)
+	}
+}
+
+func TestClientRuntimeRevocationEventTriggersDrainAndBlocksNewStreams(t *testing.T) {
+	plane := &fakeControlPlane{mappings: []Mapping{{ID: "map-revoke", LocalPort: 3200}}}
+	binder := &fakeBindManager{}
+	drainer := NewDrainController()
+	auditor := &captureAuditor{}
+
+	runtime := &ClientRuntime{ControlPlane: plane, BindManager: binder, SyncInterval: 50 * time.Millisecond, Drainer: drainer, Auditor: auditor}
+
+	ctx, cancel := context.WithCancel(context.Background())
+	errCh := make(chan error, 1)
+	go func() {
+		errCh <- runtime.Run(ctx, auth.Session{AccessToken: "token", RefreshToken: "refresh", Identity: controlbackend.Identity{Subject: "user-1"}})
+	}()
+
+	deadline := time.Now().Add(100 * time.Millisecond)
+	for {
+		plane.mu.Lock()
+		if plane.subscribeCalls > 0 {
+			if plane.events != nil {
+				plane.events <- MappingUpdate{Topic: "token.revoke", Version: "9", Revision: 9, Drain: true}
+			}
+			plane.mu.Unlock()
+			break
+		}
+		plane.mu.Unlock()
+		if time.Now().After(deadline) {
+			cancel()
+			t.Fatalf("runtime did not subscribe before deadline")
+		}
+		time.Sleep(time.Millisecond)
+	}
+
+	select {
+	case err := <-errCh:
+		if err != nil {
+			t.Fatalf("runtime returned error: %v", err)
+		}
+	case <-time.After(100 * time.Millisecond):
+		cancel()
+		t.Fatalf("runtime did not exit after revocation event")
+	}
+
+	err := runtime.OnLocalConnection(context.Background(), Mapping{ID: "map-revoke", LocalPort: 3200})
+	if !errors.Is(err, ErrDraining) {
+		t.Fatalf("expected ErrDraining after revocation, got %v", err)
+	}
+
+	auditor.mu.Lock()
+	defer auditor.mu.Unlock()
+	if len(auditor.events) == 0 {
+		t.Fatalf("expected revocation audit event")
+	}
+	if auditor.events[0].Topic != "token.revoke" {
+		t.Fatalf("unexpected audit topic: %+v", auditor.events[0])
 	}
 }

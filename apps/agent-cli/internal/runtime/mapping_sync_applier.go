@@ -10,6 +10,9 @@ type MappingUpdate struct {
 	LocalPort uint16
 	Revision  uint64
 	Deleted   bool
+	Topic     string
+	Version   string
+	Drain     bool
 }
 
 type mappingState struct {

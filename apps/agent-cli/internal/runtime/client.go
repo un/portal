@@ -36,6 +36,8 @@ type ClientRuntime struct {
 	Connector    *OnDemandConnector
 	Reconnector  *Reconnector
 	CursorStore  SubscriptionCursorStore
+	Drainer      *DrainController
+	Auditor      RevocationAuditor
 }
 
 func (r *ClientRuntime) Run(ctx context.Context, session auth.Session) error {
@@ -56,6 +58,9 @@ func (r *ClientRuntime) Run(ctx context.Context, session auth.Session) error {
 	}
 	if r.CursorStore == nil {
 		r.CursorStore = NewCredentialCursorStore(nil)
+	}
+	if r.Drainer == nil {
+		r.Drainer = NewDrainController()
 	}
 	if closer, ok := r.BindManager.(interface{ Close() error }); ok {
 		defer func() {
@@ -112,6 +117,16 @@ func (r *ClientRuntime) Run(ctx context.Context, session auth.Session) error {
 					}
 				}
 			}
+			if update.Drain {
+				r.Drainer.StartDrain()
+				if r.Auditor != nil {
+					r.Auditor.RecordRevocation(RevocationAuditEvent{Topic: update.Topic, Action: "start_drain"})
+				}
+				if err := r.Drainer.Wait(ctx); err != nil && !errors.Is(err, context.Canceled) {
+					return err
+				}
+				return nil
+			}
 			snapshot, changed := r.Applier.ApplyUpdate(update)
 			if !changed {
 				continue
@@ -140,6 +155,12 @@ func (r *ClientRuntime) subscribeWithReconnect(ctx context.Context, cursor strin
 }
 
 func (r *ClientRuntime) OnLocalConnection(ctx context.Context, mapping Mapping) error {
+	if r.Drainer != nil {
+		if err := r.Drainer.BeginStream(); err != nil {
+			return err
+		}
+		defer r.Drainer.EndStream()
+	}
 	if r.Connector == nil {
 		return nil
 	}
