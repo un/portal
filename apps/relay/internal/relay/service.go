@@ -6,7 +6,12 @@ import (
 	"fmt"
 	"net"
 	"net/http"
+	"strings"
 	"sync"
+
+	controlbackend "github.com/un/portal/packages/control-backend"
+	"github.com/un/portal/packages/control-backend/mock"
+	backendruntime "github.com/un/portal/packages/control-backend/runtime"
 )
 
 type LifecycleHooks struct {
@@ -17,6 +22,9 @@ type LifecycleHooks struct {
 type Service struct {
 	config Config
 	hooks  LifecycleHooks
+
+	backend       controlbackend.ControlBackend
+	authHandshake *AuthHandshake
 
 	relayServer   *http.Server
 	metricsServer *http.Server
@@ -32,14 +40,33 @@ type Service struct {
 }
 
 func NewService(config Config, hooks LifecycleHooks) (*Service, error) {
+	return NewServiceWithDeps(config, hooks, ServiceDeps{})
+}
+
+type ServiceDeps struct {
+	Backend controlbackend.ControlBackend
+}
+
+func NewServiceWithDeps(config Config, hooks LifecycleHooks, deps ServiceDeps) (*Service, error) {
 	if err := config.Validate(); err != nil {
 		return nil, err
 	}
 
-	service := &Service{
-		config: config,
-		hooks:  hooks,
+	backend := deps.Backend
+	if backend == nil {
+		var err error
+		backend, err = newControlBackend(config.BackendConfig)
+		if err != nil {
+			return nil, fmt.Errorf("construct control backend: %w", err)
+		}
 	}
+
+	service := &Service{
+		config:  config,
+		hooks:   hooks,
+		backend: backend,
+	}
+	service.authHandshake = NewAuthHandshake(service.backend)
 
 	service.relayServer = &http.Server{
 		Handler:           service.relayMux(),
@@ -51,6 +78,27 @@ func NewService(config Config, hooks LifecycleHooks) (*Service, error) {
 	}
 
 	return service, nil
+}
+
+func newControlBackend(config backendruntime.Config) (controlbackend.ControlBackend, error) {
+	return backendruntime.NewBackend(config, backendruntime.FactoryOptions{
+		MockFactory: func(config backendruntime.Config) (controlbackend.ControlBackend, error) {
+			storage := mock.NewStorage()
+			if token := strings.TrimSpace(config.ControlToken); token != "" {
+				if err := storage.LoadFixture(mock.Fixture{Identities: []mock.IdentityFixture{{
+					Token: token,
+					Identity: controlbackend.Identity{
+						OrgID:   "org-mock",
+						NodeID:  "node-mock-relay",
+						Subject: "relay-mock",
+					},
+				}}}); err != nil {
+					return nil, err
+				}
+			}
+			return storage, nil
+		},
+	})
 }
 
 func (s *Service) Run(ctx context.Context) error {

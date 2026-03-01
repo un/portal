@@ -7,6 +7,8 @@ import (
 	"sync/atomic"
 	"testing"
 	"time"
+
+	backendruntime "github.com/un/portal/packages/control-backend/runtime"
 )
 
 func TestConfigValidate(t *testing.T) {
@@ -90,6 +92,72 @@ func TestServiceLifecycleHooks(t *testing.T) {
 	}
 	if !stopped.Load() {
 		t.Fatalf("expected stop hook to run")
+	}
+}
+
+func TestServiceConstructsControlBackendFromConfig(t *testing.T) {
+	t.Parallel()
+
+	cfg := DefaultConfig()
+	cfg.BindAddr = "127.0.0.1:0"
+	cfg.MetricsAddr = "127.0.0.1:0"
+	cfg.BackendConfig = backendruntime.Config{
+		Mode:         backendruntime.ModeMock,
+		Endpoint:     "http://localhost:3210",
+		ControlToken: "mock-token",
+		ClientID:     "relay-test",
+		Timeouts: backendruntime.TimeoutPolicy{
+			Query:            time.Second,
+			Mutation:         time.Second,
+			SubscriptionOpen: time.Second,
+			Health:           time.Second,
+		},
+		Reconnect: backendruntime.ReconnectPolicy{
+			InitialBackoff: 10 * time.Millisecond,
+			MaxBackoff:     time.Second,
+			MaxAttempts:    1,
+			JitterFraction: 0,
+		},
+	}
+
+	service, err := NewService(cfg, LifecycleHooks{})
+	if err != nil {
+		t.Fatalf("new service: %v", err)
+	}
+
+	if service.backend == nil {
+		t.Fatalf("expected control backend to be wired")
+	}
+	if service.authHandshake == nil {
+		t.Fatalf("expected auth handshake to be wired")
+	}
+}
+
+func TestServiceRejectsInvalidControlBackendConfig(t *testing.T) {
+	t.Parallel()
+
+	cfg := DefaultConfig()
+	cfg.BackendConfig = backendruntime.Config{
+		Mode:         backendruntime.ModeLive,
+		Endpoint:     "https://convex.example",
+		ControlToken: "",
+		ClientID:     "relay-test",
+		Timeouts: backendruntime.TimeoutPolicy{
+			Query:            time.Second,
+			Mutation:         time.Second,
+			SubscriptionOpen: time.Second,
+			Health:           time.Second,
+		},
+		Reconnect: backendruntime.ReconnectPolicy{
+			InitialBackoff: 10 * time.Millisecond,
+			MaxBackoff:     time.Second,
+			MaxAttempts:    1,
+			JitterFraction: 0,
+		},
+	}
+
+	if _, err := NewService(cfg, LifecycleHooks{}); err == nil {
+		t.Fatalf("expected invalid live backend config error")
 	}
 }
 

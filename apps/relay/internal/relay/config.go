@@ -5,6 +5,8 @@ import (
 	"net"
 	"os"
 	"time"
+
+	backendruntime "github.com/un/portal/packages/control-backend/runtime"
 )
 
 const (
@@ -19,14 +21,20 @@ type Config struct {
 	MetricsAddr       string
 	ShutdownTimeout   time.Duration
 	ReadHeaderTimeout time.Duration
+	BackendConfig     backendruntime.Config
 }
 
 func DefaultConfig() Config {
+	backendConfig, _ := backendruntime.LoadConfigFromEnv(func(string) (string, bool) {
+		return "", false
+	})
+
 	return Config{
 		BindAddr:          defaultBindAddr,
 		MetricsAddr:       defaultMetricsAddr,
 		ShutdownTimeout:   defaultShutdownTimeout,
 		ReadHeaderTimeout: defaultReadHeaderTimeout,
+		BackendConfig:     backendConfig,
 	}
 }
 
@@ -38,6 +46,12 @@ func LoadConfigFromEnv() (Config, error) {
 	if v := os.Getenv("RELAY_METRICS_ADDR"); v != "" {
 		cfg.MetricsAddr = v
 	}
+
+	backendConfig, err := backendruntime.LoadConfig()
+	if err != nil {
+		return Config{}, fmt.Errorf("load control backend config: %w", err)
+	}
+	cfg.BackendConfig = backendConfig
 
 	if err := cfg.Validate(); err != nil {
 		return Config{}, err
@@ -58,6 +72,38 @@ func (c Config) Validate() error {
 	}
 	if c.ReadHeaderTimeout <= 0 {
 		return fmt.Errorf("read header timeout must be positive")
+	}
+	if _, err := backendruntime.LoadConfigFromEnv(func(key string) (string, bool) {
+		switch key {
+		case "CONTROL_BACKEND_MODE":
+			return string(c.BackendConfig.Mode), true
+		case "CONTROL_BACKEND_ENDPOINT":
+			return c.BackendConfig.Endpoint, true
+		case "CONTROL_BACKEND_TOKEN":
+			return c.BackendConfig.ControlToken, true
+		case "CONTROL_BACKEND_CLIENT_ID":
+			return c.BackendConfig.ClientID, true
+		case "CONTROL_BACKEND_QUERY_TIMEOUT":
+			return c.BackendConfig.Timeouts.Query.String(), true
+		case "CONTROL_BACKEND_MUTATION_TIMEOUT":
+			return c.BackendConfig.Timeouts.Mutation.String(), true
+		case "CONTROL_BACKEND_SUBSCRIPTION_OPEN_TIMEOUT":
+			return c.BackendConfig.Timeouts.SubscriptionOpen.String(), true
+		case "CONTROL_BACKEND_HEALTH_TIMEOUT":
+			return c.BackendConfig.Timeouts.Health.String(), true
+		case "CONTROL_BACKEND_RECONNECT_INITIAL_BACKOFF":
+			return c.BackendConfig.Reconnect.InitialBackoff.String(), true
+		case "CONTROL_BACKEND_RECONNECT_MAX_BACKOFF":
+			return c.BackendConfig.Reconnect.MaxBackoff.String(), true
+		case "CONTROL_BACKEND_RECONNECT_MAX_ATTEMPTS":
+			return fmt.Sprintf("%d", c.BackendConfig.Reconnect.MaxAttempts), true
+		case "CONTROL_BACKEND_RECONNECT_JITTER":
+			return fmt.Sprintf("%g", c.BackendConfig.Reconnect.JitterFraction), true
+		default:
+			return "", false
+		}
+	}); err != nil {
+		return fmt.Errorf("invalid control backend config: %w", err)
 	}
 	return nil
 }
