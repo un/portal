@@ -8,6 +8,14 @@ Use this shared file for learnings that impact more than one track.
 
 Template:
 
+## 2026-02-28 - M5 handoff evidence is strongest with completion-flag diffing and focused relay gate reruns
+
+- Agent/Track: relay-data-plane
+- Context: Milestone M5 handoff verification for steps 47-56.
+- Learning: Comparing `steps.json` completion flags against `main` catches accidental scope toggles reliably, and pairing that with focused relay gates (open/data/close/deny/revoke, load-limit regression, TLS/mTLS positive+negative) provides higher-confidence integration readiness than package-wide tests alone.
+- Action taken: Confirmed only `47-56` completion flips, reran targeted relay suites plus broader relay package tests, and validated clean post-run workspace.
+- Follow-up: M6/M7/M8 handoffs should keep this dual pattern (scope-diff audit + focused gate reruns) and explicitly report whether live-gated lanes exist.
+
 ## 2026-02-28 - M5 relay runtime now enforces revoke-aware stream deny with canonical telemetry
 
 - Agent/Track: relay-data-plane
