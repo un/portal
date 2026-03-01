@@ -9,6 +9,7 @@ import (
 	"io"
 	"net"
 	"net/http"
+	"sort"
 	"strings"
 	"sync"
 	"time"
@@ -36,6 +37,7 @@ type Service struct {
 	forwarder     *DataForwarder
 	warmIdle      *WarmIdleCache
 	cleanup       *CleanupScheduler
+	observer      *InMemoryObserver
 
 	streamMu      sync.Mutex
 	activeStreams map[string]*activeRelayStream
@@ -59,6 +61,7 @@ type Service struct {
 
 	auditMu          sync.Mutex
 	openStreamAudits []OpenStreamAuditEvent
+	denyReasonCounts map[string]int64
 
 	metricsMu            sync.Mutex
 	forwardFrameTotal    int64
@@ -68,6 +71,7 @@ type Service struct {
 	sessionEvictionTotal int64
 	warmEvictionTotal    int64
 	streamEvictionTotal  int64
+	reconnectTotal       int64
 }
 
 type activeRelayStream struct {
@@ -107,11 +111,13 @@ func NewServiceWithDeps(config Config, hooks LifecycleHooks, deps ServiceDeps) (
 		sessions: NewSessionRegistry(SessionRegistryConfig{
 			HeartbeatTimeout: config.HeartbeatTimeout,
 		}),
-		routes:        NewRouteTable(),
-		streams:       NewStreamRegistry(),
-		forwarder:     NewDataForwarder(),
-		warmIdle:      NewWarmIdleCache(config.WarmIdleTimeout),
-		activeStreams: map[string]*activeRelayStream{},
+		routes:           NewRouteTable(),
+		streams:          NewStreamRegistry(),
+		forwarder:        NewDataForwarder(),
+		warmIdle:         NewWarmIdleCache(config.WarmIdleTimeout),
+		observer:         NewInMemoryObserver(),
+		activeStreams:    map[string]*activeRelayStream{},
+		denyReasonCounts: map[string]int64{},
 	}
 	service.cleanup = NewCleanupScheduler(CleanupSchedulerConfig{
 		Interval:           config.CleanupInterval,
@@ -157,6 +163,13 @@ func newControlBackend(config backendruntime.Config) (controlbackend.ControlBack
 func (s *Service) RecordOpenStreamAudit(event OpenStreamAuditEvent) {
 	s.auditMu.Lock()
 	s.openStreamAudits = append(s.openStreamAudits, event)
+	if event.Outcome == "deny" {
+		reason := event.Reason
+		if reason == "" {
+			reason = "unknown"
+		}
+		s.denyReasonCounts[reason]++
+	}
 	s.auditMu.Unlock()
 }
 
@@ -165,6 +178,16 @@ func (s *Service) OpenStreamAudits() []OpenStreamAuditEvent {
 	defer s.auditMu.Unlock()
 	out := make([]OpenStreamAuditEvent, len(s.openStreamAudits))
 	copy(out, s.openStreamAudits)
+	return out
+}
+
+func (s *Service) denyMetricsSnapshot() map[string]int64 {
+	s.auditMu.Lock()
+	defer s.auditMu.Unlock()
+	out := make(map[string]int64, len(s.denyReasonCounts))
+	for reason, count := range s.denyReasonCounts {
+		out[reason] = count
+	}
 	return out
 }
 
@@ -272,6 +295,7 @@ func (s *Service) metricsMux() *http.ServeMux {
 		w.WriteHeader(http.StatusOK)
 		_, _ = w.Write([]byte("ok"))
 	})
+	mux.HandleFunc("/metrics", s.handleMetrics)
 	return mux
 }
 
@@ -280,6 +304,99 @@ func (s *Service) serve(server *http.Server, listener net.Listener) {
 	if err != nil && !errors.Is(err, http.ErrServerClosed) {
 		return
 	}
+}
+
+var openLatencyHistogramBuckets = []float64{0.005, 0.01, 0.025, 0.05, 0.1, 0.25, 0.5, 1, 2, 5}
+
+func (s *Service) handleMetrics(w http.ResponseWriter, req *http.Request) {
+	if req.Method != http.MethodGet {
+		w.WriteHeader(http.StatusMethodNotAllowed)
+		return
+	}
+
+	w.Header().Set("Content-Type", "text/plain; version=0.0.4; charset=utf-8")
+	_, _ = io.WriteString(w, s.renderMetrics())
+}
+
+func (s *Service) renderMetrics() string {
+	metrics, _, _, latencies := s.observer.Snapshot()
+	denyByReason := s.denyMetricsSnapshot()
+
+	s.metricsMu.Lock()
+	forwardFrameTotal := s.forwardFrameTotal
+	forwardPayloadBytes := s.forwardPayloadBytes
+	forwardCloseTotal := s.forwardCloseTotal
+	forwardRequestErrors := s.forwardRequestErrors
+	sessionEvictionTotal := s.sessionEvictionTotal
+	warmEvictionTotal := s.warmEvictionTotal
+	streamEvictionTotal := s.streamEvictionTotal
+	reconnectTotal := s.reconnectTotal
+	s.metricsMu.Unlock()
+
+	var builder strings.Builder
+	builder.WriteString("# TYPE relay_open_total counter\n")
+	fmt.Fprintf(&builder, "relay_open_total %d\n", metrics[MetricOpenTotal])
+	builder.WriteString("# TYPE relay_close_total counter\n")
+	fmt.Fprintf(&builder, "relay_close_total %d\n", metrics[MetricCloseTotal])
+	builder.WriteString("# TYPE relay_error_total counter\n")
+	fmt.Fprintf(&builder, "relay_error_total %d\n", metrics[MetricErrorTotal])
+	builder.WriteString("# TYPE relay_forward_frames_total counter\n")
+	fmt.Fprintf(&builder, "relay_forward_frames_total %d\n", forwardFrameTotal)
+	builder.WriteString("# TYPE relay_forward_payload_bytes_total counter\n")
+	fmt.Fprintf(&builder, "relay_forward_payload_bytes_total %d\n", forwardPayloadBytes)
+	builder.WriteString("# TYPE relay_forward_close_total counter\n")
+	fmt.Fprintf(&builder, "relay_forward_close_total %d\n", forwardCloseTotal)
+	builder.WriteString("# TYPE relay_forward_request_errors_total counter\n")
+	fmt.Fprintf(&builder, "relay_forward_request_errors_total %d\n", forwardRequestErrors)
+	builder.WriteString("# TYPE relay_reconnect_total counter\n")
+	fmt.Fprintf(&builder, "relay_reconnect_total %d\n", reconnectTotal)
+	builder.WriteString("# TYPE relay_cleanup_evicted_sessions_total counter\n")
+	fmt.Fprintf(&builder, "relay_cleanup_evicted_sessions_total %d\n", sessionEvictionTotal)
+	builder.WriteString("# TYPE relay_cleanup_evicted_warm_entries_total counter\n")
+	fmt.Fprintf(&builder, "relay_cleanup_evicted_warm_entries_total %d\n", warmEvictionTotal)
+	builder.WriteString("# TYPE relay_cleanup_evicted_streams_total counter\n")
+	fmt.Fprintf(&builder, "relay_cleanup_evicted_streams_total %d\n", streamEvictionTotal)
+	builder.WriteString("# TYPE tunnel_policy_deny_total counter\n")
+
+	reasons := make([]string, 0, len(denyByReason))
+	for reason := range denyByReason {
+		reasons = append(reasons, reason)
+	}
+	sort.Strings(reasons)
+	for _, reason := range reasons {
+		fmt.Fprintf(&builder, "tunnel_policy_deny_total{reason=\"%s\"} %d\n", promLabelEscape(reason), denyByReason[reason])
+	}
+
+	builder.WriteString("# TYPE relay_open_latency_seconds histogram\n")
+	latencySeconds := make([]float64, 0, len(latencies))
+	for _, latency := range latencies {
+		latencySeconds = append(latencySeconds, latency.Seconds())
+	}
+	sort.Float64s(latencySeconds)
+
+	cumulative := 0
+	for _, bound := range openLatencyHistogramBuckets {
+		for cumulative < len(latencySeconds) && latencySeconds[cumulative] <= bound {
+			cumulative++
+		}
+		fmt.Fprintf(&builder, "relay_open_latency_seconds_bucket{le=\"%.3f\"} %d\n", bound, cumulative)
+	}
+	fmt.Fprintf(&builder, "relay_open_latency_seconds_bucket{le=\"+Inf\"} %d\n", len(latencySeconds))
+
+	var sum float64
+	for _, seconds := range latencySeconds {
+		sum += seconds
+	}
+	fmt.Fprintf(&builder, "relay_open_latency_seconds_sum %.6f\n", sum)
+	fmt.Fprintf(&builder, "relay_open_latency_seconds_count %d\n", len(latencySeconds))
+
+	return builder.String()
+}
+
+func promLabelEscape(value string) string {
+	value = strings.ReplaceAll(value, "\\", "\\\\")
+	value = strings.ReplaceAll(value, "\"", "\\\"")
+	return value
 }
 
 type sessionOpenRequestJSON struct {
@@ -435,6 +552,12 @@ func (s *Service) handleSessionOpen(w http.ResponseWriter, req *http.Request) {
 		return
 	}
 
+	if s.hasSessionForIdentity(authSession.Identity) {
+		s.metricsMu.Lock()
+		s.reconnectTotal++
+		s.metricsMu.Unlock()
+	}
+
 	leaseTTL := s.config.SessionLeaseTTL
 	if body.LeaseTTLSeconds > 0 {
 		leaseTTL = time.Duration(body.LeaseTTLSeconds) * time.Second
@@ -533,6 +656,16 @@ func (s *Service) handleSessionList(w http.ResponseWriter, req *http.Request) {
 	writeJSON(w, http.StatusOK, sessionListResponseJSON{Sessions: items})
 }
 
+func (s *Service) hasSessionForIdentity(identity controlbackend.Identity) bool {
+	sessions := s.sessions.List()
+	for _, session := range sessions {
+		if session.Identity.OrgID == identity.OrgID && session.Identity.NodeID == identity.NodeID && session.Identity.Subject == identity.Subject {
+			return true
+		}
+	}
+	return false
+}
+
 type routeKeyJSON struct {
 	OrgID        string `json:"org_id"`
 	NetworkID    string `json:"network_id"`
@@ -601,6 +734,7 @@ func (s *Service) handleOpenStream(w http.ResponseWriter, req *http.Request) {
 		},
 		Direction: StreamDirection(body.Direction),
 	}
+	openStartedAt := time.Now()
 
 	result, err := s.openHandler.Open(req.Context(), openRequest)
 	if err != nil && errors.Is(err, ErrOpenRouteNotFound) {
@@ -629,6 +763,11 @@ func (s *Service) handleOpenStream(w http.ResponseWriter, req *http.Request) {
 		case errors.Is(err, ErrOpenSessionNotFound):
 			status = http.StatusUnauthorized
 		}
+		tenantID := ""
+		if session, ok := s.sessions.Get(body.SessionID); ok {
+			tenantID = session.TenantID
+		}
+		s.observer.RecordError(tenantID, openRequest.RouteKey, wrapped)
 		writeBackendError(w, status, wrapped, nil)
 		return
 	}
@@ -636,9 +775,13 @@ func (s *Service) handleOpenStream(w http.ResponseWriter, req *http.Request) {
 	_, _ = s.warmIdle.Put(result.ResolvedRoute.Key, result.ToSessionID)
 
 	if err := s.startStreamForwarder(result); err != nil {
+		s.observer.RecordError(result.RequesterTenant, result.ResolvedRoute.Key, err)
 		writeBackendError(w, http.StatusInternalServerError, controlbackend.NewBackendError("relay.openStream", controlbackend.ErrorUnavailable, "start stream forwarding failed", err), nil)
 		return
 	}
+
+	s.observer.RecordOpen(result.RequesterTenant, result.StreamID, result.ResolvedRoute.Key)
+	s.observer.RecordLatency("open_latency", time.Since(openStartedAt), result.RequesterTenant, result.ResolvedRoute.Key)
 
 	writeJSON(w, http.StatusOK, openStreamResponseJSON{
 		StreamID:      result.StreamID,
@@ -734,6 +877,7 @@ func (s *Service) handleStreamData(w http.ResponseWriter, req *http.Request) {
 	if len(payload) > 0 {
 		if _, err := writeConn.Write(payload); err != nil {
 			s.recordForwardError()
+			s.observer.RecordError(stream.result.RequesterTenant, stream.result.ResolvedRoute.Key, err)
 			writeBackendError(w, http.StatusBadGateway, controlbackend.NewBackendError("relay.streamData", controlbackend.ErrorUnavailable, "write payload failed", err), nil)
 			return
 		}
@@ -742,6 +886,7 @@ func (s *Service) handleStreamData(w http.ResponseWriter, req *http.Request) {
 	if body.EndOfStream {
 		if err := halfCloseConn(writeConn); err != nil {
 			s.recordForwardError()
+			s.observer.RecordError(stream.result.RequesterTenant, stream.result.ResolvedRoute.Key, err)
 			writeBackendError(w, http.StatusBadGateway, controlbackend.NewBackendError("relay.streamData", controlbackend.ErrorUnavailable, "half-close stream failed", err), nil)
 			return
 		}
@@ -752,11 +897,13 @@ func (s *Service) handleStreamData(w http.ResponseWriter, req *http.Request) {
 		case readErr := <-readErrCh:
 			if readErr != nil {
 				s.recordForwardError()
+				s.observer.RecordError(stream.result.RequesterTenant, stream.result.ResolvedRoute.Key, readErr)
 				writeBackendError(w, http.StatusBadGateway, controlbackend.NewBackendError("relay.streamData", controlbackend.ErrorUnavailable, "read forwarded payload failed", readErr), nil)
 				return
 			}
 		case <-time.After(2 * time.Second):
 			s.recordForwardError()
+			s.observer.RecordError(stream.result.RequesterTenant, stream.result.ResolvedRoute.Key, controlbackend.NewBackendError("relay.streamData", controlbackend.ErrorTimeout, "forwarding timeout", nil))
 			writeBackendError(w, http.StatusGatewayTimeout, controlbackend.NewBackendError("relay.streamData", controlbackend.ErrorTimeout, "forwarding timeout", nil), nil)
 			return
 		}
@@ -800,6 +947,7 @@ func (s *Service) handleStreamClose(w http.ResponseWriter, req *http.Request) {
 	}
 
 	if err := s.closeActiveStream(body.StreamID, stream, body.Reason); err != nil {
+		s.observer.RecordError(stream.result.RequesterTenant, stream.result.ResolvedRoute.Key, err)
 		writeBackendError(w, http.StatusBadGateway, controlbackend.NewBackendError("relay.streamClose", controlbackend.ErrorUnavailable, "close stream failed", err), nil)
 		return
 	}
@@ -876,6 +1024,7 @@ func (s *Service) closeActiveStream(streamID string, stream *activeRelayStream, 
 	}
 
 	s.streams.MarkClosed(streamID)
+	s.observer.RecordClose(stream.result.RequesterTenant, streamID, stream.result.ResolvedRoute.Key)
 	s.recordForwardClose()
 
 	s.streamMu.Lock()
