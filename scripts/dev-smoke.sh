@@ -7,10 +7,19 @@ echo "go build smoke"
 go build "$ROOT_DIR/apps/relay" "$ROOT_DIR/apps/agent-cli"
 
 echo "web lint/typecheck/test/build smoke"
-zsh -lic "cd '$ROOT_DIR' && pnpm lint && pnpm typecheck && pnpm test && pnpm build"
+(
+  cd "$ROOT_DIR"
+  bash "$ROOT_DIR/scripts/pnpmw.sh" lint
+  bash "$ROOT_DIR/scripts/pnpmw.sh" typecheck
+  bash "$ROOT_DIR/scripts/pnpmw.sh" test
+  bash "$ROOT_DIR/scripts/pnpmw.sh" build
+)
 
 echo "protocol contract smoke"
-zsh -lic "cd '$ROOT_DIR' && pnpm test:protocol"
+(
+  cd "$ROOT_DIR"
+  bash "$ROOT_DIR/scripts/pnpmw.sh" test:protocol
+)
 
 echo "startup smoke"
 bash "$ROOT_DIR/scripts/dev-up.sh" --check

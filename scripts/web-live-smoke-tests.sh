@@ -19,4 +19,4 @@ if [[ -z "${LIVE_WEB_ACCESS_TOKEN:-}" && -z "${LIVE_CONTROL_BACKEND_TOKEN:-}" ]]
 fi
 
 echo "Running web live smoke contract test"
-zsh -lic "cd '$ROOT_DIR' && pnpm --filter @portal/web test -- src/lib/web-live-contract-smoke.test.ts"
+(cd "$ROOT_DIR" && bash "$ROOT_DIR/scripts/pnpmw.sh" --filter @portal/web test -- src/lib/web-live-contract-smoke.test.ts)
