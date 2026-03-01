@@ -455,21 +455,26 @@ func (s *Service) emitAudit(action, outcome, reason, sessionID, streamID, tenant
 	if outcome == "" {
 		outcome = "info"
 	}
-	if reason == "" {
-		reason = "none"
+	normalizedReason := normalizeRelayAuditReason(reason)
+	topic := action
+	if strings.Contains(normalizedReason, ".") {
+		topic = normalizedReason
 	}
 
 	ctx := TenantSafeContext(tenantID, routeKey)
 	s.auditEmitter.Emit(RelayAuditEvent{
-		Action:     action,
-		Outcome:    outcome,
-		Reason:     reason,
-		SessionID:  sessionID,
-		StreamID:   streamID,
-		TenantHash: ctx["tenant_hash"],
-		NetworkID:  ctx["network_id"],
-		NodeID:     ctx["node_id"],
-		RemotePort: ctx["remote_port"],
+		SchemaVersion: "audit.event.v1",
+		Component:     "relay",
+		Topic:         topic,
+		Action:        action,
+		Outcome:       outcome,
+		Reason:        normalizedReason,
+		SessionID:     sessionID,
+		StreamID:      streamID,
+		TenantHash:    ctx["tenant_hash"],
+		NetworkID:     ctx["network_id"],
+		NodeID:        ctx["node_id"],
+		RemotePort:    ctx["remote_port"],
 	})
 }
 

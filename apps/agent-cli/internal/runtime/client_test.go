@@ -363,6 +363,9 @@ func TestClientRuntimeRevocationEventTriggersDrainAndBlocksNewStreams(t *testing
 	if auditor.events[0].Topic != "token.revoke" {
 		t.Fatalf("unexpected audit topic: %+v", auditor.events[0])
 	}
+	if auditor.events[0].SchemaVersion != "audit.event.v1" || auditor.events[0].Component != "runtime" || auditor.events[0].Reason != "token.revoke" {
+		t.Fatalf("unexpected audit schema fields: %+v", auditor.events[0])
+	}
 }
 
 func TestClientRuntimeContextCancelFinalizesDrainState(t *testing.T) {

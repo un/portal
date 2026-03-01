@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"strings"
 	"sync"
 	"time"
 
@@ -131,7 +132,15 @@ func (r *ServerRuntime) Run(ctx context.Context, identity enroll.NodeIdentity) e
 		case <-r.DrainSignals:
 			cancelAccept()
 			if r.Auditor != nil {
-				r.Auditor.RecordRevocation(RevocationAuditEvent{Topic: "drain.signal", Action: "start_drain"})
+				r.Auditor.RecordRevocation(RevocationAuditEvent{
+					SchemaVersion: "audit.event.v1",
+					Component:     "runtime",
+					Topic:         "drain.signal",
+					Action:        "start_drain",
+					Outcome:       "allow",
+					Reason:        normalizeRuntimeAuditReason("drain.signal"),
+					At:            time.Now().UTC(),
+				})
 			}
 			return r.finalizeShutdown("drain.signal")
 		case event, ok := <-r.RevocationEvents:
@@ -144,7 +153,16 @@ func (r *ServerRuntime) Run(ctx context.Context, identity enroll.NodeIdentity) e
 				continue
 			}
 			if r.Auditor != nil {
-				r.Auditor.RecordRevocation(RevocationAuditEvent{Topic: event.Topic, Action: "start_drain"})
+				r.Auditor.RecordRevocation(RevocationAuditEvent{
+					SchemaVersion: "audit.event.v1",
+					Component:     "runtime",
+					Topic:         strings.ToLower(strings.TrimSpace(event.Topic)),
+					Action:        "start_drain",
+					Outcome:       "allow",
+					Reason:        normalizeRuntimeAuditReason(event.Topic),
+					Version:       strings.TrimSpace(event.Version),
+					At:            time.Now().UTC(),
+				})
 			}
 			return r.finalizeShutdown(event.Topic)
 		case err := <-heartbeatErr:

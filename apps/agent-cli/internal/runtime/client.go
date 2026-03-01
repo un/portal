@@ -5,6 +5,7 @@ import (
 	"errors"
 	"fmt"
 	"strconv"
+	"strings"
 	"time"
 
 	"github.com/un/portal/apps/agent-cli/internal/auth"
@@ -138,7 +139,16 @@ func (r *ClientRuntime) Run(ctx context.Context, session auth.Session) error {
 					model.Subscription = ComponentHealth{Ready: false, Degraded: true, Message: "revocation drain"}
 				})
 				if r.Auditor != nil {
-					r.Auditor.RecordRevocation(RevocationAuditEvent{Topic: update.Topic, Action: "start_drain"})
+					r.Auditor.RecordRevocation(RevocationAuditEvent{
+						SchemaVersion: "audit.event.v1",
+						Component:     "runtime",
+						Topic:         strings.ToLower(strings.TrimSpace(update.Topic)),
+						Action:        "start_drain",
+						Outcome:       "allow",
+						Reason:        normalizeRuntimeAuditReason(update.Topic),
+						Version:       strconv.FormatUint(update.Revision, 10),
+						At:            time.Now().UTC(),
+					})
 				}
 				return r.shutdown(cursor, update.Topic)
 			}

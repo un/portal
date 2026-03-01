@@ -110,6 +110,16 @@ export type AuditEvent = {
   target: string;
   detail: string;
   created_at: string;
+  schema_version?: string;
+  component?: string;
+  topic?: string;
+  outcome?: string;
+  reason?: string;
+  request_id?: string;
+  tenant_hash?: string;
+  network_id?: string;
+  node_id?: string;
+  remote_port?: string;
 };
 
 export type RevokeNodeResponse = {

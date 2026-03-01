@@ -135,7 +135,13 @@ func TestRevocationWatcherAuditsRevokeAndPolicyDrain(t *testing.T) {
 	if auditEvents[0].Topic != "token.revoke" || auditEvents[0].Action != "start_drain" {
 		t.Fatalf("unexpected first audit event: %+v", auditEvents[0])
 	}
+	if auditEvents[0].SchemaVersion != "audit.event.v1" || auditEvents[0].Component != "runtime" || auditEvents[0].Reason != "token.revoke" {
+		t.Fatalf("unexpected first audit schema fields: %+v", auditEvents[0])
+	}
 	if auditEvents[1].Topic != "policy.change" || auditEvents[1].Action != "start_drain" {
 		t.Fatalf("unexpected second audit event: %+v", auditEvents[1])
+	}
+	if auditEvents[1].SchemaVersion != "audit.event.v1" || auditEvents[1].Component != "runtime" || auditEvents[1].Reason != "policy.change" {
+		t.Fatalf("unexpected second audit schema fields: %+v", auditEvents[1])
 	}
 }

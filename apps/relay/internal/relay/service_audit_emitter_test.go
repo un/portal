@@ -62,6 +62,9 @@ func TestAuditEmitterCapturesPolicyDenyReason(t *testing.T) {
 	if latest.Action != "open" || latest.Outcome != "deny" || latest.Reason != "policy_denied" {
 		t.Fatalf("unexpected deny audit event: %+v", latest)
 	}
+	if latest.SchemaVersion != "audit.event.v1" || latest.Component != "relay" || latest.Topic != "open" {
+		t.Fatalf("unexpected audit schema envelope: %+v", latest)
+	}
 	if latest.TenantHash == "" {
 		t.Fatalf("expected tenant hash to be populated")
 	}
@@ -131,6 +134,9 @@ func TestAuditEmitterCapturesOpenAndCloseLifecycle(t *testing.T) {
 	foundOpen := false
 	foundClose := false
 	for _, event := range events {
+		if event.SchemaVersion != "audit.event.v1" || event.Component != "relay" {
+			t.Fatalf("expected audit schema envelope, got %+v", event)
+		}
 		if event.Action == "open" && event.Outcome == "allow" {
 			foundOpen = true
 		}

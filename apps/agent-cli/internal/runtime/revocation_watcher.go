@@ -3,13 +3,20 @@ package runtime
 import (
 	"context"
 	"strings"
+	"time"
 
 	controlbackend "github.com/un/portal/packages/control-backend"
 )
 
 type RevocationAuditEvent struct {
-	Topic  string
-	Action string
+	SchemaVersion string
+	Component     string
+	Topic         string
+	Action        string
+	Outcome       string
+	Reason        string
+	Version       string
+	At            time.Time
 }
 
 type RevocationAuditor interface {
@@ -38,7 +45,7 @@ func (w *RevocationWatcher) Run(ctx context.Context, events <-chan controlbacken
 				continue
 			}
 			w.Drainer.StartDrain()
-			w.record(event.Topic, "start_drain")
+			w.record(event, "start_drain")
 		}
 	}
 }
@@ -48,9 +55,28 @@ func shouldDrainForTopic(topic string) bool {
 	return topic == "token.revoke" || topic == "policy.change"
 }
 
-func (w *RevocationWatcher) record(topic, action string) {
+func (w *RevocationWatcher) record(event controlbackend.Event, action string) {
 	if w.Auditor == nil {
 		return
 	}
-	w.Auditor.RecordRevocation(RevocationAuditEvent{Topic: topic, Action: action})
+	topic := strings.ToLower(strings.TrimSpace(event.Topic))
+	w.Auditor.RecordRevocation(RevocationAuditEvent{
+		SchemaVersion: "audit.event.v1",
+		Component:     "runtime",
+		Topic:         topic,
+		Action:        action,
+		Outcome:       "allow",
+		Reason:        normalizeRuntimeAuditReason(topic),
+		Version:       strings.TrimSpace(event.Version),
+		At:            time.Now().UTC(),
+	})
+}
+
+func normalizeRuntimeAuditReason(value string) string {
+	value = strings.ToLower(strings.TrimSpace(value))
+	if value == "" {
+		return "none"
+	}
+	value = strings.ReplaceAll(value, " ", "_")
+	return value
 }

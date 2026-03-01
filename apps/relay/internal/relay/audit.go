@@ -1,21 +1,25 @@
 package relay
 
 import (
+	"strings"
 	"sync"
 	"time"
 )
 
 type RelayAuditEvent struct {
-	At         time.Time
-	Action     string
-	Outcome    string
-	Reason     string
-	SessionID  string
-	StreamID   string
-	TenantHash string
-	NetworkID  string
-	NodeID     string
-	RemotePort string
+	SchemaVersion string
+	Component     string
+	Topic         string
+	At            time.Time
+	Action        string
+	Outcome       string
+	Reason        string
+	SessionID     string
+	StreamID      string
+	TenantHash    string
+	NetworkID     string
+	NodeID        string
+	RemotePort    string
 }
 
 type InMemoryAuditEmitter struct {
@@ -56,4 +60,13 @@ func (e *InMemoryAuditEmitter) Snapshot() []RelayAuditEvent {
 	out := make([]RelayAuditEvent, len(e.events))
 	copy(out, e.events)
 	return out
+}
+
+func normalizeRelayAuditReason(value string) string {
+	value = strings.ToLower(strings.TrimSpace(value))
+	if value == "" {
+		return "none"
+	}
+	value = strings.ReplaceAll(value, " ", "_")
+	return value
 }
