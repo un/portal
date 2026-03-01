@@ -78,6 +78,53 @@ type scriptedControlPlane struct {
 	mappings []Mapping
 }
 
+type replayControlPlane struct {
+	mu      sync.Mutex
+	calls   int
+	cursors []string
+}
+
+func (p *replayControlPlane) ListMappings(_ context.Context) ([]Mapping, error) {
+	return []Mapping{}, nil
+}
+
+func (p *replayControlPlane) Subscribe(ctx context.Context, cursor string) (<-chan MappingUpdate, error) {
+	p.mu.Lock()
+	p.calls++
+	call := p.calls
+	p.cursors = append(p.cursors, cursor)
+	p.mu.Unlock()
+
+	ch := make(chan MappingUpdate, 4)
+	go func() {
+		defer close(ch)
+		switch call {
+		case 1:
+			ch <- MappingUpdate{ID: "map-replay", LocalPort: 3000, Revision: 1}
+			return
+		case 2:
+			ch <- MappingUpdate{ID: "map-replay", LocalPort: 3000, Revision: 1}
+			ch <- MappingUpdate{ID: "map-replay", LocalPort: 3001, Revision: 2}
+			<-ctx.Done()
+		}
+	}()
+	return ch, nil
+}
+
+type captureBindManager struct {
+	mu        sync.Mutex
+	snapshots [][]Mapping
+}
+
+func (m *captureBindManager) ApplyMappings(_ context.Context, mappings []Mapping) error {
+	m.mu.Lock()
+	defer m.mu.Unlock()
+	copySnapshot := make([]Mapping, len(mappings))
+	copy(copySnapshot, mappings)
+	m.snapshots = append(m.snapshots, copySnapshot)
+	return nil
+}
+
 func (p *scriptedControlPlane) ListMappings(_ context.Context) ([]Mapping, error) {
 	return append([]Mapping{}, p.mappings...), nil
 }
@@ -208,5 +255,43 @@ func TestClientRuntimePersistsCursorAndReusesOnReconnect(t *testing.T) {
 	}
 	if plane.cursors[1] != "5" {
 		t.Fatalf("expected reconnect to use cursor 5, got %q", plane.cursors[1])
+	}
+}
+
+func TestClientRuntimeReconnectReplayRecoversMissedUpdatesWithoutDuplicates(t *testing.T) {
+	store := credentials.NewMemoryStore()
+	cursorStore := NewCredentialCursorStore(store)
+
+	plane := &replayControlPlane{}
+	binder := &captureBindManager{}
+	runtime := &ClientRuntime{ControlPlane: plane, BindManager: binder, SyncInterval: 50 * time.Millisecond, CursorStore: cursorStore}
+
+	ctx, cancel := context.WithTimeout(context.Background(), 20*time.Millisecond)
+	defer cancel()
+
+	err := runtime.Run(ctx, auth.Session{AccessToken: "token", RefreshToken: "refresh", Identity: controlbackend.Identity{Subject: "user-1"}})
+	if err != nil {
+		t.Fatalf("run returned unexpected error: %v", err)
+	}
+
+	plane.mu.Lock()
+	if len(plane.cursors) < 2 {
+		plane.mu.Unlock()
+		t.Fatalf("expected reconnect subscribe calls, got %d", len(plane.cursors))
+	}
+	if plane.cursors[1] != "1" {
+		plane.mu.Unlock()
+		t.Fatalf("expected reconnect cursor 1, got %q", plane.cursors[1])
+	}
+	plane.mu.Unlock()
+
+	binder.mu.Lock()
+	defer binder.mu.Unlock()
+	if len(binder.snapshots) != 3 {
+		t.Fatalf("expected 3 mapping apply calls (initial + rev1 + rev2), got %d", len(binder.snapshots))
+	}
+	last := binder.snapshots[len(binder.snapshots)-1]
+	if len(last) != 1 || last[0].LocalPort != 3001 {
+		t.Fatalf("expected final replayed mapping at local port 3001, got %+v", last)
 	}
 }
