@@ -3,6 +3,7 @@ package cmd
 import (
 	"bytes"
 	"context"
+	"encoding/json"
 	"os"
 	"strings"
 	"testing"
@@ -107,5 +108,16 @@ func TestCLIIntegrationLiveModeEnvGated(t *testing.T) {
 	}
 	if !strings.Contains(out.String(), statusSchemaVersion) {
 		t.Fatalf("expected status schema in live output, got %q", out.String())
+	}
+
+	var decoded statusOutput
+	if err := json.Unmarshal(out.Bytes(), &decoded); err != nil {
+		t.Fatalf("decode live status output: %v", err)
+	}
+	if decoded.ControlBackend.Mode != string(backendruntime.ModeLive) {
+		t.Fatalf("expected live control backend mode, got %q", decoded.ControlBackend.Mode)
+	}
+	if decoded.ControlBackend.LastHealth != "ok" {
+		t.Fatalf("expected live control backend health ok, got %q", decoded.ControlBackend.LastHealth)
 	}
 }

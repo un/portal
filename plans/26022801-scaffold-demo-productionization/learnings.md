@@ -8,6 +8,22 @@ Use this shared file for learnings that impact more than one track.
 
 Template:
 
+## 2026-03-01 - Final handoff confidence improves when milestone completion-diff proof is paired with rerun gate evidence
+
+- Agent/Track: qa-release
+- Context: M8 final handoff verification for steps 80-90.
+- Learning: Showing both completion-toggle diff proof (`main` vs branch) and fresh deterministic/e2e/perf/security command outcomes makes integration-readiness decisions faster and reduces ambiguity around safe-skip live lanes.
+- Action taken: Revalidated `steps.json` scope (`changed_serials=[80..90]`, `outside_80_90=[]`), reran M8 command pack, and updated `plans/26022801-scaffold-demo-productionization/m8-handoff.md` with explicit readiness evidence and remaining risks.
+- Follow-up: Continue requiring completion-diff proof and rerun command outcomes in future milestone handoffs.
+
+## 2026-03-01 - M8 readiness is strongest when additive CLI-output gates and env-gated live lanes are both enforced in CI
+
+- Agent/Track: qa-release
+- Context: Milestone M8 completion for steps 80-90.
+- Learning: Release confidence improves when deterministic security/e2e/perf checks stay required in CI, and live backend checks are split by component with explicit safe-skip behavior so missing secrets never masquerade as passing live coverage.
+- Action taken: Added `.github/workflows/ci.yml` `security-regression` and `live-integration` jobs, introduced golden + required-path compatibility tests for `agent.status.v1`/`agent.diagnostics.v1`, and published M8 rollout/readiness evidence map in `plans/26022801-scaffold-demo-productionization/m8-handoff.md`.
+- Follow-up: Future schema-breaking CLI output changes must ship with explicit schema bumps and migration notes before rollout promotion.
+
 ## 2026-03-01 - Security/ops milestones are integration-ready faster when handoff includes both scope-diff proof and runnable ops evidence
 
 - Agent/Track: security-ops

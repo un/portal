@@ -5,6 +5,7 @@ on:
   push:
     branches:
       - main
+  workflow_dispatch:
 
 jobs:
   go:
@@ -98,3 +99,93 @@ jobs:
 
       - name: Run foundation smoke workflow
         run: bash scripts/dev-smoke.sh
+
+  security-regression:
+    name: security-regression
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Go
+        uses: actions/setup-go@v5
+        with:
+          go-version-file: .go-version
+
+      - name: Setup Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+          cache-dependency-path: pnpm-lock.yaml
+
+      - name: Setup pnpm
+        uses: pnpm/action-setup@v4
+        with:
+          version: 10
+
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+
+      - name: Run security regression suite
+        run: bash scripts/security-regression-suite.sh
+
+  live-integration:
+    name: live-integration
+    if: github.event_name == 'workflow_dispatch' || github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Go
+        uses: actions/setup-go@v5
+        with:
+          go-version-file: .go-version
+
+      - name: Setup Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+          cache-dependency-path: pnpm-lock.yaml
+
+      - name: Setup pnpm
+        uses: pnpm/action-setup@v4
+        with:
+          version: 10
+
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+
+      - name: Live control-backend integration (env-gated)
+        env:
+          LIVE_BACKEND_E2E: ${{ secrets.LIVE_BACKEND_E2E }}
+          LIVE_CONTROL_BACKEND_ENDPOINT: ${{ secrets.LIVE_CONTROL_BACKEND_ENDPOINT }}
+          LIVE_CONTROL_BACKEND_TOKEN: ${{ secrets.LIVE_CONTROL_BACKEND_TOKEN }}
+          LIVE_CONTROL_BACKEND_ORG_ID: ${{ secrets.LIVE_CONTROL_BACKEND_ORG_ID }}
+          LIVE_CONTROL_BACKEND_NETWORK_ID: ${{ secrets.LIVE_CONTROL_BACKEND_NETWORK_ID }}
+          LIVE_CONTROL_BACKEND_SERVER_NODE_ID: ${{ secrets.LIVE_CONTROL_BACKEND_SERVER_NODE_ID }}
+          LIVE_CONTROL_BACKEND_REMOTE_PORT: ${{ secrets.LIVE_CONTROL_BACKEND_REMOTE_PORT }}
+          LIVE_CONTROL_BACKEND_ADVERTISER: ${{ secrets.LIVE_CONTROL_BACKEND_ADVERTISER }}
+          LIVE_CONTROL_BACKEND_EXPECT_POLICY_ALLOW: ${{ secrets.LIVE_CONTROL_BACKEND_EXPECT_POLICY_ALLOW }}
+        run: bash scripts/control-backend-live-tests.sh
+
+      - name: Live agent-cli integration (env-gated)
+        env:
+          LIVE_BACKEND_E2E: ${{ secrets.LIVE_BACKEND_E2E }}
+          LIVE_CONTROL_BACKEND_ENDPOINT: ${{ secrets.LIVE_CONTROL_BACKEND_ENDPOINT }}
+          LIVE_CONTROL_BACKEND_TOKEN: ${{ secrets.LIVE_CONTROL_BACKEND_TOKEN }}
+        run: bash scripts/agent-cli-live-integration-tests.sh
+
+      - name: Live web integration (env-gated)
+        env:
+          LIVE_BACKEND_E2E: ${{ secrets.LIVE_BACKEND_E2E }}
+          LIVE_CONTROL_BACKEND_ENDPOINT: ${{ secrets.LIVE_CONTROL_BACKEND_ENDPOINT }}
+          LIVE_CONTROL_BACKEND_TOKEN: ${{ secrets.LIVE_CONTROL_BACKEND_TOKEN }}
+          LIVE_WEB_ACCESS_TOKEN: ${{ secrets.LIVE_WEB_ACCESS_TOKEN }}
+          LIVE_WEB_NETWORK_ID: ${{ secrets.LIVE_WEB_NETWORK_ID }}
+          LIVE_WEB_SERVER_NODE_ID: ${{ secrets.LIVE_WEB_SERVER_NODE_ID }}
+          LIVE_WEB_REMOTE_PORT: ${{ secrets.LIVE_WEB_REMOTE_PORT }}
+          LIVE_WEB_POLICY_ACTION: ${{ secrets.LIVE_WEB_POLICY_ACTION }}
+        run: bash scripts/web-live-smoke-tests.sh

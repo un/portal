@@ -2,6 +2,15 @@
 
 Use with `infra/ops/rollout/canary-rollout-plan.md`.
 
+## Pre-stage command pack
+
+Run these before Stage 0 and attach outputs in the release channel:
+
+1. `bash scripts/cross-component-e2e.sh`
+2. `bash scripts/security-regression-suite.sh`
+3. `PERF_BENCH_COUNT=3 PERF_BENCHTIME=20x bash scripts/perf-harness.sh`
+4. `bash scripts/validate-rollback.sh`
+
 ## Roles
 
 - Incident commander: on-call SRE.
@@ -31,6 +40,7 @@ Use with `infra/ops/rollout/canary-rollout-plan.md`.
 - Dashboard snapshots for latency, error ratio, reconnect churn, and deny rates.
 - Alert history export for stage window.
 - Decision log (`promote`, `hold`, or `rollback`) with timestamps.
+- Reference to latest cross-component/perf/security artifacts used for the release.
 
 ## Communication template
 

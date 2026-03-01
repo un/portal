@@ -1,46 +1,46 @@
-# Production Readiness Checklist (M8/S81)
+# Production Readiness Checklist (M8/Step90)
 
-Status: `READY WITH CANARY GUARDRAILS`
+Status: `READY WITH STAGED ROLLOUT GUARDRAILS`
 
-## Security
+## CI and release gates
 
-- [x] Cross-tenant deny behavior validated.
-  - Evidence: relay tests (`TestOpenStreamHandlerAuditsCrossTenantDeny`, `TestOpenStreamHandlerAuditsPolicyBypassDeny`).
-- [x] Revocation immediately denies new streams and transitions to drain.
-  - Evidence: relay/runtime revocation tests and control-plane revocation tests in `packages/control-backend/convex`.
-- [x] Policy deny reason codes remain explicit for operations.
-  - Evidence: relay audit-deny tests and observability deny reason contract.
-- [x] Threat model addendum covers auth, enrollment, diagnostics, and web API surfaces with residual risks.
-  - Evidence: `infra/ops/readiness/threat-model-addendum.md`.
+- [x] Live integration CI lane exists and is env-gated.
+  - Evidence: `.github/workflows/ci.yml` `live-integration` job.
+- [x] Security regression gate is automated in CI.
+  - Evidence: `.github/workflows/ci.yml` `security-regression` job + `scripts/security-regression-suite.sh`.
+- [x] CLI output stability gate is enforced.
+  - Evidence: `apps/agent-cli/cmd/status_diagnostics_golden_test.go` and goldens under `apps/agent-cli/cmd/testdata/`.
 
-## Reliability and Performance
+## Validation evidence
 
-- [x] First-connect p95 remains under `2.0s` SLO budget.
-  - Evidence: `scripts/perf-harness.sh` benchmark output.
-- [x] Warm-idle reuse remains near-zero latency and avoids redial churn.
-  - Evidence: `BenchmarkOnDemandWarmIdleReuseLatency` and warm lifecycle tests.
-- [x] Throughput under load remains stable after tuning.
-  - Evidence: `BenchmarkDataForwarderThroughput` in perf harness.
-- [x] Relay/runtime liveness and readiness probes are available and documented.
-  - Evidence: relay `/livez` + `/readyz`, `agent probe --type <liveness|readiness>`, and `infra/ops/readiness/probe-runbook.md`.
+- [x] Cross-component deterministic e2e flow executed.
+  - Evidence: `infra/ops/readiness/cross-component-e2e-evidence.md`.
+- [x] Performance regression baseline executed and stored.
+  - Evidence: `infra/ops/readiness/performance-regression-baseline.md`.
+- [x] Security regression suite executed and stored.
+  - Evidence: `infra/ops/readiness/security-regression-evidence.md`.
+- [x] Rollback validation path executed with perf sanity.
+  - Evidence: `infra/ops/readiness/rollback-validation.md`.
 
-## Rollback Readiness
+## Rollout readiness
 
-- [x] Rollback validation command exists and is repeatable.
-  - Evidence: `scripts/validate-rollback.sh`.
-- [x] Rollback candidate run executes security, reliability, and perf sanity checks.
-  - Evidence: `infra/ops/readiness/rollback-validation.md` execution log.
-- [x] Alert/runbook paths exist to trigger rollback decision.
-  - Evidence: `infra/ops/observability/alerts-prometheus.yml` and `infra/ops/observability/runbook.md`.
+- [x] Scaffold-removal cutover checklist is defined with owners and rollback checkpoints.
+  - Evidence: `infra/ops/rollout/scaffold-removal-cutover-checklist.md`.
+- [x] Staged rollout plan defines explicit stage boundaries and promotion/rollback criteria.
+  - Evidence: `infra/ops/rollout/canary-rollout-plan.md`.
+- [x] Stage execution runbook references current command pack.
+  - Evidence: `infra/ops/rollout/canary-runbook.md`.
 
-## Incident Response
+## Operator readiness
 
-- [x] On-call runbook includes triage and rollback triggers.
-- [x] Dashboard and alerts cover latency, errors, churn, and denies.
-- [x] Evidence capture expectations documented for post-incident review.
+- [x] Migration notes document command and behavior changes.
+  - Evidence: `infra/ops/readiness/operator-migration-notes.md`.
+- [x] Existing incident/runbook docs remain linked from migration and rollout docs.
+  - Evidence: `infra/ops/readiness/auth-enroll-incident-playbook.md`, `infra/ops/readiness/auth-provider-rollback-plan.md`, `infra/ops/readiness/control-plane-chaos-runbook.md`.
 
-## Risk Sign-off
+## Final sign-off
 
-- Date: `2026-02-27`
-- Track: `perf-ops`
-- Decision: proceed to staged canary rollout with rollback automation armed.
+- Date: `2026-03-01`
+- Track: `qa-release`
+- Decision: proceed with staged rollout under canary guardrails
+- Full evidence map: `plans/26022801-scaffold-demo-productionization/m8-handoff.md`

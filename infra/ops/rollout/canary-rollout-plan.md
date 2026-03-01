@@ -1,50 +1,52 @@
-# Canary Rollout Plan (M8/S82)
+# Staged Rollout Plan (M8/Step88)
 
-Release type: runtime/relay performance and operations hardening.
+Release type: scaffold/demo productionization rollout across control-backend wiring, CLI runtime, relay pathing, and web operator surfaces.
 
 ## Preconditions
 
-- `scripts/validate-rollback.sh` passes on the release candidate.
-- `l4-tunnel-slo` dashboard and `l4-tunnel-slo` alerts are active.
-- No unresolved `P0` or `P1` incidents in the previous 24 hours.
+- `bash scripts/cross-component-e2e.sh` passes (or reports only documented safe skips).
+- `bash scripts/security-regression-suite.sh` passes.
+- `PERF_BENCH_COUNT=3 PERF_BENCHTIME=20x bash scripts/perf-harness.sh` produces a baseline artifact.
+- `bash scripts/validate-rollback.sh` passes.
+- `live-integration` CI lane is available and env-gated (`.github/workflows/ci.yml`).
 
-## Baseline metrics (pre-canary)
+## Baseline metrics (pre-rollout)
 
-- Source: `scripts/perf-harness.sh` + production dashboard 24h lookback.
-- Latest synthetic baseline (local):
-  - First-connect p95: `~0.297s`
-  - Warm-idle reuse p95: `~0s`
-  - Relay stream error ratio: `<2%`
-  - Artifact: `.tmp/perf-harness/perf-harness-20260227T062341Z.txt`
+- Source: `.tmp/perf-harness/perf-harness-20260301T171503Z.txt`
+- First-connect p95: `~305ms`
+- Warm-idle reuse p95: `<=0.003ms`
+- Relay throughput p95: `~15,123 MiB/s`
+- Security gate status: `PASS` (`infra/ops/readiness/security-regression-evidence.md`)
 
-## Staged rollout sequence
+## Stage sequence
 
-1. **Stage 0: shadow/preflight (`0% traffic`, 15 min)**
-   - Deploy canary binaries and keep user traffic pinned to stable.
-   - Confirm metrics pipeline and alert wiring.
+1. **Stage 0 - Preflight (`0% traffic`, 15 min)**
+   - Deploy release artifacts with traffic pinned to stable.
+   - Validate probes and dashboard ingest.
 
-2. **Stage 1: internal tenants (`5% traffic`, 30 min)**
+2. **Stage 1 - Internal tenants (`5% traffic`, 30 min)**
    - Scope: internal staff/test tenants only.
-   - Promote only if all success criteria hold for full window.
+   - Hold if any failure trigger appears.
 
-3. **Stage 2: early adopters (`20% traffic`, 60 min)**
-   - Scope: low-risk opted-in tenants.
-   - Freeze if any failure trigger trips.
+3. **Stage 2 - Early adopters (`20% traffic`, 60 min)**
+   - Scope: opted-in low-risk tenants.
+   - Require full clean window before promotion.
 
-4. **Stage 3: broad canary (`50% traffic`, 120 min)**
+4. **Stage 3 - Broad canary (`50% traffic`, 120 min)**
    - Include mixed tenant sizes and regions.
-   - Require two consecutive healthy 30-minute windows before full rollout.
+   - Require two consecutive healthy 30-minute windows.
 
-5. **Stage 4: general availability (`100% traffic`)**
-   - Keep elevated monitoring for 24 hours.
+5. **Stage 4 - General availability (`100% traffic`)**
+   - Keep elevated watch for 24 hours.
+   - Capture final evidence bundle for release sign-off.
 
-## Success criteria (all stages)
+## Promotion criteria (all stages)
 
 - First-connect latency p95 `< 1.8s`.
 - Warm-idle reuse latency p95 `< 0.2s`.
 - Stream error ratio `< 2%` sustained.
-- Reconnect attempt rate increase `< 30%` versus pre-canary baseline.
-- Policy deny rate remains within expected policy-change envelope (no unexplained spike >2x baseline).
+- Reconnect churn increase `< 30%` versus baseline.
+- Auth/session failure and diagnostics export failures remain at expected baseline.
 
 ## Failure triggers
 
@@ -55,12 +57,16 @@ Release type: runtime/relay performance and operations hardening.
 - Auth/session failure rate `>= 2/sec` for 10 minutes.
 - Subscription lag p95 `>= 5s` for 10 minutes.
 - Diagnostics export failure rate `> 0` for 10 minutes.
-- Any customer-visible `P1` incident attributed to canary build.
+- Any customer-visible `P1` incident attributed to this rollout.
 
 ## Rollback criteria
 
-- Any failure trigger above immediately blocks stage promotion.
-- Stage 2+ trigger forces rollback to last known good release.
-- After rollback, rerun `scripts/validate-rollback.sh` and confirm alerts recover before resuming rollout.
+- Any trigger blocks promotion immediately.
+- Trigger at Stage 2+ forces rollback to last known good release.
+- After rollback: run `bash scripts/validate-rollback.sh` and confirm alert recovery before retry.
 
-Execution details and comms flow live in `infra/ops/rollout/canary-runbook.md`.
+## Execution references
+
+- Stage execution details: `infra/ops/rollout/canary-runbook.md`
+- Scaffold cutover checklist: `infra/ops/rollout/scaffold-removal-cutover-checklist.md`
+- Readiness evidence map: `plans/26022801-scaffold-demo-productionization/m8-handoff.md`

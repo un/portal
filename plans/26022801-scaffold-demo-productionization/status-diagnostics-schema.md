@@ -169,3 +169,13 @@ Schema must support these operator questions without additional logs:
 - Golden tests must pin complete JSON payloads for representative states.
 - Any breaking output change requires schema version bump and migration note.
 - CI compatibility tests (M8 step 83) must fail on unversioned field changes.
+
+Compatibility gate command:
+
+- `go test ./apps/agent-cli/cmd -run 'TestStatusDiagnosticsGoldenOutputs|TestStatusJSONCompatibilityRequiredPaths|TestDiagnosticsJSONCompatibilityRequiredPaths' -count=1`
+
+Versioning strategy:
+
+1. `v1` remains additive-only for machine-readable output (new fields allowed, removed/renamed fields are not).
+2. If any existing JSON field is removed, renamed, or semantic type-changed, bump schema to `v2` for the affected command.
+3. Any schema bump requires operator migration notes and explicit automation impact callouts in release sign-off.

@@ -1,0 +1,144 @@
+{
+  "bundle_id": "diag_\u003cbundle_id\u003e",
+  "config": {
+    "agent_mode": "client",
+    "control_backend_mode": "live",
+    "fingerprints": {
+      "access_token": "sha256:f4c2844f463b5a93",
+      "control_backend_token": "sha256:0513f5bd7d8a642c",
+      "refresh_token": "sha256:bd473e5dcdce2510"
+    },
+    "relay_url": "wss://relay.example"
+  },
+  "generated_at": "\u003cgenerated_at\u003e",
+  "recent_events": [],
+  "redactions": [
+    {
+      "field": "config.control_backend_token",
+      "policy": "hash_only"
+    },
+    {
+      "field": "config.access_token",
+      "policy": "hash_only"
+    },
+    {
+      "field": "config.refresh_token",
+      "policy": "hash_only"
+    }
+  ],
+  "runtime_counters": {
+    "policy_deny_total": 0,
+    "reconnect_attempt_total": 0,
+    "stream_error_total": 0,
+    "stream_open_total": 0
+  },
+  "schema_version": "agent.diagnostics.v1",
+  "status_snapshot": {
+    "auth": {
+      "access_expires_at": "0001-01-01T00:00:00Z",
+      "org_id": "org-b",
+      "refresh_expires_at": "0001-01-01T00:00:00Z",
+      "state": "active",
+      "subject": "subject-b"
+    },
+    "checks": [
+      {
+        "message": "backend preflight pending",
+        "name": "runtime-backend",
+        "status": "ok"
+      },
+      {
+        "message": "runtime binds",
+        "name": "runtime-binds",
+        "status": "warn"
+      },
+      {
+        "message": "lease renew idle",
+        "name": "runtime-lease",
+        "status": "ok"
+      },
+      {
+        "message": "subscription not connected",
+        "name": "runtime-subscription",
+        "status": "ok"
+      },
+      {
+        "message": "session valid",
+        "name": "auth-session",
+        "status": "ok"
+      },
+      {
+        "message": "node identity present",
+        "name": "enrollment",
+        "status": "ok"
+      },
+      {
+        "message": "backend reachable",
+        "name": "control-backend",
+        "status": "ok"
+      },
+      {
+        "message": "1 active mappings",
+        "name": "active-mappings",
+        "status": "ok"
+      }
+    ],
+    "control_backend": {
+      "endpoint": "https://control.example",
+      "last_health": "ok",
+      "latency_ms": 0,
+      "mode": "live"
+    },
+    "enrollment": {
+      "network_id": "net-1",
+      "node_id": "node-1",
+      "state": "active"
+    },
+    "generated_at": "\u003cgenerated_at\u003e",
+    "mappings": {
+      "active_ports": 1,
+      "conflicts": 1,
+      "total": 1
+    },
+    "overall": "degraded",
+    "runtime": {
+      "connection_state": "ACTIVE",
+      "health": {
+        "backend": {
+          "degraded": false,
+          "message": "backend preflight pending",
+          "ready": true
+        },
+        "binds": {
+          "conflict_count": 1,
+          "degraded": true,
+          "ready": true
+        },
+        "last_cursor": "11",
+        "lease": {
+          "degraded": false,
+          "last_renew_at": "0001-01-01T00:00:00Z",
+          "message": "lease renew idle",
+          "ready": true,
+          "renew_failure_total": 0,
+          "renew_success_total": 0
+        },
+        "subscription": {
+          "degraded": false,
+          "message": "subscription not connected",
+          "ready": true
+        }
+      },
+      "mode": "client",
+      "reconnect": {
+        "attempts_total": 0,
+        "last_attempt_at": "0001-01-01T00:00:00Z"
+      },
+      "streams": {
+        "active": 0,
+        "draining": 0
+      }
+    },
+    "schema_version": "agent.status.v1"
+  }
+}

@@ -1,0 +1,108 @@
+{
+  "auth": {
+    "access_expires_at": "0001-01-01T00:00:00Z",
+    "org_id": "org-b",
+    "refresh_expires_at": "0001-01-01T00:00:00Z",
+    "state": "active",
+    "subject": "subject-b"
+  },
+  "checks": [
+    {
+      "message": "backend preflight pending",
+      "name": "runtime-backend",
+      "status": "ok"
+    },
+    {
+      "message": "runtime binds",
+      "name": "runtime-binds",
+      "status": "warn"
+    },
+    {
+      "message": "lease renew idle",
+      "name": "runtime-lease",
+      "status": "ok"
+    },
+    {
+      "message": "subscription not connected",
+      "name": "runtime-subscription",
+      "status": "ok"
+    },
+    {
+      "message": "session valid",
+      "name": "auth-session",
+      "status": "ok"
+    },
+    {
+      "message": "node identity present",
+      "name": "enrollment",
+      "status": "ok"
+    },
+    {
+      "message": "backend reachable",
+      "name": "control-backend",
+      "status": "ok"
+    },
+    {
+      "message": "1 active mappings",
+      "name": "active-mappings",
+      "status": "ok"
+    }
+  ],
+  "control_backend": {
+    "endpoint": "https://control.example",
+    "last_health": "ok",
+    "latency_ms": 0,
+    "mode": "live"
+  },
+  "enrollment": {
+    "network_id": "net-1",
+    "node_id": "node-1",
+    "state": "active"
+  },
+  "generated_at": "\u003cgenerated_at\u003e",
+  "mappings": {
+    "active_ports": 1,
+    "conflicts": 1,
+    "total": 1
+  },
+  "overall": "degraded",
+  "runtime": {
+    "connection_state": "ACTIVE",
+    "health": {
+      "backend": {
+        "degraded": false,
+        "message": "backend preflight pending",
+        "ready": true
+      },
+      "binds": {
+        "conflict_count": 1,
+        "degraded": true,
+        "ready": true
+      },
+      "last_cursor": "11",
+      "lease": {
+        "degraded": false,
+        "last_renew_at": "0001-01-01T00:00:00Z",
+        "message": "lease renew idle",
+        "ready": true,
+        "renew_failure_total": 0,
+        "renew_success_total": 0
+      },
+      "subscription": {
+        "degraded": false,
+        "message": "subscription not connected",
+        "ready": true
+      }
+    },
+    "mode": "client",
+    "reconnect": {
+      "attempts_total": 0,
+      "last_attempt_at": "0001-01-01T00:00:00Z"
+    },
+    "streams": {
+      "active": 0,
+      "draining": 0
+    }
+  },
+  "schema_version": "agent.status.v1"
+}

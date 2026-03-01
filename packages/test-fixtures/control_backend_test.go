@@ -35,4 +35,36 @@ func TestFailureSeedsRepresentExpectedFailureModes(t *testing.T) {
 	if len(crossTenant.Users) < 3 {
 		t.Fatalf("expected cross-tenant seed to include additional user")
 	}
+
+	authRevoked := FailureAuthRevokedControlBackendSeed()
+	if authRevoked.Name != "failure-auth-revoked" {
+		t.Fatalf("unexpected auth-revoked seed name: %s", authRevoked.Name)
+	}
+	if len(authRevoked.Users) != 2 {
+		t.Fatalf("expected auth-revoked seed to carry rotated token set")
+	}
+
+	enrollmentMisuse := FailureEnrollmentMisuseControlBackendSeed()
+	if enrollmentMisuse.Name != "failure-enrollment-misuse" {
+		t.Fatalf("unexpected enrollment-misuse seed name: %s", enrollmentMisuse.Name)
+	}
+	if len(enrollmentMisuse.Enrollments) != 1 || enrollmentMisuse.Enrollments[0].Enrolled {
+		t.Fatalf("expected enrollment-misuse seed to mark node as unenrolled")
+	}
+
+	policyRevoke := PolicyRevokeControlBackendSeed()
+	if policyRevoke.Name != "policy-revoke" {
+		t.Fatalf("unexpected policy-revoke seed name: %s", policyRevoke.Name)
+	}
+	if len(policyRevoke.Events) < 3 {
+		t.Fatalf("expected policy-revoke seed to include policy/token revoke events")
+	}
+
+	statusDiag := StatusDiagnosticsControlBackendSeed()
+	if statusDiag.Name != "status-diagnostics" {
+		t.Fatalf("unexpected status-diagnostics seed name: %s", statusDiag.Name)
+	}
+	if len(statusDiag.Events) < 3 {
+		t.Fatalf("expected status-diagnostics seed to include deterministic diagnostics events")
+	}
 }

@@ -1,0 +1,24 @@
+Overall
+  DEGRADED
+
+Auth
+  state=active subject=subject-b org=org-b access_expires_at=- refresh_expires_at=-
+
+Enrollment
+  state=active node=node-1 network=net-1
+
+Control Backend
+  mode=live endpoint=https://control.example health=ok latency_ms=<latency_ms>
+
+Runtime
+  mode=client connection_state=ACTIVE streams_active=0 streams_draining=0 reconnect_attempts=0
+
+Checks
+  - [WARN] runtime-binds: runtime binds
+  - [OK] runtime-backend: backend preflight pending
+  - [OK] runtime-lease: lease renew idle
+  - [OK] runtime-subscription: subscription not connected
+  - [OK] auth-session: session valid
+  - [OK] enrollment: node identity present
+  - [OK] control-backend: backend reachable
+  - [OK] active-mappings: 1 active mappings

@@ -48,8 +48,8 @@ This document defines tier boundaries, CI gating, and command entrypoints for sc
 - Gate variable: `LIVE_BACKEND_E2E=1`
 - Required env when enabled: `LIVE_CONTROL_BACKEND_ENDPOINT`, `LIVE_CONTROL_BACKEND_TOKEN`
 - Entrypoints:
-  - `go test ./packages/control-backend/convex -run 'TestConvexE2E|Test.*Live'`
-  - `go test ./apps/agent-cli/... -run 'Test.*Live'`
+  - `bash scripts/control-backend-live-tests.sh`
+  - `bash scripts/agent-cli-live-integration-tests.sh`
   - `bash scripts/web-live-smoke-tests.sh`
 
 If live env is absent, `T3` tests must skip with explicit `SKIP (live env not configured)` message, not fail.
@@ -59,13 +59,14 @@ If live env is absent, `T3` tests must skip with explicit `SKIP (live env not co
 | CI context | Required tiers | Optional tiers |
 | --- | --- | --- |
 | Pull request | `T0-unit`, `T1-contract`, `T2-integration-mock` | `T3-live-backend` manual on trusted branches |
-| Push to `main` | `T0-unit`, `T1-contract`, `T2-integration-mock` | `T3-live-backend` on protected workflow trigger |
-| Nightly | `T0-unit`, `T1-contract`, `T3-live-backend`, perf harness | none |
+| Push to `main` | `T0-unit`, `T1-contract`, `T2-integration-mock`, `T3-live-backend` (env-gated safe skip) | none |
+| Nightly | perf harness (`scripts/perf-harness.sh`) | `T3-live-backend` via manual dispatch of `ci` workflow |
 
 Current CI mapping:
 
-- `.github/workflows/ci.yml`: covers `T0`, `T1`, and `T2` via `go`, `web`, and `foundation-smoke` jobs.
-- `.github/workflows/perf-nightly.yml`: perf-only today; live tier integration is added in M8 step 80.
+- `.github/workflows/ci.yml`: covers `T0`, `T1`, and `T2` via `go`, `web`, `foundation-smoke`, and `security-regression` jobs.
+- `.github/workflows/ci.yml`: `live-integration` job runs `T3` checks on trusted lanes (`main` and manual dispatch), and safely skips if live env/secrets are not configured.
+- `.github/workflows/perf-nightly.yml`: runs perf baseline harness and stores benchmark artifacts.
 
 ## Flake and Failure Policy
 

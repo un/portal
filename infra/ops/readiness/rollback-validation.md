@@ -1,4 +1,4 @@
-# Rollback Validation (M8/S81)
+# Rollback Validation (M8/Step87)
 
 ## Validation command
 
@@ -13,9 +13,9 @@
 
 ## Latest execution (local)
 
-- Date: `2026-02-27`
+- Date: `2026-03-01`
 - Result: `PASS`
-- Perf artifact: `.tmp/perf-harness/perf-harness-20260227T062209Z.txt`
+- Perf artifact: `.tmp/perf-harness/perf-harness-20260301T171550Z.txt`
 
 ## Rollback decision trigger
 

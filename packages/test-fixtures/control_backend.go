@@ -92,3 +92,51 @@ func FailureCrossTenantPolicyControlBackendSeed() ControlBackendSeed {
 	seed.Nodes = append(seed.Nodes, "org_02/net_02/node_77")
 	return seed
 }
+
+func FailureAuthRevokedControlBackendSeed() ControlBackendSeed {
+	seed := HappyPathControlBackendSeed()
+	seed.Name = "failure-auth-revoked"
+	seed.Users = []IdentityRecord{
+		{Token: "token_rotated", Identity: controlbackend.Identity{OrgID: "org_01", Subject: "subject_a", NodeID: "node_01"}},
+		{Token: "token_viewer", Identity: controlbackend.Identity{OrgID: "org_01", Subject: "subject_viewer", NodeID: "node_02"}},
+	}
+	seed.Events = append(seed.Events,
+		controlbackend.Event{Topic: "token.revoke", Version: "2"},
+	)
+	return seed
+}
+
+func FailureEnrollmentMisuseControlBackendSeed() ControlBackendSeed {
+	seed := HappyPathControlBackendSeed()
+	seed.Name = "failure-enrollment-misuse"
+	seed.Enrollments = []EnrollmentRecord{{NodeID: "node_01", Enrolled: false}}
+	seed.Events = append(seed.Events,
+		controlbackend.Event{Topic: "enrollment.update", Version: "2"},
+	)
+	return seed
+}
+
+func PolicyRevokeControlBackendSeed() ControlBackendSeed {
+	seed := HappyPathControlBackendSeed()
+	seed.Name = "policy-revoke"
+	for i := range seed.Policies {
+		if seed.Policies[i].Subject == "subject_a" {
+			seed.Policies[i].Policy = controlbackend.Policy{Allow: false, Scope: "network"}
+		}
+	}
+	seed.Events = append(seed.Events,
+		controlbackend.Event{Topic: "policy.change", Version: "2"},
+		controlbackend.Event{Topic: "token.revoke", Version: "3"},
+	)
+	return seed
+}
+
+func StatusDiagnosticsControlBackendSeed() ControlBackendSeed {
+	seed := HappyPathControlBackendSeed()
+	seed.Name = "status-diagnostics"
+	seed.Events = append(seed.Events,
+		controlbackend.Event{Topic: "audit.event.v1", Version: "2", Payload: []byte(`{"reason":"policy_denied","detail":"access_token=tok_live_123"}`)},
+		controlbackend.Event{Topic: "agent.diagnostics.bundle", Version: "3", Payload: []byte(`{"schema_version":"agent.diagnostics.v1"}`)},
+	)
+	return seed
+}

@@ -12,9 +12,12 @@ Developer and CI helper scripts for bootstrapping, checks, and smoke workflows.
 - `dev-smoke.sh`: local smoke workflow for build, lint/typecheck/test, protocol contract tests, and startup checks.
 - `control-backend-live-tests.sh`: env-gated live control-backend suite wrapper (`convex` contract + live e2e slices).
 - `web-live-smoke-tests.sh`: env-gated web live contract smoke (`@portal/web` live read/write checks).
+- `agent-cli-live-integration-tests.sh`: env-gated CLI live integration check for `status --format json` in live backend mode.
 - `readiness-probes.sh`: env-gated relay and runtime liveness/readiness checks.
 - `auth-provider-rollback-check.sh`: env-gated rollback preflight for auth provider cutover reversions.
 - `control-plane-chaos-tests.sh`: deterministic outage/degradation failure-injection checks across runtime, relay, and web surfaces.
+- `cross-component-e2e.sh`: deterministic cross-component e2e flow with optional live-lane checks.
+- `security-regression-suite.sh`: deterministic security regression suite plus outage/degrade checks.
 - `pnpmw.sh`: pnpm wrapper that auto-loads node/pnpm from nvm when PATH is missing them.
 
 `dev-smoke.sh` is also executed in CI by the `foundation-smoke` job.
@@ -33,9 +36,12 @@ Developer and CI helper scripts for bootstrapping, checks, and smoke workflows.
 - Run smoke workflow: `./scripts/dev-smoke.sh`
 - Run live control-backend suite: `bash scripts/control-backend-live-tests.sh`
 - Run web live smoke suite: `bash scripts/web-live-smoke-tests.sh`
+- Run CLI live integration suite: `bash scripts/agent-cli-live-integration-tests.sh`
 - Run readiness probes (env-gated): `bash scripts/readiness-probes.sh`
 - Run auth rollback preflight (env-gated): `AUTH_ROLLBACK_ENABLED=1 bash scripts/auth-provider-rollback-check.sh`
 - Run control-plane chaos checks: `bash scripts/control-plane-chaos-tests.sh`
+- Run cross-component e2e flow: `bash scripts/cross-component-e2e.sh`
+- Run security regression suite: `bash scripts/security-regression-suite.sh`
 - Run any pnpm command with auto PATH repair: `bash scripts/pnpmw.sh <pnpm-args>`
 - Build macOS packages (with smoke checks): `./scripts/package-macos.sh --version dev --smoke`
 - Build Linux packages (with smoke checks): `./scripts/package-linux.sh --version dev --smoke`

@@ -1,0 +1,21 @@
+Bundle
+  id=diag_<bundle_id> generated_at=<generated_at> output=stdout
+
+Status Snapshot
+  overall=DEGRADED auth_state=active enrollment_state=active backend_health=ok
+
+Config Fingerprints
+  - access_token=sha256:f4c2844f463b5a93
+  - control_backend_token=sha256:0513f5bd7d8a642c
+  - refresh_token=sha256:bd473e5dcdce2510
+
+Runtime Counters
+  reconnect_attempt_total=0 policy_deny_total=0 stream_open_total=0 stream_error_total=0
+
+Recent Events
+  - none
+
+Redaction Summary
+  - config.control_backend_token (hash_only)
+  - config.access_token (hash_only)
+  - config.refresh_token (hash_only)
