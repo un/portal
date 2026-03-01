@@ -714,7 +714,7 @@
         "Transport details do not leak to UI code",
         "Facade supports test mocking"
       ],
-      "completed": false
+      "completed": true
     },
     {
       "serial": 58,
@@ -725,7 +725,7 @@
         "Session cookie security flags are correct",
         "Invalid login path is tested"
       ],
-      "completed": false
+      "completed": true
     },
     {
       "serial": 59,
@@ -736,7 +736,7 @@
         "Cross-org write attempts are denied",
         "UI reflects mutation failures clearly"
       ],
-      "completed": false
+      "completed": true
     },
     {
       "serial": 60,
@@ -747,7 +747,7 @@
         "Token display and copy flow is safe",
         "Enrollment error paths are covered"
       ],
-      "completed": false
+      "completed": true
     },
     {
       "serial": 61,
@@ -758,7 +758,7 @@
         "Policy updates persist and reload correctly",
         "Policy deny errors are surfaced clearly"
       ],
-      "completed": false
+      "completed": true
     },
     {
       "serial": 62,
@@ -769,7 +769,7 @@
         "Out-of-order events do not corrupt UI state",
         "Disconnected state is visible to operators"
       ],
-      "completed": false
+      "completed": true
     },
     {
       "serial": 63,
@@ -780,7 +780,7 @@
         "Filters are deterministic",
         "Pagination handles large volumes"
       ],
-      "completed": false
+      "completed": true
     },
     {
       "serial": 64,
@@ -791,7 +791,7 @@
         "Tenant scoping is enforced centrally",
         "Middleware behavior is integration-tested"
       ],
-      "completed": false
+      "completed": true
     },
     {
       "serial": 65,
@@ -802,7 +802,7 @@
         "Rollback behavior is deterministic",
         "Conflict handling is clear"
       ],
-      "completed": false
+      "completed": true
     },
     {
       "serial": 66,
@@ -813,7 +813,7 @@
         "Draining status appears promptly",
         "Revoke flow has integration coverage"
       ],
-      "completed": false
+      "completed": true
     },
     {
       "serial": 67,
@@ -824,7 +824,7 @@
         "Mock contracts mirror backend DTOs",
         "Tests are deterministic"
       ],
-      "completed": false
+      "completed": true
     },
     {
       "serial": 68,
@@ -835,7 +835,7 @@
         "Live mode validates core workflows",
         "Failures include actionable traces"
       ],
-      "completed": false
+      "completed": true
     },
     {
       "serial": 69,
@@ -846,7 +846,7 @@
         "Preview-only helpers are clearly marked",
         "Dead demo paths are removed or archived"
       ],
-      "completed": false
+      "completed": true
     },
     {
       "serial": 70,

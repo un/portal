@@ -1,46 +1,42 @@
-import { buildPolicyMonitoringPreview } from "@/lib/control-plane";
+import { MonitoringConsole } from "@/app/monitoring/monitoring-console";
 
-export default function MonitoringPage() {
-  const preview = buildPolicyMonitoringPreview();
+type MonitoringPageProps = {
+  searchParams?: Promise<Record<string, string | string[] | undefined>> | Record<string, string | string[] | undefined>;
+};
+
+const DEFAULT_NETWORK = "net_default";
+
+export default async function MonitoringPage(props: MonitoringPageProps) {
+  const searchParams = await resolveSearchParams(props.searchParams);
+  const networkId = firstParam(searchParams.network_id) ?? DEFAULT_NETWORK;
 
   return (
     <main className="page-shell">
       <section className="hero">
         <span className="pill">Monitoring</span>
         <h1>Active Ports and Audit Events</h1>
-        <p className="muted">Visibility surface for current active mappings and most recent control actions.</p>
+        <p className="muted">Live active-port telemetry plus scoped audit feed with revoke controls.</p>
       </section>
-
-      <section className="cards">
-        <article className="card">
-          <h2>Active port</h2>
-          <ul className="meta-list tiny">
-            <li>
-              Node: <code>{preview.activePort.serverNodeId}</code>
-            </li>
-            <li>
-              Port: <code>{preview.activePort.remotePort}</code>
-            </li>
-            <li>
-              Status: <code>{preview.activePort.status}</code>
-            </li>
-            <li>
-              Lease expiry: <code>{preview.activePort.leaseExpiresAt}</code>
-            </li>
-          </ul>
-        </article>
-
-        <article className="card">
-          <h2>Recent audit events</h2>
-          <ul className="meta-list tiny">
-            {preview.audits.slice(0, 3).map((event) => (
-              <li key={event.id}>
-                <code>{event.action}</code> - {event.detail}
-              </li>
-            ))}
-          </ul>
-        </article>
-      </section>
+      <MonitoringConsole networkId={networkId} />
     </main>
   );
+}
+
+async function resolveSearchParams(
+  value: MonitoringPageProps["searchParams"],
+): Promise<Record<string, string | string[] | undefined>> {
+  if (!value) {
+    return {};
+  }
+  return value instanceof Promise ? await value : value;
+}
+
+function firstParam(value: string | string[] | undefined): string | undefined {
+  if (typeof value === "string") {
+    return value;
+  }
+  if (Array.isArray(value)) {
+    return value[0];
+  }
+  return undefined;
 }

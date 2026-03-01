@@ -51,6 +51,7 @@ Template files above must stay synchronized with this contract.
 | --- | --- | --- | --- | --- | --- | --- |
 | `NEXT_PUBLIC_APP_NAME` | no | optional | optional | optional | `Tidy Planet Control` | UI-only label. |
 | `NEXT_PUBLIC_CONTROL_API_BASE_URL` | no | required | required | required | `http://localhost:8080` | Public API base for browser requests. |
+| `WEB_LOGIN_REDIRECT_URI` | no | optional | optional | required | `http://localhost:3000/login/callback` | Redirect URI sent in login start exchange request. |
 | `AUTH_ISSUER_URL` | no | required | required | required | none | OIDC issuer or equivalent auth authority endpoint. |
 | `AUTH_CLIENT_ID` | yes | required | required | required | none | Server-side auth client identifier. |
 | `AUTH_CLIENT_SECRET` | yes | required | required | required | none | Server-side auth secret; never exposed to browser bundles. |
@@ -62,6 +63,11 @@ Template files above must stay synchronized with this contract.
 | `LIVE_BACKEND_E2E` | no | Running live backend integration tier | When unset or `0`, live tests must skip without failure. |
 | `LIVE_CONTROL_BACKEND_ENDPOINT` | no | `LIVE_BACKEND_E2E=1` | Endpoint for live adapter harness. |
 | `LIVE_CONTROL_BACKEND_TOKEN` | yes | `LIVE_BACKEND_E2E=1` | Token for live integration jobs; separate from default CI secrets. |
+| `LIVE_WEB_ACCESS_TOKEN` | yes | Running web live smoke reads/writes | Optional override token for web live smoke; falls back to `LIVE_CONTROL_BACKEND_TOKEN`. |
+| `LIVE_WEB_NETWORK_ID` | no | Running web live smoke read/write checks | Optional fixture network id; falls back to `LIVE_CONTROL_BACKEND_NETWORK_ID`. |
+| `LIVE_WEB_SERVER_NODE_ID` | no | Running web live write checks | Optional fixture server node id; falls back to `LIVE_CONTROL_BACKEND_SERVER_NODE_ID`. |
+| `LIVE_WEB_REMOTE_PORT` | no | Running web live write checks | Optional fixture remote port; falls back to `LIVE_CONTROL_BACKEND_REMOTE_PORT`. |
+| `LIVE_WEB_POLICY_ACTION` | no | Running web live write checks | Desired policy action for live write smoke (`allow` default, `deny` optional). |
 
 ## Secret Contract Rules
 

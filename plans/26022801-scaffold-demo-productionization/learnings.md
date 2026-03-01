@@ -8,6 +8,22 @@ Use this shared file for learnings that impact more than one track.
 
 Template:
 
+## 2026-03-01 - M6 handoff confirms scope-diff plus focused operator-flow tests is the best web readiness signal
+
+- Agent/Track: web-surfaces
+- Context: Final M6 handoff verification for steps 57-69.
+- Learning: For web integration milestones, reporting `steps.json` toggle diff evidence together with focused operator-flow integration tests (login/onboarding/policy/monitoring/revoke) catches scope drift and quality gaps faster than aggregate test output alone.
+- Action taken: Verified only steps `57-69` toggled, reran web lint/typecheck/tests plus focused integration and safe-skip live smoke, and published detailed handoff evidence in `plans/26022801-scaffold-demo-productionization/m6-handoff.md`.
+- Follow-up: M7/M8 should preserve this handoff pattern and continue explicit reporting of live-gated lane status (`ran` vs `safe-skip`).
+
+## 2026-03-01 - M6 web track confirms middleware + dual-boundary pattern keeps demo paths out of production routes
+
+- Agent/Track: web-surfaces
+- Context: Milestone M6 completion for steps 57-69.
+- Learning: Web productionization is more robust when middleware enforces session+tenant scope before protected routes and UI components call only a browser facade backed by typed server-side API contracts.
+- Action taken: Replaced in-memory web store with `/api/web/*` route handlers and typed client boundary modules, added optimistic policy rollback + monitoring event reducers + revoke flow tests, and added env-gated live smoke wrapper (`scripts/web-live-smoke-tests.sh`) with safe skip semantics.
+- Follow-up: M7/M8 should preserve this boundary split and keep live lanes explicitly env-gated while validating `ControlApiError` envelope fields in observability and CI reports.
+
 ## 2026-02-28 - M5 handoff evidence is strongest with completion-flag diffing and focused relay gate reruns
 
 - Agent/Track: relay-data-plane

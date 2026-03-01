@@ -135,11 +135,41 @@ a {
 }
 
 .action-link {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
   border: 1px solid var(--action);
   color: var(--action);
+  background: transparent;
   border-radius: 9px;
   padding: 0.4rem 0.7rem;
   font-weight: 600;
+  font-size: 0.9rem;
+  cursor: pointer;
+}
+
+.stacked-form {
+  display: grid;
+  gap: 0.45rem;
+  margin-top: 0.4rem;
+}
+
+.stacked-form label {
+  font-size: 0.82rem;
+  color: var(--ink-muted);
+}
+
+.stacked-form input,
+.stacked-form select {
+  border: 1px solid var(--line);
+  background: #fff;
+  color: var(--ink);
+  border-radius: 8px;
+  padding: 0.45rem 0.55rem;
+}
+
+.error {
+  color: #9f2424;
 }
 
 @media (max-width: 640px) {

@@ -50,7 +50,7 @@ This document defines tier boundaries, CI gating, and command entrypoints for sc
 - Entrypoints:
   - `go test ./packages/control-backend/convex -run 'TestConvexE2E|Test.*Live'`
   - `go test ./apps/agent-cli/... -run 'Test.*Live'`
-  - `pnpm test --filter @portal/web -- --runInBand live`
+  - `bash scripts/web-live-smoke-tests.sh`
 
 If live env is absent, `T3` tests must skip with explicit `SKIP (live env not configured)` message, not fail.
 
