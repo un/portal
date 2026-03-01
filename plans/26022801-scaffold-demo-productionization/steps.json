@@ -197,7 +197,7 @@
         "Invalid config fails fast",
         "Defaults are safe and documented"
       ],
-      "completed": false
+      "completed": true
     },
     {
       "serial": 11,
@@ -208,7 +208,7 @@
         "Auth injection is explicit",
         "Construction failures are typed"
       ],
-      "completed": false
+      "completed": true
     },
     {
       "serial": 12,
@@ -219,7 +219,7 @@
         "Auth and transport failures are distinguishable",
         "Probe is reusable across CLI runtime and relay"
       ],
-      "completed": false
+      "completed": true
     },
     {
       "serial": 13,
@@ -230,7 +230,7 @@
         "No runtime code imports demo-only adapter directly",
         "Wiring tests cover both modes"
       ],
-      "completed": false
+      "completed": true
     },
     {
       "serial": 14,
@@ -241,7 +241,7 @@
         "Context cancellation is honored",
         "Timeout errors map to stable backend codes"
       ],
-      "completed": false
+      "completed": true
     },
     {
       "serial": 15,
@@ -252,7 +252,7 @@
         "Reconnect behavior is deterministic in tests",
         "No goroutine leaks occur on reconnect"
       ],
-      "completed": false
+      "completed": true
     },
     {
       "serial": 16,
@@ -263,7 +263,7 @@
         "Errors include retry category context",
         "Telemetry does not leak secrets"
       ],
-      "completed": false
+      "completed": true
     },
     {
       "serial": 17,
@@ -274,7 +274,7 @@
         "Coverage includes malformed endpoint values",
         "Error messages are operator-usable"
       ],
-      "completed": false
+      "completed": true
     },
     {
       "serial": 18,
@@ -285,7 +285,7 @@
         "Harness validates auth query mutation basic path",
         "Harness command is documented"
       ],
-      "completed": false
+      "completed": true
     },
     {
       "serial": 19,
@@ -296,7 +296,7 @@
         "Ordering is verified across reconnect",
         "Timeouts are stable in CI"
       ],
-      "completed": false
+      "completed": true
     },
     {
       "serial": 20,
@@ -307,7 +307,7 @@
         "Live mode catches adapter drift",
         "Failure output identifies mode clearly"
       ],
-      "completed": false
+      "completed": true
     },
     {
       "serial": 21,
@@ -318,7 +318,7 @@
         "Troubleshooting section exists",
         "Mock mode fallback instructions are clear"
       ],
-      "completed": false
+      "completed": true
     },
     {
       "serial": 22,

@@ -10,6 +10,7 @@ Developer and CI helper scripts for bootstrapping, checks, and smoke workflows.
 - `mock-control-backend.py`: lightweight local mock backend with `/healthz`.
 - `dev-up.sh`: single-command local stack bootstrap (`relay + mock backend + web`).
 - `dev-smoke.sh`: local smoke workflow for build, lint/typecheck/test, protocol contract tests, and startup checks.
+- `control-backend-live-tests.sh`: env-gated live control-backend suite wrapper (`convex` contract + live e2e slices).
 
 `dev-smoke.sh` is also executed in CI by the `foundation-smoke` job.
 
@@ -25,6 +26,7 @@ Developer and CI helper scripts for bootstrapping, checks, and smoke workflows.
 - Start local stack: `./scripts/dev-up.sh`
 - Run startup-only check: `./scripts/dev-up.sh --check`
 - Run smoke workflow: `./scripts/dev-smoke.sh`
+- Run live control-backend suite: `bash scripts/control-backend-live-tests.sh`
 - Build macOS packages (with smoke checks): `./scripts/package-macos.sh --version dev --smoke`
 - Build Linux packages (with smoke checks): `./scripts/package-linux.sh --version dev --smoke`
 - Run perf harness: `./scripts/perf-harness.sh`
