@@ -27,6 +27,7 @@ func TestSessionLifecycleEvictsStaleSession(t *testing.T) {
 	service := newTestServiceWithBackendConfig(t, backend, ConfigMutator(func(cfg *Config) {
 		cfg.SessionLeaseTTL = 40 * time.Millisecond
 		cfg.SessionSweep = 10 * time.Millisecond
+		cfg.CleanupInterval = 10 * time.Millisecond
 		cfg.HeartbeatTimeout = 80 * time.Millisecond
 	}))
 
@@ -82,6 +83,7 @@ func TestSessionLifecycleHeartbeatKeepsSessionActive(t *testing.T) {
 	service := newTestServiceWithBackendConfig(t, backend, ConfigMutator(func(cfg *Config) {
 		cfg.SessionLeaseTTL = 50 * time.Millisecond
 		cfg.SessionSweep = 10 * time.Millisecond
+		cfg.CleanupInterval = 10 * time.Millisecond
 		cfg.HeartbeatTimeout = 200 * time.Millisecond
 	}))
 

@@ -17,6 +17,9 @@ const (
 	defaultSessionLeaseTTL   = 45 * time.Second
 	defaultSessionSweep      = 5 * time.Second
 	defaultHeartbeatTimeout  = 30 * time.Second
+	defaultWarmIdleTTL       = 15 * time.Minute
+	defaultCleanupInterval   = 30 * time.Second
+	defaultAbandonedStreamTT = 2 * time.Minute
 )
 
 type Config struct {
@@ -27,6 +30,9 @@ type Config struct {
 	SessionLeaseTTL   time.Duration
 	SessionSweep      time.Duration
 	HeartbeatTimeout  time.Duration
+	WarmIdleTimeout   time.Duration
+	CleanupInterval   time.Duration
+	AbandonedStreamTT time.Duration
 	BackendConfig     backendruntime.Config
 }
 
@@ -43,6 +49,9 @@ func DefaultConfig() Config {
 		SessionLeaseTTL:   defaultSessionLeaseTTL,
 		SessionSweep:      defaultSessionSweep,
 		HeartbeatTimeout:  defaultHeartbeatTimeout,
+		WarmIdleTimeout:   defaultWarmIdleTTL,
+		CleanupInterval:   defaultCleanupInterval,
+		AbandonedStreamTT: defaultAbandonedStreamTT,
 		BackendConfig:     backendConfig,
 	}
 }
@@ -75,6 +84,27 @@ func LoadConfigFromEnv() (Config, error) {
 			return Config{}, fmt.Errorf("RELAY_SESSION_HEARTBEAT_TIMEOUT must be valid duration: %w", err)
 		}
 		cfg.HeartbeatTimeout = duration
+	}
+	if v := os.Getenv("RELAY_WARM_IDLE_TIMEOUT"); v != "" {
+		duration, err := time.ParseDuration(v)
+		if err != nil {
+			return Config{}, fmt.Errorf("RELAY_WARM_IDLE_TIMEOUT must be valid duration: %w", err)
+		}
+		cfg.WarmIdleTimeout = duration
+	}
+	if v := os.Getenv("RELAY_CLEANUP_INTERVAL"); v != "" {
+		duration, err := time.ParseDuration(v)
+		if err != nil {
+			return Config{}, fmt.Errorf("RELAY_CLEANUP_INTERVAL must be valid duration: %w", err)
+		}
+		cfg.CleanupInterval = duration
+	}
+	if v := os.Getenv("RELAY_ABANDONED_STREAM_TTL"); v != "" {
+		duration, err := time.ParseDuration(v)
+		if err != nil {
+			return Config{}, fmt.Errorf("RELAY_ABANDONED_STREAM_TTL must be valid duration: %w", err)
+		}
+		cfg.AbandonedStreamTT = duration
 	}
 
 	backendConfig, err := backendruntime.LoadConfig()
@@ -111,6 +141,15 @@ func (c Config) Validate() error {
 	}
 	if c.HeartbeatTimeout <= 0 {
 		return fmt.Errorf("session heartbeat timeout must be positive")
+	}
+	if c.WarmIdleTimeout <= 0 {
+		return fmt.Errorf("warm idle timeout must be positive")
+	}
+	if c.CleanupInterval <= 0 {
+		return fmt.Errorf("cleanup interval must be positive")
+	}
+	if c.AbandonedStreamTT <= 0 {
+		return fmt.Errorf("abandoned stream ttl must be positive")
 	}
 	if _, err := backendruntime.LoadConfigFromEnv(func(key string) (string, bool) {
 		switch key {

@@ -9,6 +9,7 @@ type CleanupStats struct {
 	EvictedWarmEntries int
 	EvictedSessions    int
 	EvictedStreams     int
+	EvictedSessionIDs  []string
 }
 
 type CleanupSchedulerConfig struct {
@@ -46,7 +47,14 @@ func (s *CleanupScheduler) Sweep() CleanupStats {
 		stats.EvictedWarmEntries = len(s.warmIdle.EvictExpired())
 	}
 	if s.sessions != nil {
-		stats.EvictedSessions = len(s.sessions.EvictStale())
+		evicted := s.sessions.EvictStale()
+		stats.EvictedSessions = len(evicted)
+		if len(evicted) > 0 {
+			stats.EvictedSessionIDs = make([]string, 0, len(evicted))
+			for _, session := range evicted {
+				stats.EvictedSessionIDs = append(stats.EvictedSessionIDs, session.SessionID)
+			}
+		}
 	}
 	if s.streams != nil {
 		stats.EvictedStreams = len(s.streams.EvictAbandoned(s.config.AbandonedStreamTTL))

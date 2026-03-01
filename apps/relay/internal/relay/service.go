@@ -34,6 +34,8 @@ type Service struct {
 	openHandler   *OpenStreamHandler
 	streams       *StreamRegistry
 	forwarder     *DataForwarder
+	warmIdle      *WarmIdleCache
+	cleanup       *CleanupScheduler
 
 	streamMu      sync.Mutex
 	activeStreams map[string]*activeRelayStream
@@ -64,6 +66,8 @@ type Service struct {
 	forwardCloseTotal    int64
 	forwardRequestErrors int64
 	sessionEvictionTotal int64
+	warmEvictionTotal    int64
+	streamEvictionTotal  int64
 }
 
 type activeRelayStream struct {
@@ -106,8 +110,13 @@ func NewServiceWithDeps(config Config, hooks LifecycleHooks, deps ServiceDeps) (
 		routes:        NewRouteTable(),
 		streams:       NewStreamRegistry(),
 		forwarder:     NewDataForwarder(),
+		warmIdle:      NewWarmIdleCache(config.WarmIdleTimeout),
 		activeStreams: map[string]*activeRelayStream{},
 	}
+	service.cleanup = NewCleanupScheduler(CleanupSchedulerConfig{
+		Interval:           config.CleanupInterval,
+		AbandonedStreamTTL: config.AbandonedStreamTT,
+	}, service.sessions, service.warmIdle, service.streams)
 	service.authHandshake = NewAuthHandshake(service.backend)
 	service.openHandler = NewOpenStreamHandler(service.backend, service.sessions, service.routes)
 	service.openHandler.SetAuditor(service)
@@ -345,7 +354,7 @@ func (s *Service) stopBackgroundLoops() {
 }
 
 func (s *Service) runSessionMaintenance(ctx context.Context) {
-	ticker := time.NewTicker(s.config.SessionSweep)
+	ticker := time.NewTicker(s.config.CleanupInterval)
 	defer ticker.Stop()
 
 	for {
@@ -353,16 +362,18 @@ func (s *Service) runSessionMaintenance(ctx context.Context) {
 		case <-ctx.Done():
 			return
 		case <-ticker.C:
-			evicted := s.sessions.EvictStale()
-			if len(evicted) == 0 {
+			stats := s.cleanup.Sweep()
+			if stats.EvictedSessions == 0 && stats.EvictedWarmEntries == 0 && stats.EvictedStreams == 0 {
 				continue
 			}
 			s.metricsMu.Lock()
-			s.sessionEvictionTotal += int64(len(evicted))
+			s.sessionEvictionTotal += int64(stats.EvictedSessions)
+			s.warmEvictionTotal += int64(stats.EvictedWarmEntries)
+			s.streamEvictionTotal += int64(stats.EvictedStreams)
 			s.metricsMu.Unlock()
 
-			for _, session := range evicted {
-				s.closeStreamsForSession(session.SessionID)
+			for _, sessionID := range stats.EvictedSessionIDs {
+				s.closeStreamsForSession(sessionID)
 			}
 		}
 	}
@@ -580,7 +591,7 @@ func (s *Service) handleOpenStream(w http.ResponseWriter, req *http.Request) {
 		return
 	}
 
-	result, err := s.openHandler.Open(req.Context(), OpenStreamRequest{
+	openRequest := OpenStreamRequest{
 		SessionID: body.SessionID,
 		RouteKey: controlbackend.RouteKey{
 			OrgID:        body.RouteKey.OrgID,
@@ -589,7 +600,24 @@ func (s *Service) handleOpenStream(w http.ResponseWriter, req *http.Request) {
 			RemotePort:   body.RouteKey.RemotePort,
 		},
 		Direction: StreamDirection(body.Direction),
-	})
+	}
+
+	result, err := s.openHandler.Open(req.Context(), openRequest)
+	if err != nil && errors.Is(err, ErrOpenRouteNotFound) {
+		if warmEntry, ok, warmErr := s.warmIdle.Acquire(openRequest.RouteKey); warmErr == nil && ok {
+			if requester, requesterOK := s.sessions.Get(openRequest.SessionID); requesterOK {
+				if target, targetOK := s.sessions.Get(warmEntry.SessionID); targetOK && target.TenantID == requester.TenantID {
+					_ = s.routes.Upsert(RouteEntry{
+						Key:       openRequest.RouteKey,
+						TenantID:  requester.TenantID,
+						SessionID: target.SessionID,
+						TargetID:  "warm-idle",
+					})
+					result, err = s.openHandler.Open(req.Context(), openRequest)
+				}
+			}
+		}
+	}
 	if err != nil {
 		status := http.StatusBadRequest
 		wrapped := controlbackend.WrapError("relay.openStream", err)
@@ -604,6 +632,8 @@ func (s *Service) handleOpenStream(w http.ResponseWriter, req *http.Request) {
 		writeBackendError(w, status, wrapped, nil)
 		return
 	}
+
+	_, _ = s.warmIdle.Put(result.ResolvedRoute.Key, result.ToSessionID)
 
 	if err := s.startStreamForwarder(result); err != nil {
 		writeBackendError(w, http.StatusInternalServerError, controlbackend.NewBackendError("relay.openStream", controlbackend.ErrorUnavailable, "start stream forwarding failed", err), nil)
