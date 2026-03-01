@@ -890,7 +890,7 @@
         "Unhealthy dependencies flip readiness",
         "Probe endpoints are documented"
       ],
-      "completed": false
+      "completed": true
     },
     {
       "serial": 74,

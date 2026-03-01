@@ -182,6 +182,7 @@ func commandHandlers() map[string]Handler {
 		"run-server":  runServerHandler,
 		"status":      statusHandler,
 		"diagnostics": diagnosticsHandler,
+		"probe":       probeHandler,
 	}
 }
 
@@ -211,6 +212,8 @@ func writeHelp(w io.Writer) {
 			line = "  status       Print runtime status in human or JSON format\n"
 		case "diagnostics":
 			line = "  diagnostics  Print diagnostics bundle in human or JSON format\n"
+		case "probe":
+			line = "  probe        Run liveness/readiness probe checks\n"
 		}
 		_, _ = io.WriteString(w, line)
 	}

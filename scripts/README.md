@@ -12,6 +12,7 @@ Developer and CI helper scripts for bootstrapping, checks, and smoke workflows.
 - `dev-smoke.sh`: local smoke workflow for build, lint/typecheck/test, protocol contract tests, and startup checks.
 - `control-backend-live-tests.sh`: env-gated live control-backend suite wrapper (`convex` contract + live e2e slices).
 - `web-live-smoke-tests.sh`: env-gated web live contract smoke (`@portal/web` live read/write checks).
+- `readiness-probes.sh`: env-gated relay and runtime liveness/readiness checks.
 - `pnpmw.sh`: pnpm wrapper that auto-loads node/pnpm from nvm when PATH is missing them.
 
 `dev-smoke.sh` is also executed in CI by the `foundation-smoke` job.
@@ -30,6 +31,7 @@ Developer and CI helper scripts for bootstrapping, checks, and smoke workflows.
 - Run smoke workflow: `./scripts/dev-smoke.sh`
 - Run live control-backend suite: `bash scripts/control-backend-live-tests.sh`
 - Run web live smoke suite: `bash scripts/web-live-smoke-tests.sh`
+- Run readiness probes (env-gated): `bash scripts/readiness-probes.sh`
 - Run any pnpm command with auto PATH repair: `bash scripts/pnpmw.sh <pnpm-args>`
 - Build macOS packages (with smoke checks): `./scripts/package-macos.sh --version dev --smoke`
 - Build Linux packages (with smoke checks): `./scripts/package-linux.sh --version dev --smoke`

@@ -304,10 +304,9 @@ func (s *Service) MetricsAddr() string {
 
 func (s *Service) relayMux() *http.ServeMux {
 	mux := http.NewServeMux()
-	mux.HandleFunc("/healthz", func(w http.ResponseWriter, _ *http.Request) {
-		w.WriteHeader(http.StatusOK)
-		_, _ = w.Write([]byte("ok"))
-	})
+	mux.HandleFunc("/healthz", s.handleLivez)
+	mux.HandleFunc("/livez", s.handleLivez)
+	mux.HandleFunc("/readyz", s.handleReadyz)
 	mux.HandleFunc("/v1/relay/open-stream", s.handleOpenStream)
 	mux.HandleFunc("/v1/relay/session/open", s.handleSessionOpen)
 	mux.HandleFunc("/v1/relay/session/heartbeat", s.handleSessionHeartbeat)
@@ -319,12 +318,72 @@ func (s *Service) relayMux() *http.ServeMux {
 
 func (s *Service) metricsMux() *http.ServeMux {
 	mux := http.NewServeMux()
-	mux.HandleFunc("/healthz", func(w http.ResponseWriter, _ *http.Request) {
-		w.WriteHeader(http.StatusOK)
-		_, _ = w.Write([]byte("ok"))
-	})
+	mux.HandleFunc("/healthz", s.handleLivez)
+	mux.HandleFunc("/livez", s.handleLivez)
+	mux.HandleFunc("/readyz", s.handleReadyz)
 	mux.HandleFunc("/metrics", s.handleMetrics)
 	return mux
+}
+
+func (s *Service) handleLivez(w http.ResponseWriter, req *http.Request) {
+	if req.Method != http.MethodGet {
+		w.WriteHeader(http.StatusMethodNotAllowed)
+		return
+	}
+	w.WriteHeader(http.StatusOK)
+	_, _ = w.Write([]byte("ok"))
+}
+
+func (s *Service) handleReadyz(w http.ResponseWriter, req *http.Request) {
+	if req.Method != http.MethodGet {
+		w.WriteHeader(http.StatusMethodNotAllowed)
+		return
+	}
+
+	ready, message := s.readinessProbeStatus(req.Context())
+	if !ready {
+		w.WriteHeader(http.StatusServiceUnavailable)
+		_, _ = w.Write([]byte(message))
+		return
+	}
+
+	w.WriteHeader(http.StatusOK)
+	_, _ = w.Write([]byte("ok"))
+}
+
+func (s *Service) readinessProbeStatus(ctx context.Context) (bool, string) {
+	if s == nil || s.backend == nil {
+		return false, "backend unavailable"
+	}
+
+	s.runtimeMu.Lock()
+	runtimeStarted := s.runtimeCtx != nil
+	s.runtimeMu.Unlock()
+	if !runtimeStarted {
+		return false, "runtime loops not started"
+	}
+
+	token := strings.TrimSpace(s.config.BackendConfig.ControlToken)
+	if s.config.BackendConfig.Mode == backendruntime.ModeMock && token == "" {
+		return true, "ok"
+	}
+
+	timeout := s.config.BackendConfig.Timeouts.Health
+	if timeout <= 0 {
+		timeout = 2 * time.Second
+	}
+	probeCtx, cancel := context.WithTimeout(ctx, timeout)
+	defer cancel()
+
+	health, err := controlbackend.ProbeHealth(probeCtx, s.backend, token)
+	if err != nil {
+		return false, redactRelaySensitiveText(err.Error())
+	}
+	if !health.Healthy {
+		return false, "backend health degraded"
+	}
+
+	return true, "ok"
 }
 
 func (s *Service) serve(server *http.Server, listener net.Listener) {

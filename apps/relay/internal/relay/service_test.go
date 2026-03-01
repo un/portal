@@ -8,6 +8,8 @@ import (
 	"testing"
 	"time"
 
+	controlbackend "github.com/un/portal/packages/control-backend"
+	"github.com/un/portal/packages/control-backend/mock"
 	backendruntime "github.com/un/portal/packages/control-backend/runtime"
 )
 
@@ -49,7 +51,11 @@ func TestServiceStartAndShutdown(t *testing.T) {
 	}
 
 	assertHealthz(t, "http://"+service.RelayAddr()+"/healthz")
+	assertHealthz(t, "http://"+service.RelayAddr()+"/livez")
+	assertReadyz(t, "http://"+service.RelayAddr()+"/readyz")
 	assertHealthz(t, "http://"+service.MetricsAddr()+"/healthz")
+	assertHealthz(t, "http://"+service.MetricsAddr()+"/livez")
+	assertReadyz(t, "http://"+service.MetricsAddr()+"/readyz")
 
 	if err := service.Shutdown(context.Background()); err != nil {
 		t.Fatalf("shutdown: %v", err)
@@ -161,7 +167,62 @@ func TestServiceRejectsInvalidControlBackendConfig(t *testing.T) {
 	}
 }
 
+type failingHealthBackend struct {
+	controlbackend.ControlBackend
+}
+
+func (b failingHealthBackend) ValidateSession(_ context.Context, _ string) (controlbackend.Identity, error) {
+	return controlbackend.Identity{}, controlbackend.NewBackendError("controlbackend.health", controlbackend.ErrorUnavailable, "backend outage token=secret-token", nil)
+}
+
+func TestServiceReadyzReportsBackendOutage(t *testing.T) {
+	t.Parallel()
+
+	service := newTestServiceWithBackendConfig(t, failingHealthBackend{ControlBackend: mock.NewStorage()}, ConfigMutator(func(cfg *Config) {
+		cfg.BackendConfig.Mode = backendruntime.ModeLive
+		cfg.BackendConfig.ControlToken = "probe-token"
+	}))
+
+	res, body := getEndpoint(t, "http://"+service.RelayAddr()+"/readyz")
+	if res.StatusCode != http.StatusServiceUnavailable {
+		t.Fatalf("expected 503 from readyz, got %d body=%q", res.StatusCode, body)
+	}
+	if body == "" {
+		t.Fatalf("expected readiness error body")
+	}
+	if body == "controlbackend.health: backend outage token=secret-token (UNAVAILABLE)" {
+		t.Fatalf("expected readiness body to redact secrets")
+	}
+	if body != "controlbackend.health: backend outage <redacted> (UNAVAILABLE)" {
+		t.Fatalf("expected redacted readiness body, got %q", body)
+	}
+}
+
 func assertHealthz(t *testing.T, url string) {
+	t.Helper()
+
+	res, body := getEndpoint(t, url)
+	if res.StatusCode != http.StatusOK {
+		t.Fatalf("expected 200 from %s, got %d", url, res.StatusCode)
+	}
+	if body != "ok" {
+		t.Fatalf("expected ok body, got %q", body)
+	}
+}
+
+func assertReadyz(t *testing.T, url string) {
+	t.Helper()
+
+	res, body := getEndpoint(t, url)
+	if res.StatusCode != http.StatusOK {
+		t.Fatalf("expected 200 from %s, got %d body=%q", url, res.StatusCode, body)
+	}
+	if body != "ok" {
+		t.Fatalf("expected ok body, got %q", body)
+	}
+}
+
+func getEndpoint(t *testing.T, url string) (*http.Response, string) {
 	t.Helper()
 
 	client := &http.Client{Timeout: 2 * time.Second}
@@ -171,15 +232,10 @@ func assertHealthz(t *testing.T, url string) {
 	}
 	defer res.Body.Close()
 
-	if res.StatusCode != http.StatusOK {
-		t.Fatalf("expected 200 from %s, got %d", url, res.StatusCode)
-	}
-
 	body, err := io.ReadAll(res.Body)
 	if err != nil {
 		t.Fatalf("read body: %v", err)
 	}
-	if string(body) != "ok" {
-		t.Fatalf("expected ok body, got %q", string(body))
-	}
+
+	return res, string(body)
 }

@@ -19,6 +19,8 @@ Status: `READY WITH CANARY GUARDRAILS`
   - Evidence: `BenchmarkOnDemandWarmIdleReuseLatency` and warm lifecycle tests.
 - [x] Throughput under load remains stable after tuning.
   - Evidence: `BenchmarkDataForwarderThroughput` in perf harness.
+- [x] Relay/runtime liveness and readiness probes are available and documented.
+  - Evidence: relay `/livez` + `/readyz`, `agent probe --type <liveness|readiness>`, and `infra/ops/readiness/probe-runbook.md`.
 
 ## Rollback Readiness
 

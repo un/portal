@@ -169,3 +169,45 @@ func TestDiagnosticsUnsafeNoRedactStillMasksTokens(t *testing.T) {
 		t.Fatalf("expected diagnostics warning event when unsafe-no-redact is used")
 	}
 }
+
+func TestProbeReadinessPassesWithHealthyDeps(t *testing.T) {
+	deps := newStatusDeps(t)
+	var out bytes.Buffer
+	var errOut bytes.Buffer
+
+	code := Execute(context.Background(), []string{"probe", "--type", "readiness"}, &out, &errOut, deps)
+	if code != ExitCodeSuccess {
+		t.Fatalf("expected readiness probe success, got code=%d stderr=%q", code, errOut.String())
+	}
+	if strings.TrimSpace(out.String()) != "ok" {
+		t.Fatalf("expected readiness probe output ok, got %q", out.String())
+	}
+}
+
+func TestProbeReadinessFailsWhenControlBackendMissing(t *testing.T) {
+	deps := newStatusDeps(t)
+	deps.ControlBackend = nil
+	var out bytes.Buffer
+	var errOut bytes.Buffer
+
+	code := Execute(context.Background(), []string{"probe", "--type", "readiness"}, &out, &errOut, deps)
+	if code != ExitCodeUnavailable {
+		t.Fatalf("expected readiness probe failure exit code %d, got %d stderr=%q", ExitCodeUnavailable, code, errOut.String())
+	}
+	if !strings.Contains(errOut.String(), "control-backend") {
+		t.Fatalf("expected readiness failure reason to mention control-backend, got %q", errOut.String())
+	}
+}
+
+func TestProbeLivenessAlwaysReturnsOK(t *testing.T) {
+	var out bytes.Buffer
+	var errOut bytes.Buffer
+
+	code := Execute(context.Background(), []string{"probe", "--type", "liveness"}, &out, &errOut, Deps{})
+	if code != ExitCodeSuccess {
+		t.Fatalf("expected liveness success, got code=%d stderr=%q", code, errOut.String())
+	}
+	if strings.TrimSpace(out.String()) != "ok" {
+		t.Fatalf("expected liveness output ok, got %q", out.String())
+	}
+}
