@@ -1,27 +1,57 @@
 # Environment and Secrets Guidance
 
-## Local Development
+This document hardens secret handling for runtime (`agent-cli`), relay, and web production paths.
 
-1. Copy each template to a local file:
-   - `.env.example` -> `.env.local`
-   - `apps/web/.env.example` -> `apps/web/.env.local`
-   - `apps/relay/.env.example` -> `apps/relay/.env.local`
-   - `apps/agent-cli/.env.example` -> `apps/agent-cli/.env.local`
-2. Replace all `replace-me` values with local test credentials.
-3. Never commit real tokens, secrets, or private keys.
+## Canonical templates
 
-## CI
+- `.env.example`
+- `apps/agent-cli/.env.example`
+- `apps/relay/.env.example`
+- `apps/web/.env.example`
 
-- Store CI secrets in repository/organization secret storage.
-- Required CI secret names (initial set):
-  - `AUTH_CLIENT_ID`
+Only template files are committed. Real values must stay in local `.env.local`, CI secret stores, or deployment secret managers.
+
+## Secret classes
+
+| Class | Variables | Rotation target | Notes |
+| --- | --- | --- | --- |
+| High | `AUTH_CLIENT_SECRET`, `CONTROL_BACKEND_TOKEN`, access/refresh/bootstrap tokens, live smoke tokens | immediate on exposure (same day) | Treat as credential-compromise severity. |
+| Medium | `AUTH_CLIENT_ID`, `CONTROL_BACKEND_CLIENT_ID` | next release window | IDs are less sensitive but still private in internal environments. |
+| Low | non-secret toggles/timeouts/URLs | standard config management | Ensure URLs do not embed credentials in query strings. |
+
+## Local development
+
+1. Copy each template to its local override file.
+2. Replace any `replace-me` value with short-lived local credentials.
+3. Keep `CONTROL_BACKEND_MODE=mock` by default unless explicitly running live checks.
+4. Never use shell history, screenshots, or test fixtures to store raw secrets.
+
+## CI and deployment
+
+- CI/deployment must inject secret values at runtime from managed secret storage.
+- Required high-sensitivity values for live lanes:
   - `AUTH_CLIENT_SECRET`
   - `CONTROL_BACKEND_TOKEN`
-  - `AGENT_SESSION_TOKEN`
-- CI should inject secrets as environment variables at runtime.
+  - `LIVE_CONTROL_BACKEND_TOKEN` (live gated suites)
+  - `LIVE_WEB_ACCESS_TOKEN` (optional override for web live smoke)
+- Secret material must never be committed, echoed, or persisted in test artifacts.
 
-## Guardrails
+## Logging and diagnostics guardrails
 
-- Templates are committed; real secret values are not.
-- Rotate any secret immediately if it is exposed in logs or commits.
-- Prefer short-lived credentials for local and CI workflows.
+- Default logs, status output, and diagnostics must redact token values.
+- Endpoint/query logging must strip credential-bearing query parameters.
+- `agent diagnostics` default output must only include token fingerprints or `<redacted>` markers.
+- If a local debug flow intentionally disables redaction, output must stay local and must not be uploaded to CI artifacts.
+
+## Validation checklist before handoff
+
+- `*.env.example` files include all currently supported runtime vars for control backend wiring.
+- Live-gated scripts safely skip without required env (`exit 0` with explicit skip reason).
+- Secret/token scan checks pass on diagnostics/log fixtures.
+
+## Incident response for exposure
+
+1. Revoke or rotate affected credential(s).
+2. Remove exposed values from logs/artifacts where possible.
+3. Record incident timeline and impacted scope in ops notes.
+4. Re-run redaction checks before restoring normal operations.

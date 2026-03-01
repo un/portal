@@ -32,6 +32,15 @@ Template files above must stay synchronized with this contract.
 | `RELAY_URL` | no | required | required | required | `ws://localhost:9443` | Relay endpoint used by runtime data path. |
 | `CONTROL_BACKEND_MODE` | no | required | required | required | `mock` | Allowed values: `mock`, `live`. `live` is mandatory outside local-only dev. |
 | `CONTROL_BACKEND_ENDPOINT` | no | required | required | required | `http://localhost:3210` | Base URL for backend adapter transport. |
+| `CONTROL_BACKEND_CLIENT_ID` | no | optional | optional | required | `control-backend` | Logical caller identity sent to backend adapter transport. |
+| `CONTROL_BACKEND_QUERY_TIMEOUT` | no | optional | optional | optional | `2s` | Duration for query operations. |
+| `CONTROL_BACKEND_MUTATION_TIMEOUT` | no | optional | optional | optional | `2s` | Duration for mutation operations. |
+| `CONTROL_BACKEND_SUBSCRIPTION_OPEN_TIMEOUT` | no | optional | optional | optional | `3s` | Timeout budget for opening realtime subscriptions. |
+| `CONTROL_BACKEND_HEALTH_TIMEOUT` | no | optional | optional | optional | `2s` | Timeout budget for backend health probes. |
+| `CONTROL_BACKEND_RECONNECT_INITIAL_BACKOFF` | no | optional | optional | optional | `50ms` | Initial reconnect delay. |
+| `CONTROL_BACKEND_RECONNECT_MAX_BACKOFF` | no | optional | optional | optional | `2s` | Upper cap for reconnect delay. |
+| `CONTROL_BACKEND_RECONNECT_MAX_ATTEMPTS` | no | optional | optional | optional | `10` | Max reconnect attempts before giving up. |
+| `CONTROL_BACKEND_RECONNECT_JITTER` | no | optional | optional | optional | `0.2` | Reconnect jitter fraction in `0..1`. |
 | `CONTROL_BACKEND_TOKEN` | yes | optional | required (live jobs) | required (live mode) | none | Service token for backend adapter calls when live mode requires bearer auth. |
 | `AGENT_SESSION_TOKEN` | yes | optional | optional | forbidden | none | Transitional local-only bootstrap var; production path must use persisted session store (`agent/session`). |
 
@@ -43,6 +52,15 @@ Template files above must stay synchronized with this contract.
 | `RELAY_METRICS_ADDR` | no | required | required | required | `127.0.0.1:9100` | Metrics and health listener address. |
 | `CONTROL_BACKEND_MODE` | no | required | required | required | `mock` | Must match mode policy of rollout stage. |
 | `CONTROL_BACKEND_ENDPOINT` | no | required | required | required | `http://localhost:3210` | Backend API endpoint for relay control operations. |
+| `CONTROL_BACKEND_CLIENT_ID` | no | optional | optional | required | `control-backend` | Logical caller identity sent to backend adapter transport. |
+| `CONTROL_BACKEND_QUERY_TIMEOUT` | no | optional | optional | optional | `2s` | Duration for query operations. |
+| `CONTROL_BACKEND_MUTATION_TIMEOUT` | no | optional | optional | optional | `2s` | Duration for mutation operations. |
+| `CONTROL_BACKEND_SUBSCRIPTION_OPEN_TIMEOUT` | no | optional | optional | optional | `3s` | Timeout budget for opening realtime subscriptions. |
+| `CONTROL_BACKEND_HEALTH_TIMEOUT` | no | optional | optional | optional | `2s` | Timeout budget for backend health probes. |
+| `CONTROL_BACKEND_RECONNECT_INITIAL_BACKOFF` | no | optional | optional | optional | `50ms` | Initial reconnect delay. |
+| `CONTROL_BACKEND_RECONNECT_MAX_BACKOFF` | no | optional | optional | optional | `2s` | Upper cap for reconnect delay. |
+| `CONTROL_BACKEND_RECONNECT_MAX_ATTEMPTS` | no | optional | optional | optional | `10` | Max reconnect attempts before giving up. |
+| `CONTROL_BACKEND_RECONNECT_JITTER` | no | optional | optional | optional | `0.2` | Reconnect jitter fraction in `0..1`. |
 | `CONTROL_BACKEND_TOKEN` | yes | optional | required (live jobs) | required (live mode) | none | Relay control token; rotate independently from agent token material. |
 
 ## Web Variables
@@ -68,6 +86,9 @@ Template files above must stay synchronized with this contract.
 | `LIVE_WEB_SERVER_NODE_ID` | no | Running web live write checks | Optional fixture server node id; falls back to `LIVE_CONTROL_BACKEND_SERVER_NODE_ID`. |
 | `LIVE_WEB_REMOTE_PORT` | no | Running web live write checks | Optional fixture remote port; falls back to `LIVE_CONTROL_BACKEND_REMOTE_PORT`. |
 | `LIVE_WEB_POLICY_ACTION` | no | Running web live write checks | Desired policy action for live write smoke (`allow` default, `deny` optional). |
+| `LIVE_CONTROL_BACKEND_NETWORK_ID` | no | Running web live smoke fixture fallbacks | Shared fixture network id used when `LIVE_WEB_NETWORK_ID` is unset. |
+| `LIVE_CONTROL_BACKEND_SERVER_NODE_ID` | no | Running web live smoke fixture fallbacks | Shared fixture server node id used when `LIVE_WEB_SERVER_NODE_ID` is unset. |
+| `LIVE_CONTROL_BACKEND_REMOTE_PORT` | no | Running web live smoke fixture fallbacks | Shared fixture remote port used when `LIVE_WEB_REMOTE_PORT` is unset. |
 
 ## Secret Contract Rules
 

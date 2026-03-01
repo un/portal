@@ -857,7 +857,7 @@
         "No secret appears in default logs",
         "Guidance aligns with implemented vars"
       ],
-      "completed": false
+      "completed": true
     },
     {
       "serial": 71,
