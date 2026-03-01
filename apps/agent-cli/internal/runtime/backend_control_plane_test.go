@@ -42,7 +42,7 @@ func TestBackendControlPlaneSubscribeEmitsUpdatesFromBackendEvents(t *testing.T)
 	ctx, cancel := context.WithTimeout(context.Background(), 250*time.Millisecond)
 	defer cancel()
 
-	updates, err := plane.Subscribe(ctx)
+	updates, err := plane.Subscribe(ctx, "")
 	if err != nil {
 		t.Fatalf("subscribe failed: %v", err)
 	}

@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"strconv"
 	"time"
 
 	"github.com/un/portal/apps/agent-cli/internal/auth"
@@ -16,7 +17,7 @@ type Mapping struct {
 
 type ClientControlPlane interface {
 	ListMappings(ctx context.Context) ([]Mapping, error)
-	Subscribe(ctx context.Context) (<-chan MappingUpdate, error)
+	Subscribe(ctx context.Context, cursor string) (<-chan MappingUpdate, error)
 }
 
 type ClientBindManager interface {
@@ -34,6 +35,7 @@ type ClientRuntime struct {
 	Applier      *MappingSyncApplier
 	Connector    *OnDemandConnector
 	Reconnector  *Reconnector
+	CursorStore  SubscriptionCursorStore
 }
 
 func (r *ClientRuntime) Run(ctx context.Context, session auth.Session) error {
@@ -52,13 +54,24 @@ func (r *ClientRuntime) Run(ctx context.Context, session auth.Session) error {
 	if r.Reconnector == nil {
 		r.Reconnector = NewReconnector(BackoffConfig{})
 	}
+	if r.CursorStore == nil {
+		r.CursorStore = NewCredentialCursorStore(nil)
+	}
 	if closer, ok := r.BindManager.(interface{ Close() error }); ok {
 		defer func() {
 			_ = closer.Close()
 		}()
 	}
 
-	events, err := r.subscribeWithReconnect(ctx)
+	cursor, cursorErr := r.CursorStore.Load(ctx)
+	if cursorErr != nil && !errors.Is(cursorErr, ErrInvalidSubscriptionCursor) {
+		return cursorErr
+	}
+	if errors.Is(cursorErr, ErrInvalidSubscriptionCursor) {
+		cursor = ""
+	}
+
+	events, err := r.subscribeWithReconnect(ctx, cursor)
 	if err != nil && !errors.Is(err, context.Canceled) {
 		return err
 	}
@@ -81,7 +94,7 @@ func (r *ClientRuntime) Run(ctx context.Context, session auth.Session) error {
 		case update, ok := <-events:
 			if !ok {
 				var subscribeErr error
-				events, subscribeErr = r.subscribeWithReconnect(ctx)
+				events, subscribeErr = r.subscribeWithReconnect(ctx, cursor)
 				if subscribeErr != nil {
 					if errors.Is(subscribeErr, context.Canceled) {
 						return nil
@@ -89,6 +102,15 @@ func (r *ClientRuntime) Run(ctx context.Context, session auth.Session) error {
 					return subscribeErr
 				}
 				continue
+			}
+
+			if update.Revision > 0 {
+				nextCursor := strconv.FormatUint(update.Revision, 10)
+				if nextCursor != cursor {
+					if saveErr := r.CursorStore.Save(ctx, nextCursor); saveErr == nil {
+						cursor = nextCursor
+					}
+				}
 			}
 			snapshot, changed := r.Applier.ApplyUpdate(update)
 			if !changed {
@@ -101,10 +123,10 @@ func (r *ClientRuntime) Run(ctx context.Context, session auth.Session) error {
 	}
 }
 
-func (r *ClientRuntime) subscribeWithReconnect(ctx context.Context) (<-chan MappingUpdate, error) {
+func (r *ClientRuntime) subscribeWithReconnect(ctx context.Context, cursor string) (<-chan MappingUpdate, error) {
 	var events <-chan MappingUpdate
 	err := r.Reconnector.Run(ctx, func(opCtx context.Context) error {
-		ch, err := r.ControlPlane.Subscribe(opCtx)
+		ch, err := r.ControlPlane.Subscribe(opCtx, cursor)
 		if err != nil {
 			return fmt.Errorf("subscribe mappings: %w", err)
 		}
@@ -144,7 +166,7 @@ func (p *StaticControlPlane) ListMappings(_ context.Context) ([]Mapping, error) 
 	return append([]Mapping{}, p.Mappings...), nil
 }
 
-func (p *StaticControlPlane) Subscribe(ctx context.Context) (<-chan MappingUpdate, error) {
+func (p *StaticControlPlane) Subscribe(ctx context.Context, _ string) (<-chan MappingUpdate, error) {
 	ch := make(chan MappingUpdate)
 	go func() {
 		<-ctx.Done()

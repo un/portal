@@ -8,18 +8,20 @@ import (
 	"time"
 
 	"github.com/un/portal/apps/agent-cli/internal/auth"
+	"github.com/un/portal/apps/agent-cli/internal/credentials"
 	controlbackend "github.com/un/portal/packages/control-backend"
 )
 
 type fakeControlPlane struct {
-	mu              sync.Mutex
-	calls           int
-	firstError      error
-	mappings        []Mapping
-	events          chan MappingUpdate
-	subscribeCalls  int
-	subscribeErrors []error
-	closeOnCall     int
+	mu               sync.Mutex
+	calls            int
+	firstError       error
+	mappings         []Mapping
+	events           chan MappingUpdate
+	subscribeCalls   int
+	subscribeCursors []string
+	subscribeErrors  []error
+	closeOnCall      int
 }
 
 func (f *fakeControlPlane) ListMappings(_ context.Context) ([]Mapping, error) {
@@ -32,9 +34,10 @@ func (f *fakeControlPlane) ListMappings(_ context.Context) ([]Mapping, error) {
 	return append([]Mapping{}, f.mappings...), nil
 }
 
-func (f *fakeControlPlane) Subscribe(ctx context.Context) (<-chan MappingUpdate, error) {
+func (f *fakeControlPlane) Subscribe(ctx context.Context, cursor string) (<-chan MappingUpdate, error) {
 	f.mu.Lock()
 	f.subscribeCalls++
+	f.subscribeCursors = append(f.subscribeCursors, cursor)
 	call := f.subscribeCalls
 	if len(f.subscribeErrors) > 0 {
 		err := f.subscribeErrors[0]
@@ -66,6 +69,36 @@ type fakeBindManager struct {
 	mu       sync.Mutex
 	applied  int
 	lastSize int
+}
+
+type scriptedControlPlane struct {
+	mu       sync.Mutex
+	calls    int
+	cursors  []string
+	mappings []Mapping
+}
+
+func (p *scriptedControlPlane) ListMappings(_ context.Context) ([]Mapping, error) {
+	return append([]Mapping{}, p.mappings...), nil
+}
+
+func (p *scriptedControlPlane) Subscribe(ctx context.Context, cursor string) (<-chan MappingUpdate, error) {
+	p.mu.Lock()
+	p.calls++
+	call := p.calls
+	p.cursors = append(p.cursors, cursor)
+	p.mu.Unlock()
+
+	ch := make(chan MappingUpdate, 4)
+	go func() {
+		defer close(ch)
+		if call == 1 {
+			ch <- MappingUpdate{ID: "map-cursor", LocalPort: 3100, Revision: 5}
+			return
+		}
+		<-ctx.Done()
+	}()
+	return ch, nil
 }
 
 func (m *fakeBindManager) ApplyMappings(_ context.Context, mappings []Mapping) error {
@@ -141,5 +174,39 @@ func TestClientRuntimeReconnectsSubscriptionAfterDrop(t *testing.T) {
 	defer control.mu.Unlock()
 	if control.subscribeCalls < 3 {
 		t.Fatalf("expected subscribe retries and reconnect, got %d subscribe calls", control.subscribeCalls)
+	}
+}
+
+func TestClientRuntimePersistsCursorAndReusesOnReconnect(t *testing.T) {
+	store := credentials.NewMemoryStore()
+	cursorStore := NewCredentialCursorStore(store)
+
+	plane := &scriptedControlPlane{mappings: []Mapping{{ID: "map-cursor", LocalPort: 3000}}}
+	binder := &fakeBindManager{}
+	runtime := &ClientRuntime{ControlPlane: plane, BindManager: binder, SyncInterval: 50 * time.Millisecond, CursorStore: cursorStore}
+
+	ctx, cancel := context.WithTimeout(context.Background(), 20*time.Millisecond)
+	defer cancel()
+
+	err := runtime.Run(ctx, auth.Session{AccessToken: "token", RefreshToken: "refresh", Identity: controlbackend.Identity{Subject: "user-1"}})
+	if err != nil {
+		t.Fatalf("run returned unexpected error: %v", err)
+	}
+
+	cursor, err := cursorStore.Load(context.Background())
+	if err != nil {
+		t.Fatalf("load cursor failed: %v", err)
+	}
+	if cursor != "5" {
+		t.Fatalf("expected persisted cursor 5, got %q", cursor)
+	}
+
+	plane.mu.Lock()
+	defer plane.mu.Unlock()
+	if len(plane.cursors) < 2 {
+		t.Fatalf("expected reconnect subscribe calls, got %d", len(plane.cursors))
+	}
+	if plane.cursors[1] != "5" {
+		t.Fatalf("expected reconnect to use cursor 5, got %q", plane.cursors[1])
 	}
 }

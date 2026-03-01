@@ -60,7 +60,7 @@ func (p *BackendControlPlane) ListMappings(ctx context.Context) ([]Mapping, erro
 	return mappings, nil
 }
 
-func (p *BackendControlPlane) Subscribe(ctx context.Context) (<-chan MappingUpdate, error) {
+func (p *BackendControlPlane) Subscribe(ctx context.Context, cursor string) (<-chan MappingUpdate, error) {
 	if p == nil || p.Backend == nil {
 		return nil, fmt.Errorf("backend control plane is not configured")
 	}
@@ -69,7 +69,7 @@ func (p *BackendControlPlane) Subscribe(ctx context.Context) (<-chan MappingUpda
 		return nil, fmt.Errorf("subscription scope requires org and network")
 	}
 
-	events, err := p.Backend.Subscribe(ctx, scope)
+	events, err := p.subscribeFromCursor(ctx, scope, cursor)
 	if err != nil {
 		return nil, fmt.Errorf("subscribe control backend events: %w", err)
 	}
@@ -107,6 +107,38 @@ func (p *BackendControlPlane) Subscribe(ctx context.Context) (<-chan MappingUpda
 	}()
 
 	return out, nil
+}
+
+func (p *BackendControlPlane) subscribeFromCursor(ctx context.Context, scope controlbackend.SubscriptionScope, cursor string) (<-chan controlbackend.Event, error) {
+	cursor = strings.TrimSpace(cursor)
+
+	type cursorSubscriber interface {
+		SubscribeWithCursor(ctx context.Context, scope controlbackend.SubscriptionScope, cursor string) (<-chan controlbackend.Event, error)
+	}
+	if cursor != "" {
+		if backend, ok := p.Backend.(cursorSubscriber); ok {
+			return backend.SubscribeWithCursor(ctx, scope, cursor)
+		}
+	}
+
+	type versionSubscriber interface {
+		SubscribeFrom(ctx context.Context, scope controlbackend.SubscriptionScope, fromVersion uint64) (<-chan controlbackend.Event, error)
+	}
+	if cursor != "" {
+		if backend, ok := p.Backend.(versionSubscriber); ok {
+			version, err := strconv.ParseUint(cursor, 10, 64)
+			if err != nil || version == 0 {
+				return nil, ErrInvalidSubscriptionCursor
+			}
+			return backend.SubscribeFrom(ctx, scope, version)
+		}
+	}
+
+	events, err := p.Backend.Subscribe(ctx, scope)
+	if err != nil {
+		return nil, err
+	}
+	return events, nil
 }
 
 func (p *BackendControlPlane) toUpdates(next []Mapping, version string) []MappingUpdate {

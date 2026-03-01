@@ -36,7 +36,7 @@ func (p *mockStorageControlPlane) ListMappings(ctx context.Context) ([]Mapping, 
 	return activePortsToMappings(active), nil
 }
 
-func (p *mockStorageControlPlane) Subscribe(ctx context.Context) (<-chan MappingUpdate, error) {
+func (p *mockStorageControlPlane) Subscribe(ctx context.Context, _ string) (<-chan MappingUpdate, error) {
 	events, err := p.storage.Subscribe(ctx, p.scope)
 	if err != nil {
 		return nil, err
