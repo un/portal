@@ -472,7 +472,7 @@
         "Config selects backend mode explicitly",
         "Runtime starts with real adapter in live mode"
       ],
-      "completed": false
+      "completed": true
     },
     {
       "serial": 36,
@@ -483,7 +483,7 @@
         "Partial failures produce clear errors",
         "Bootstrap tests cover missing artifacts"
       ],
-      "completed": false
+      "completed": true
     },
     {
       "serial": 37,
@@ -494,7 +494,7 @@
         "Invalid cursor state is handled safely",
         "Replay resumes from stored version"
       ],
-      "completed": false
+      "completed": true
     },
     {
       "serial": 38,
@@ -505,7 +505,7 @@
         "Missed updates are recovered",
         "Reconnect behavior is test-covered"
       ],
-      "completed": false
+      "completed": true
     },
     {
       "serial": 39,
@@ -516,7 +516,7 @@
         "New streams are blocked during drain",
         "Audit signal is emitted"
       ],
-      "completed": false
+      "completed": true
     },
     {
       "serial": 40,
@@ -527,7 +527,7 @@
         "In-flight streams close gracefully",
         "Drain completion state is observable"
       ],
-      "completed": false
+      "completed": true
     },
     {
       "serial": 41,
@@ -538,7 +538,7 @@
         "Degraded states are explicit",
         "Model powers status output directly"
       ],
-      "completed": false
+      "completed": true
     },
     {
       "serial": 42,
@@ -549,7 +549,7 @@
         "Diagnostics include conflict outcomes",
         "Conflict mode tests pass"
       ],
-      "completed": false
+      "completed": true
     },
     {
       "serial": 43,
@@ -560,7 +560,7 @@
         "Denied ports are never published",
         "Publish loop handles transient failures"
       ],
-      "completed": false
+      "completed": true
     },
     {
       "serial": 44,
@@ -571,7 +571,7 @@
         "Renew failures trigger explicit degrade state",
         "Lease scheduler metrics are emitted"
       ],
-      "completed": false
+      "completed": true
     },
     {
       "serial": 45,
@@ -582,7 +582,7 @@
         "No in-flight streams are abandoned silently",
         "Final state persistence is verified"
       ],
-      "completed": false
+      "completed": true
     },
     {
       "serial": 46,
@@ -593,7 +593,7 @@
         "State transitions remain deterministic",
         "Soak report is documented"
       ],
-      "completed": false
+      "completed": true
     },
     {
       "serial": 47,

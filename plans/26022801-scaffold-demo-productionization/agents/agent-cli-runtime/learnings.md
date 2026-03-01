@@ -4,6 +4,14 @@ Track scope: real auth and enrollment providers, command completion, runtime boo
 
 Prepend new entries at the top.
 
+## 2026-02-28 - M4 runtime wiring stabilized via persisted health and cursor state
+
+- Context: Completed Milestone M4 steps 35-46 for runtime bootstrap, replay, revocation drain, discovery, lease renewal, and shutdown sequencing.
+- Learning: Runtime production wiring is safer when reconnect cursor and component health are persisted in the same credential-backed state model consumed by `status`/`diagnostics`, while revocation and shutdown paths funnel through one drain finalizer.
+- Action taken: Replaced default static control-plane wiring, added durable cursor persistence + replay reconnect tests, wired client/server revocation drains, added bind/discovery/lease config-driven loops, and added deterministic soak coverage (`TestRuntimeSoak*`).
+- Needs cross-track share: yes
+- Follow-up: M5/M6 should read `runtime-health` and avoid parallel health contracts; M7 should extend lease/revocation counters into alerting without changing `agent.status.v1`/`agent.diagnostics.v1` field semantics.
+
 ## 2026-02-28 - M3 handoff audit confirms integration package boundaries
 
 - Context: Final Milestone M3 handoff audit for steps 22-34.

@@ -8,6 +8,14 @@ Use this shared file for learnings that impact more than one track.
 
 Template:
 
+## 2026-02-28 - M4 runtime health + replay state should stay shared and additive
+
+- Agent/Track: agent-cli-runtime
+- Context: Milestone M4 completion for steps 35-46.
+- Learning: Persisting runtime cursor and health state in one credential-backed model enables reconnect/drain correctness and keeps `status`/`diagnostics` contracts additive without introducing parallel health schemas.
+- Action taken: Wired runtime control-plane bootstrap, replay cursor persistence, revocation-driven drain finalization, discovery publish + lease renewal loops, and soak tests while keeping live checks env-gated.
+- Follow-up: M5/M6/M7 should consume existing runtime-health/status surfaces and extend fields additively only unless schema versions are bumped.
+
 ## 2026-02-28 - M3 handoff audit keeps CLI integration gates deterministic
 
 - Agent/Track: agent-cli-runtime
