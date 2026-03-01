@@ -246,3 +246,42 @@ func TestServerRuntimeRevocationEventDrainsAndWaitsForInflight(t *testing.T) {
 	default:
 	}
 }
+
+func TestServerRuntimeContextCancelDrainsInflightStreams(t *testing.T) {
+	session := &fakeSession{}
+	source := &controlledSource{second: make(chan struct{})}
+	handler := &blockingHandler{started: make(chan struct{}, 1), release: make(chan struct{})}
+
+	runtime := &ServerRuntime{
+		Registry:          &fakeRegistry{session: session},
+		Source:            source,
+		Handler:           handler,
+		HeartbeatInterval: 20 * time.Millisecond,
+	}
+
+	ctx, cancel := context.WithCancel(context.Background())
+	errCh := make(chan error, 1)
+	go func() {
+		errCh <- runtime.Run(ctx, enroll.NodeIdentity{NodeID: "node-1", OrgID: "org-1", NetworkID: "net-1"})
+	}()
+
+	select {
+	case <-handler.started:
+	case <-time.After(20 * time.Millisecond):
+		t.Fatalf("expected first stream handler start")
+	}
+
+	cancel()
+
+	select {
+	case err := <-errCh:
+		t.Fatalf("runtime exited before in-flight stream completed: %v", err)
+	case <-time.After(10 * time.Millisecond):
+	}
+
+	close(handler.release)
+
+	if err := <-errCh; err != nil {
+		t.Fatalf("run returned error: %v", err)
+	}
+}

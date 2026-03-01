@@ -127,22 +127,13 @@ func (r *ServerRuntime) Run(ctx context.Context, identity enroll.NodeIdentity) e
 		select {
 		case <-ctx.Done():
 			cancelAccept()
-			return nil
+			return r.finalizeShutdown("context.cancel")
 		case <-r.DrainSignals:
 			cancelAccept()
-			r.Drainer.StartDrain()
-			r.writeHealth(ctx, func(model *RuntimeHealthModel) {
-				model.ConnectionState = string(controlbackend.StateDraining)
-				model.Streams = RuntimeStreamsHealth{Active: 0, Draining: 1}
-				model.DrainReason = "drain.signal"
-			})
 			if r.Auditor != nil {
 				r.Auditor.RecordRevocation(RevocationAuditEvent{Topic: "drain.signal", Action: "start_drain"})
 			}
-			if err := r.Drainer.Wait(ctx); err != nil && !errors.Is(err, context.Canceled) {
-				return err
-			}
-			return nil
+			return r.finalizeShutdown("drain.signal")
 		case event, ok := <-r.RevocationEvents:
 			cancelAccept()
 			if !ok {
@@ -152,19 +143,10 @@ func (r *ServerRuntime) Run(ctx context.Context, identity enroll.NodeIdentity) e
 			if !shouldDrainForTopic(event.Topic) {
 				continue
 			}
-			r.Drainer.StartDrain()
-			r.writeHealth(ctx, func(model *RuntimeHealthModel) {
-				model.ConnectionState = string(controlbackend.StateDraining)
-				model.Streams = RuntimeStreamsHealth{Active: 0, Draining: 1}
-				model.DrainReason = event.Topic
-			})
 			if r.Auditor != nil {
 				r.Auditor.RecordRevocation(RevocationAuditEvent{Topic: event.Topic, Action: "start_drain"})
 			}
-			if err := r.Drainer.Wait(ctx); err != nil && !errors.Is(err, context.Canceled) {
-				return err
-			}
-			return nil
+			return r.finalizeShutdown(event.Topic)
 		case err := <-heartbeatErr:
 			cancelAccept()
 			if err != nil {
@@ -246,6 +228,29 @@ func (r *ServerRuntime) recordLeaseResult(result LeaseRenewResult) {
 	r.writeHealth(context.Background(), func(model *RuntimeHealthModel) {
 		model.Lease = RuntimeLeaseHealth{ComponentHealth: ComponentHealth{Ready: true, Degraded: false, Message: "lease renew healthy"}, RenewSuccessTotal: model.Lease.RenewSuccessTotal + 1, RenewFailureTotal: model.Lease.RenewFailureTotal, LastRenewAt: time.Now().UTC()}
 	})
+}
+
+func (r *ServerRuntime) finalizeShutdown(reason string) error {
+	if r.Drainer != nil {
+		r.Drainer.StartDrain()
+		r.writeHealth(context.Background(), func(model *RuntimeHealthModel) {
+			model.ConnectionState = string(controlbackend.StateDraining)
+			model.Streams = RuntimeStreamsHealth{Active: 0, Draining: 1}
+			model.DrainReason = reason
+		})
+
+		waitCtx, cancel := context.WithTimeout(context.Background(), 2*time.Second)
+		defer cancel()
+		if err := r.Drainer.Wait(waitCtx); err != nil {
+			return err
+		}
+	}
+
+	r.writeHealth(context.Background(), func(model *RuntimeHealthModel) {
+		model.ConnectionState = string(controlbackend.StateDisconnected)
+		model.Streams = RuntimeStreamsHealth{Active: 0, Draining: 0}
+	})
+	return nil
 }
 
 func (r *ServerRuntime) runHeartbeat(ctx context.Context, session ServerSession, out chan<- error) {

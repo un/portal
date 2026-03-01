@@ -364,3 +364,46 @@ func TestClientRuntimeRevocationEventTriggersDrainAndBlocksNewStreams(t *testing
 		t.Fatalf("unexpected audit topic: %+v", auditor.events[0])
 	}
 }
+
+func TestClientRuntimeContextCancelFinalizesDrainState(t *testing.T) {
+	plane := &fakeControlPlane{mappings: []Mapping{{ID: "map-cancel", LocalPort: 3300}}}
+	binder := &fakeBindManager{}
+	drainer := NewDrainController()
+	runtime := &ClientRuntime{ControlPlane: plane, BindManager: binder, SyncInterval: 50 * time.Millisecond, Drainer: drainer}
+
+	ctx, cancel := context.WithCancel(context.Background())
+	errCh := make(chan error, 1)
+	go func() {
+		errCh <- runtime.Run(ctx, auth.Session{AccessToken: "token", RefreshToken: "refresh", Identity: controlbackend.Identity{Subject: "user-1"}})
+	}()
+
+	deadline := time.Now().Add(100 * time.Millisecond)
+	for {
+		plane.mu.Lock()
+		calls := plane.subscribeCalls
+		plane.mu.Unlock()
+		if calls > 0 {
+			break
+		}
+		if time.Now().After(deadline) {
+			cancel()
+			t.Fatalf("runtime did not subscribe before deadline")
+		}
+		time.Sleep(time.Millisecond)
+	}
+
+	cancel()
+
+	select {
+	case err := <-errCh:
+		if err != nil {
+			t.Fatalf("runtime returned error: %v", err)
+		}
+	case <-time.After(100 * time.Millisecond):
+		t.Fatalf("runtime did not exit on context cancel")
+	}
+
+	if state := drainer.State(); state != controlbackend.StateDisconnected {
+		t.Fatalf("expected disconnected state after shutdown drain, got %s", state)
+	}
+}

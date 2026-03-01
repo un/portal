@@ -104,12 +104,7 @@ func (r *ClientRuntime) Run(ctx context.Context, session auth.Session) error {
 	for {
 		select {
 		case <-ctx.Done():
-			r.writeHealth(context.Background(), "client", func(model *RuntimeHealthModel) {
-				model.ConnectionState = string(controlbackend.StateDisconnected)
-				model.Subscription = ComponentHealth{Ready: false, Degraded: false, Message: "stopped"}
-				model.Streams = RuntimeStreamsHealth{Active: 0, Draining: 0}
-			})
-			return nil
+			return r.shutdown(cursor, "context.cancel")
 		case <-ticker.C:
 			if err := r.syncSnapshot(ctx); err != nil && !errors.Is(err, context.Canceled) {
 				// keep loop alive to remain resilient against transient control errors
@@ -139,24 +134,13 @@ func (r *ClientRuntime) Run(ctx context.Context, session auth.Session) error {
 				}
 			}
 			if update.Drain {
-				r.Drainer.StartDrain()
 				r.writeHealth(ctx, "client", func(model *RuntimeHealthModel) {
-					model.ConnectionState = string(controlbackend.StateDraining)
 					model.Subscription = ComponentHealth{Ready: false, Degraded: true, Message: "revocation drain"}
-					model.Streams = RuntimeStreamsHealth{Active: 0, Draining: 1}
-					model.DrainReason = update.Topic
 				})
 				if r.Auditor != nil {
 					r.Auditor.RecordRevocation(RevocationAuditEvent{Topic: update.Topic, Action: "start_drain"})
 				}
-				if err := r.Drainer.Wait(ctx); err != nil && !errors.Is(err, context.Canceled) {
-					return err
-				}
-				r.writeHealth(context.Background(), "client", func(model *RuntimeHealthModel) {
-					model.ConnectionState = string(controlbackend.StateDisconnected)
-					model.Streams = RuntimeStreamsHealth{Active: 0, Draining: 0}
-				})
-				return nil
+				return r.shutdown(cursor, update.Topic)
 			}
 			snapshot, changed := r.Applier.ApplyUpdate(update)
 			if !changed {
@@ -178,6 +162,35 @@ func (r *ClientRuntime) Run(ctx context.Context, session auth.Session) error {
 			}
 		}
 	}
+}
+
+func (r *ClientRuntime) shutdown(cursor string, reason string) error {
+	if r.Drainer != nil {
+		r.Drainer.StartDrain()
+		r.writeHealth(context.Background(), "client", func(model *RuntimeHealthModel) {
+			model.ConnectionState = string(controlbackend.StateDraining)
+			model.Streams = RuntimeStreamsHealth{Active: 0, Draining: 1}
+			model.DrainReason = reason
+		})
+
+		waitCtx, cancel := context.WithTimeout(context.Background(), 2*time.Second)
+		defer cancel()
+		if err := r.Drainer.Wait(waitCtx); err != nil {
+			return err
+		}
+	}
+
+	if r.CursorStore != nil {
+		_ = r.CursorStore.Save(context.Background(), cursor)
+	}
+
+	r.writeHealth(context.Background(), "client", func(model *RuntimeHealthModel) {
+		model.ConnectionState = string(controlbackend.StateDisconnected)
+		model.Subscription = ComponentHealth{Ready: false, Degraded: false, Message: "stopped"}
+		model.Streams = RuntimeStreamsHealth{Active: 0, Draining: 0}
+	})
+
+	return nil
 }
 
 func (r *ClientRuntime) subscribeWithReconnect(ctx context.Context, cursor string) (<-chan MappingUpdate, error) {
