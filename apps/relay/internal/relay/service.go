@@ -2,9 +2,11 @@ package relay
 
 import (
 	"context"
+	"encoding/base64"
 	"encoding/json"
 	"errors"
 	"fmt"
+	"io"
 	"net"
 	"net/http"
 	"strings"
@@ -30,6 +32,11 @@ type Service struct {
 	sessions      *SessionRegistry
 	routes        *RouteTable
 	openHandler   *OpenStreamHandler
+	streams       *StreamRegistry
+	forwarder     *DataForwarder
+
+	streamMu      sync.Mutex
+	activeStreams map[string]*activeRelayStream
 
 	relayServer   *http.Server
 	metricsServer *http.Server
@@ -45,6 +52,20 @@ type Service struct {
 
 	auditMu          sync.Mutex
 	openStreamAudits []OpenStreamAuditEvent
+
+	metricsMu            sync.Mutex
+	forwardFrameTotal    int64
+	forwardPayloadBytes  int64
+	forwardCloseTotal    int64
+	forwardRequestErrors int64
+}
+
+type activeRelayStream struct {
+	result     OpenStreamResult
+	clientConn net.Conn
+	serverConn net.Conn
+	cancel     context.CancelFunc
+	done       chan struct{}
 }
 
 func NewService(config Config, hooks LifecycleHooks) (*Service, error) {
@@ -76,7 +97,10 @@ func NewServiceWithDeps(config Config, hooks LifecycleHooks, deps ServiceDeps) (
 		sessions: NewSessionRegistry(SessionRegistryConfig{
 			HeartbeatTimeout: 30 * time.Second,
 		}),
-		routes: NewRouteTable(),
+		routes:        NewRouteTable(),
+		streams:       NewStreamRegistry(),
+		forwarder:     NewDataForwarder(),
+		activeStreams: map[string]*activeRelayStream{},
 	}
 	service.authHandshake = NewAuthHandshake(service.backend)
 	service.openHandler = NewOpenStreamHandler(service.backend, service.sessions, service.routes)
@@ -215,6 +239,8 @@ func (s *Service) relayMux() *http.ServeMux {
 		_, _ = w.Write([]byte("ok"))
 	})
 	mux.HandleFunc("/v1/relay/open-stream", s.handleOpenStream)
+	mux.HandleFunc("/v1/relay/stream/data", s.handleStreamData)
+	mux.HandleFunc("/v1/relay/stream/close", s.handleStreamClose)
 	return mux
 }
 
@@ -317,6 +343,11 @@ func (s *Service) handleOpenStream(w http.ResponseWriter, req *http.Request) {
 		return
 	}
 
+	if err := s.startStreamForwarder(result); err != nil {
+		writeBackendError(w, http.StatusInternalServerError, controlbackend.NewBackendError("relay.openStream", controlbackend.ErrorUnavailable, "start stream forwarding failed", err), nil)
+		return
+	}
+
 	writeJSON(w, http.StatusOK, openStreamResponseJSON{
 		StreamID:      result.StreamID,
 		FromSessionID: result.FromSessionID,
@@ -330,6 +361,276 @@ func (s *Service) handleOpenStream(w http.ResponseWriter, req *http.Request) {
 		Direction: string(result.Direction),
 		OpenedAt:  result.OpenedAt.Format(time.RFC3339Nano),
 	})
+}
+
+type streamDataRequestJSON struct {
+	SessionID   string `json:"session_id"`
+	StreamID    string `json:"stream_id"`
+	Direction   string `json:"direction"`
+	PayloadBase string `json:"payload_base64"`
+	EndOfStream bool   `json:"end_of_stream"`
+}
+
+type streamDataResponseJSON struct {
+	StreamID       string `json:"stream_id"`
+	Direction      string `json:"direction"`
+	PayloadBase    string `json:"payload_base64"`
+	ForwardedBytes int    `json:"forwarded_bytes"`
+	EndOfStream    bool   `json:"end_of_stream"`
+}
+
+type streamCloseRequestJSON struct {
+	SessionID string `json:"session_id"`
+	StreamID  string `json:"stream_id"`
+	Reason    string `json:"reason"`
+}
+
+type streamCloseResponseJSON struct {
+	StreamID string `json:"stream_id"`
+	Closed   bool   `json:"closed"`
+	Reason   string `json:"reason"`
+}
+
+func (s *Service) handleStreamData(w http.ResponseWriter, req *http.Request) {
+	if req.Method != http.MethodPost {
+		w.WriteHeader(http.StatusMethodNotAllowed)
+		return
+	}
+
+	decoder := json.NewDecoder(req.Body)
+	decoder.DisallowUnknownFields()
+	var body streamDataRequestJSON
+	if err := decoder.Decode(&body); err != nil {
+		s.recordForwardError()
+		writeBackendError(w, http.StatusBadRequest, controlbackend.NewBackendError("relay.streamData", controlbackend.ErrorUnknown, "invalid request body", err), nil)
+		return
+	}
+
+	stream, err := s.requireAuthorizedStream(req.Context(), req.Header.Get("Authorization"), body.StreamID, body.SessionID)
+	if err != nil {
+		s.recordForwardError()
+		status := http.StatusUnauthorized
+		wrapped := controlbackend.WrapError("relay.streamData", err)
+		if wrapped.Code == controlbackend.ErrorPolicyDenied {
+			status = http.StatusForbidden
+		}
+		writeBackendError(w, status, wrapped, nil)
+		return
+	}
+
+	payload, err := base64.StdEncoding.DecodeString(strings.TrimSpace(body.PayloadBase))
+	if err != nil {
+		s.recordForwardError()
+		writeBackendError(w, http.StatusBadRequest, controlbackend.NewBackendError("relay.streamData", controlbackend.ErrorUnknown, "payload_base64 must be valid base64", err), nil)
+		return
+	}
+
+	writeConn, readConn, ok := stream.streamConns(StreamDirection(body.Direction))
+	if !ok {
+		s.recordForwardError()
+		writeBackendError(w, http.StatusBadRequest, controlbackend.NewBackendError("relay.streamData", controlbackend.ErrorUnknown, "direction must be client_to_server or server_to_client", nil), nil)
+		return
+	}
+
+	forwarded := make([]byte, len(payload))
+	readErrCh := make(chan error, 1)
+	go func() {
+		_, readErr := io.ReadFull(readConn, forwarded)
+		readErrCh <- readErr
+	}()
+
+	if len(payload) > 0 {
+		if _, err := writeConn.Write(payload); err != nil {
+			s.recordForwardError()
+			writeBackendError(w, http.StatusBadGateway, controlbackend.NewBackendError("relay.streamData", controlbackend.ErrorUnavailable, "write payload failed", err), nil)
+			return
+		}
+	}
+
+	if body.EndOfStream {
+		if err := halfCloseConn(writeConn); err != nil {
+			s.recordForwardError()
+			writeBackendError(w, http.StatusBadGateway, controlbackend.NewBackendError("relay.streamData", controlbackend.ErrorUnavailable, "half-close stream failed", err), nil)
+			return
+		}
+	}
+
+	if len(payload) > 0 {
+		select {
+		case readErr := <-readErrCh:
+			if readErr != nil {
+				s.recordForwardError()
+				writeBackendError(w, http.StatusBadGateway, controlbackend.NewBackendError("relay.streamData", controlbackend.ErrorUnavailable, "read forwarded payload failed", readErr), nil)
+				return
+			}
+		case <-time.After(2 * time.Second):
+			s.recordForwardError()
+			writeBackendError(w, http.StatusGatewayTimeout, controlbackend.NewBackendError("relay.streamData", controlbackend.ErrorTimeout, "forwarding timeout", nil), nil)
+			return
+		}
+	}
+
+	s.streams.Touch(body.StreamID)
+	s.recordForwardFrame(len(payload))
+
+	writeJSON(w, http.StatusOK, streamDataResponseJSON{
+		StreamID:       body.StreamID,
+		Direction:      body.Direction,
+		PayloadBase:    base64.StdEncoding.EncodeToString(forwarded),
+		ForwardedBytes: len(payload),
+		EndOfStream:    body.EndOfStream,
+	})
+}
+
+func (s *Service) handleStreamClose(w http.ResponseWriter, req *http.Request) {
+	if req.Method != http.MethodPost {
+		w.WriteHeader(http.StatusMethodNotAllowed)
+		return
+	}
+
+	decoder := json.NewDecoder(req.Body)
+	decoder.DisallowUnknownFields()
+	var body streamCloseRequestJSON
+	if err := decoder.Decode(&body); err != nil {
+		writeBackendError(w, http.StatusBadRequest, controlbackend.NewBackendError("relay.streamClose", controlbackend.ErrorUnknown, "invalid request body", err), nil)
+		return
+	}
+
+	stream, err := s.requireAuthorizedStream(req.Context(), req.Header.Get("Authorization"), body.StreamID, body.SessionID)
+	if err != nil {
+		status := http.StatusUnauthorized
+		wrapped := controlbackend.WrapError("relay.streamClose", err)
+		if wrapped.Code == controlbackend.ErrorPolicyDenied {
+			status = http.StatusForbidden
+		}
+		writeBackendError(w, status, wrapped, nil)
+		return
+	}
+
+	if err := s.closeActiveStream(body.StreamID, stream, body.Reason); err != nil {
+		writeBackendError(w, http.StatusBadGateway, controlbackend.NewBackendError("relay.streamClose", controlbackend.ErrorUnavailable, "close stream failed", err), nil)
+		return
+	}
+
+	writeJSON(w, http.StatusOK, streamCloseResponseJSON{StreamID: body.StreamID, Closed: true, Reason: body.Reason})
+}
+
+func (s *Service) startStreamForwarder(result OpenStreamResult) error {
+	clientConn, relayLeft := net.Pipe()
+	serverConn, relayRight := net.Pipe()
+	ctx, cancel := context.WithCancel(context.Background())
+	done := make(chan struct{})
+
+	go func(routeKey controlbackend.RouteKey, tenantID string) {
+		err := s.forwarder.Forward(ctx, relayLeft, relayRight)
+		if err != nil && !errors.Is(err, context.Canceled) {
+			s.recordForwardError()
+		}
+		s.streams.MarkAbandoned(result.StreamID)
+		_ = relayLeft.Close()
+		_ = relayRight.Close()
+		close(done)
+	}(result.ResolvedRoute.Key, result.RequesterTenant)
+
+	s.streamMu.Lock()
+	if _, exists := s.activeStreams[result.StreamID]; exists {
+		s.streamMu.Unlock()
+		cancel()
+		_ = clientConn.Close()
+		_ = serverConn.Close()
+		return fmt.Errorf("stream %s already active", result.StreamID)
+	}
+	s.activeStreams[result.StreamID] = &activeRelayStream{
+		result:     result,
+		clientConn: clientConn,
+		serverConn: serverConn,
+		cancel:     cancel,
+		done:       done,
+	}
+	s.streamMu.Unlock()
+
+	s.streams.Add(result.StreamID, result.FromSessionID)
+	return nil
+}
+
+func (s *Service) requireAuthorizedStream(ctx context.Context, authHeader, streamID, sessionID string) (*activeRelayStream, error) {
+	if err := s.authorizeOpenRequest(ctx, authHeader, sessionID); err != nil {
+		return nil, err
+	}
+
+	s.streamMu.Lock()
+	defer s.streamMu.Unlock()
+
+	stream, ok := s.activeStreams[streamID]
+	if !ok {
+		return nil, controlbackend.NewBackendError("relay.stream", controlbackend.ErrorRouteNotFound, "stream not found", nil)
+	}
+	if stream.result.FromSessionID != sessionID {
+		return nil, controlbackend.NewBackendError("relay.stream", controlbackend.ErrorPolicyDenied, "stream session mismatch", nil)
+	}
+
+	return stream, nil
+}
+
+func (s *Service) closeActiveStream(streamID string, stream *activeRelayStream, reason string) error {
+	if reason == "" {
+		reason = "normal"
+	}
+
+	stream.cancel()
+	err := DrainUntil(context.Background(), stream.done, 500*time.Millisecond, StreamTerminator{Left: stream.clientConn, Right: stream.serverConn})
+	if err != nil && !errors.Is(err, ErrDrainDeadlineExceeded) {
+		return err
+	}
+
+	s.streams.MarkClosed(streamID)
+	s.recordForwardClose()
+
+	s.streamMu.Lock()
+	delete(s.activeStreams, streamID)
+	s.streamMu.Unlock()
+
+	return nil
+}
+
+func (s *Service) recordForwardFrame(bytes int) {
+	s.metricsMu.Lock()
+	s.forwardFrameTotal++
+	s.forwardPayloadBytes += int64(bytes)
+	s.metricsMu.Unlock()
+}
+
+func (s *Service) recordForwardClose() {
+	s.metricsMu.Lock()
+	s.forwardCloseTotal++
+	s.metricsMu.Unlock()
+}
+
+func (s *Service) recordForwardError() {
+	s.metricsMu.Lock()
+	s.forwardRequestErrors++
+	s.metricsMu.Unlock()
+}
+
+func (s *activeRelayStream) streamConns(direction StreamDirection) (net.Conn, net.Conn, bool) {
+	switch direction {
+	case StreamDirectionClientToServer:
+		return s.clientConn, s.serverConn, true
+	case StreamDirectionServerToClient:
+		return s.serverConn, s.clientConn, true
+	default:
+		return nil, nil, false
+	}
+}
+
+func halfCloseConn(conn net.Conn) error {
+	type closeWriterConn interface {
+		CloseWrite() error
+	}
+	if closer, ok := conn.(closeWriterConn); ok {
+		return closer.CloseWrite()
+	}
+	return conn.Close()
 }
 
 func (s *Service) authorizeOpenRequest(ctx context.Context, authHeader string, sessionID string) error {
