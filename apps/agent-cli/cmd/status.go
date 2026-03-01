@@ -69,6 +69,7 @@ type statusRuntime struct {
 type statusRuntimeHealth struct {
 	Backend      statusRuntimeComponent `json:"backend"`
 	Binds        statusRuntimeBind      `json:"binds"`
+	Lease        statusRuntimeLease     `json:"lease"`
 	Subscription statusRuntimeComponent `json:"subscription"`
 	LastCursor   string                 `json:"last_cursor,omitempty"`
 	DrainReason  string                 `json:"drain_reason,omitempty"`
@@ -83,6 +84,13 @@ type statusRuntimeComponent struct {
 type statusRuntimeBind struct {
 	statusRuntimeComponent
 	ConflictCount int `json:"conflict_count"`
+}
+
+type statusRuntimeLease struct {
+	statusRuntimeComponent
+	RenewSuccessTotal int       `json:"renew_success_total"`
+	RenewFailureTotal int       `json:"renew_failure_total"`
+	LastRenewAt       time.Time `json:"last_renew_at,omitempty"`
 }
 
 type statusReconnect struct {
@@ -182,6 +190,7 @@ func collectStatus(ctx context.Context, deps Deps) (statusOutput, error) {
 		output.Runtime.Health = statusRuntimeHealth{
 			Backend:      statusRuntimeComponent{Ready: runtimeHealth.Backend.Ready, Degraded: runtimeHealth.Backend.Degraded, Message: runtimeHealth.Backend.Message},
 			Binds:        statusRuntimeBind{statusRuntimeComponent: statusRuntimeComponent{Ready: runtimeHealth.Binds.Ready, Degraded: runtimeHealth.Binds.Degraded, Message: runtimeHealth.Binds.Message}, ConflictCount: runtimeHealth.Binds.ConflictCount},
+			Lease:        statusRuntimeLease{statusRuntimeComponent: statusRuntimeComponent{Ready: runtimeHealth.Lease.Ready, Degraded: runtimeHealth.Lease.Degraded, Message: runtimeHealth.Lease.Message}, RenewSuccessTotal: runtimeHealth.Lease.RenewSuccessTotal, RenewFailureTotal: runtimeHealth.Lease.RenewFailureTotal, LastRenewAt: runtimeHealth.Lease.LastRenewAt},
 			Subscription: statusRuntimeComponent{Ready: runtimeHealth.Subscription.Ready, Degraded: runtimeHealth.Subscription.Degraded, Message: runtimeHealth.Subscription.Message},
 			LastCursor:   runtimeHealth.LastCursor,
 			DrainReason:  runtimeHealth.DrainReason,
@@ -191,6 +200,7 @@ func collectStatus(ctx context.Context, deps Deps) (statusOutput, error) {
 		output.Checks = append(output.Checks,
 			statusCheck{Name: "runtime-backend", Status: componentCheckStatus(runtimeHealth.Backend.Ready, runtimeHealth.Backend.Degraded), Message: componentCheckMessage(runtimeHealth.Backend.Message, "runtime backend")},
 			statusCheck{Name: "runtime-binds", Status: componentCheckStatus(runtimeHealth.Binds.Ready, runtimeHealth.Binds.Degraded), Message: componentCheckMessage(runtimeHealth.Binds.Message, "runtime binds")},
+			statusCheck{Name: "runtime-lease", Status: componentCheckStatus(runtimeHealth.Lease.Ready, runtimeHealth.Lease.Degraded), Message: componentCheckMessage(runtimeHealth.Lease.Message, "runtime lease")},
 			statusCheck{Name: "runtime-subscription", Status: componentCheckStatus(runtimeHealth.Subscription.Ready, runtimeHealth.Subscription.Degraded), Message: componentCheckMessage(runtimeHealth.Subscription.Message, "runtime subscription")},
 		)
 	}

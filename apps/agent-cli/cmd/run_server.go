@@ -6,11 +6,13 @@ import (
 	"fmt"
 	"io"
 	"os"
+	"strconv"
 	"strings"
 	"time"
 
 	"github.com/un/portal/apps/agent-cli/internal/enroll"
 	runtimepkg "github.com/un/portal/apps/agent-cli/internal/runtime"
+	controlbackend "github.com/un/portal/packages/control-backend"
 )
 
 func runServerHandler(ctx context.Context, args []string, stdout, stderr io.Writer, deps Deps) error {
@@ -109,5 +111,50 @@ func configureServerDiscovery(runtimeDeps *runtimepkg.ServerRuntime, deps Deps, 
 	}
 
 	runtimeDeps.Discovery = discovery
+
+	leaseTTLSeconds := int64(30)
+	if raw := strings.TrimSpace(os.Getenv("AGENT_LEASE_TTL_SECONDS")); raw != "" {
+		parsed, err := strconv.ParseInt(raw, 10, 64)
+		if err != nil || parsed <= 0 {
+			return fmt.Errorf("AGENT_LEASE_TTL_SECONDS must be a positive integer")
+		}
+		leaseTTLSeconds = parsed
+	}
+
+	if leaseManager, ok := deps.ControlBackend.(controlbackend.LeaseManager); ok {
+		scheduler := runtimepkg.NewLeaseRenewScheduler(leaseManager, func() []controlbackend.LeaseRenewal {
+			return publisher.LeaseRenewals(leaseTTLSeconds)
+		})
+		if raw := strings.TrimSpace(os.Getenv("AGENT_LEASE_RENEW_INTERVAL")); raw != "" {
+			interval, err := time.ParseDuration(raw)
+			if err != nil {
+				return fmt.Errorf("AGENT_LEASE_RENEW_INTERVAL: %w", err)
+			}
+			scheduler.Interval = interval
+		}
+		if raw := strings.TrimSpace(os.Getenv("AGENT_LEASE_RENEW_BACKOFF")); raw != "" {
+			backoff, err := time.ParseDuration(raw)
+			if err != nil {
+				return fmt.Errorf("AGENT_LEASE_RENEW_BACKOFF: %w", err)
+			}
+			scheduler.RetryBackoff = backoff
+		}
+		if raw := strings.TrimSpace(os.Getenv("AGENT_LEASE_RENEW_MAX_ATTEMPTS")); raw != "" {
+			attempts, err := strconv.Atoi(raw)
+			if err != nil || attempts <= 0 {
+				return fmt.Errorf("AGENT_LEASE_RENEW_MAX_ATTEMPTS must be a positive integer")
+			}
+			scheduler.MaxAttempts = attempts
+		}
+		if raw := strings.TrimSpace(os.Getenv("AGENT_LEASE_RENEW_JITTER")); raw != "" {
+			jitter, err := strconv.ParseFloat(raw, 64)
+			if err != nil || jitter < 0 || jitter > 1 {
+				return fmt.Errorf("AGENT_LEASE_RENEW_JITTER must be between 0 and 1")
+			}
+			scheduler.Jitter = jitter
+		}
+		runtimeDeps.LeaseScheduler = scheduler
+	}
+
 	return nil
 }

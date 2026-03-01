@@ -41,6 +41,14 @@ func (b *serverBackend) DeleteActivePort(_ context.Context, _ controlbackend.Rou
 	return nil
 }
 
+func (b *serverBackend) RenewLease(_ context.Context, renewal controlbackend.LeaseRenewal) (controlbackend.Lease, error) {
+	return controlbackend.Lease{LeaseID: renewal.LeaseID, ExpiresAtMS: renewal.TTLSecond * 1000}, nil
+}
+
+func (b *serverBackend) RevokeLease(_ context.Context, _ string) error {
+	return nil
+}
+
 func TestRunServerDryRun(t *testing.T) {
 	store := credentials.NewMemoryStore()
 	if err := enroll.SaveIdentity(context.Background(), store, enroll.NodeIdentity{NodeID: "node-a", OrgID: "org-a", NetworkID: "net-a"}); err != nil {
@@ -101,5 +109,8 @@ func TestConfigureServerDiscoveryWiresLoopWhenPortsConfigured(t *testing.T) {
 	}
 	if runtimeDeps.Discovery == nil {
 		t.Fatalf("expected discovery loop to be configured")
+	}
+	if runtimeDeps.LeaseScheduler == nil {
+		t.Fatalf("expected lease scheduler to be configured")
 	}
 }

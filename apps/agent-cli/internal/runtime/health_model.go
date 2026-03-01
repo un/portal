@@ -36,11 +36,19 @@ type RuntimeBindHealth struct {
 	ConflictCount int `json:"conflict_count"`
 }
 
+type RuntimeLeaseHealth struct {
+	ComponentHealth
+	RenewSuccessTotal int       `json:"renew_success_total"`
+	RenewFailureTotal int       `json:"renew_failure_total"`
+	LastRenewAt       time.Time `json:"last_renew_at,omitempty"`
+}
+
 type RuntimeHealthModel struct {
 	Mode            string                 `json:"mode"`
 	ConnectionState string                 `json:"connection_state"`
 	Backend         ComponentHealth        `json:"backend"`
 	Binds           RuntimeBindHealth      `json:"binds"`
+	Lease           RuntimeLeaseHealth     `json:"lease"`
 	Subscription    ComponentHealth        `json:"subscription"`
 	Streams         RuntimeStreamsHealth   `json:"streams"`
 	Reconnect       RuntimeReconnectHealth `json:"reconnect"`
@@ -60,6 +68,7 @@ func DefaultRuntimeHealth(mode string) RuntimeHealthModel {
 		ConnectionState: string(controlbackend.StateDisconnected),
 		Backend:         ComponentHealth{Ready: false, Degraded: true, Message: "backend preflight pending"},
 		Binds:           RuntimeBindHealth{ComponentHealth: ComponentHealth{Ready: true}},
+		Lease:           RuntimeLeaseHealth{ComponentHealth: ComponentHealth{Ready: true, Degraded: false, Message: "lease renew idle"}},
 		Subscription:    ComponentHealth{Ready: false, Degraded: true, Message: "subscription not connected"},
 		Streams:         RuntimeStreamsHealth{},
 		Reconnect:       RuntimeReconnectHealth{},

@@ -42,6 +42,7 @@ type ServerRuntime struct {
 	Source            ServerStreamSource
 	Handler           ServerStreamHandler
 	Discovery         *ServerPortDiscovery
+	LeaseScheduler    *LeaseRenewScheduler
 	HeartbeatInterval time.Duration
 	DrainSignals      <-chan struct{}
 	RevocationEvents  <-chan controlbackend.Event
@@ -91,6 +92,20 @@ func (r *ServerRuntime) Run(ctx context.Context, identity enroll.NodeIdentity) e
 	discoveryErr := make(chan error, 1)
 	if r.Discovery != nil {
 		go r.runDiscoveryLoop(ctx, discoveryErr)
+	}
+
+	leaseErr := make(chan error, 1)
+	if r.LeaseScheduler != nil {
+		previous := r.LeaseScheduler.OnResult
+		r.LeaseScheduler.OnResult = func(result LeaseRenewResult) {
+			if previous != nil {
+				previous(result)
+			}
+			r.recordLeaseResult(result)
+		}
+		go func() {
+			leaseErr <- r.LeaseScheduler.Run(ctx)
+		}()
 	}
 
 	var wg sync.WaitGroup
@@ -164,6 +179,15 @@ func (r *ServerRuntime) Run(ctx context.Context, identity enroll.NodeIdentity) e
 				model.Binds = RuntimeBindHealth{ComponentHealth: ComponentHealth{Ready: false, Degraded: true, Message: err.Error()}, ConflictCount: model.Binds.ConflictCount}
 			})
 			continue
+		case err := <-leaseErr:
+			cancelAccept()
+			if err == nil {
+				continue
+			}
+			r.writeHealth(ctx, func(model *RuntimeHealthModel) {
+				model.Lease = RuntimeLeaseHealth{ComponentHealth: ComponentHealth{Ready: false, Degraded: true, Message: err.Error()}, RenewSuccessTotal: model.Lease.RenewSuccessTotal, RenewFailureTotal: model.Lease.RenewFailureTotal, LastRenewAt: model.Lease.LastRenewAt}
+			})
+			continue
 		case result := <-acceptCh:
 			cancelAccept()
 			if result.err != nil {
@@ -209,6 +233,19 @@ func (r *ServerRuntime) writeHealth(ctx context.Context, mutate func(*RuntimeHea
 		mutate(&model)
 	}
 	_ = SaveRuntimeHealth(ctx, r.HealthStore, model)
+}
+
+func (r *ServerRuntime) recordLeaseResult(result LeaseRenewResult) {
+	if result.Err != nil {
+		r.writeHealth(context.Background(), func(model *RuntimeHealthModel) {
+			model.Lease = RuntimeLeaseHealth{ComponentHealth: ComponentHealth{Ready: false, Degraded: true, Message: result.Err.Error()}, RenewSuccessTotal: model.Lease.RenewSuccessTotal, RenewFailureTotal: model.Lease.RenewFailureTotal + 1, LastRenewAt: model.Lease.LastRenewAt}
+		})
+		return
+	}
+
+	r.writeHealth(context.Background(), func(model *RuntimeHealthModel) {
+		model.Lease = RuntimeLeaseHealth{ComponentHealth: ComponentHealth{Ready: true, Degraded: false, Message: "lease renew healthy"}, RenewSuccessTotal: model.Lease.RenewSuccessTotal + 1, RenewFailureTotal: model.Lease.RenewFailureTotal, LastRenewAt: time.Now().UTC()}
+	})
 }
 
 func (r *ServerRuntime) runHeartbeat(ctx context.Context, session ServerSession, out chan<- error) {

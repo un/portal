@@ -74,6 +74,27 @@ func (p *BackendPortPublisher) PublishCandidatePorts(ctx context.Context, ports 
 	return nil
 }
 
+func (p *BackendPortPublisher) LeaseRenewals(ttlSeconds int64) []controlbackend.LeaseRenewal {
+	if ttlSeconds <= 0 {
+		ttlSeconds = 30
+	}
+	identity := normalizeIdentity(p.Identity)
+
+	p.mu.Lock()
+	defer p.mu.Unlock()
+
+	renewals := make([]controlbackend.LeaseRenewal, 0, len(p.last))
+	for port := range p.last {
+		renewals = append(renewals, controlbackend.LeaseRenewal{
+			LeaseID:   fmt.Sprintf("lease-%s-%d", identity.NodeID, port),
+			NodeID:    identity.NodeID,
+			TTLSecond: ttlSeconds,
+		})
+	}
+	sort.Slice(renewals, func(i, j int) bool { return renewals[i].LeaseID < renewals[j].LeaseID })
+	return renewals
+}
+
 func normalizeIdentity(identity enroll.NodeIdentity) enroll.NodeIdentity {
 	return enroll.NodeIdentity{
 		OrgID:     strings.ToLower(strings.TrimSpace(identity.OrgID)),
