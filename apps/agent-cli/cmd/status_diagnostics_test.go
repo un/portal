@@ -32,6 +32,14 @@ func (b *statusBackend) ListActivePorts(_ context.Context, _ controlbackend.Subs
 	}}, nil
 }
 
+func (b *statusBackend) UpsertActivePort(_ context.Context, _ controlbackend.ActivePort) error {
+	return nil
+}
+
+func (b *statusBackend) DeleteActivePort(_ context.Context, _ controlbackend.RouteKey, _ string) error {
+	return nil
+}
+
 func newStatusDeps(t *testing.T) Deps {
 	t.Helper()
 	store := credentials.NewMemoryStore()

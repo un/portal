@@ -51,6 +51,14 @@ func (b *staticBackend) ListActivePorts(_ context.Context, _ controlbackend.Subs
 	return nil, nil
 }
 
+func (b *staticBackend) UpsertActivePort(_ context.Context, _ controlbackend.ActivePort) error {
+	return nil
+}
+
+func (b *staticBackend) DeleteActivePort(_ context.Context, _ controlbackend.RouteKey, _ string) error {
+	return nil
+}
+
 func TestRunClientDryRun(t *testing.T) {
 	store := credentials.NewMemoryStore()
 	if err := auth.SaveSession(context.Background(), store, auth.Session{AccessToken: "access", RefreshToken: "refresh", Identity: controlbackend.Identity{Subject: "subject-a", OrgID: "org-a", NodeID: "node-a"}}); err != nil {

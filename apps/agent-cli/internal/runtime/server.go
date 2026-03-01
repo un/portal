@@ -41,6 +41,7 @@ type ServerRuntime struct {
 	Registry          ServerSessionRegistry
 	Source            ServerStreamSource
 	Handler           ServerStreamHandler
+	Discovery         *ServerPortDiscovery
 	HeartbeatInterval time.Duration
 	DrainSignals      <-chan struct{}
 	RevocationEvents  <-chan controlbackend.Event
@@ -86,6 +87,11 @@ func (r *ServerRuntime) Run(ctx context.Context, identity enroll.NodeIdentity) e
 
 	heartbeatErr := make(chan error, 1)
 	go r.runHeartbeat(ctx, session, heartbeatErr)
+
+	discoveryErr := make(chan error, 1)
+	if r.Discovery != nil {
+		go r.runDiscoveryLoop(ctx, discoveryErr)
+	}
 
 	var wg sync.WaitGroup
 	defer wg.Wait()
@@ -149,6 +155,15 @@ func (r *ServerRuntime) Run(ctx context.Context, identity enroll.NodeIdentity) e
 			if err != nil {
 				return err
 			}
+		case err := <-discoveryErr:
+			cancelAccept()
+			if err == nil {
+				continue
+			}
+			r.writeHealth(ctx, func(model *RuntimeHealthModel) {
+				model.Binds = RuntimeBindHealth{ComponentHealth: ComponentHealth{Ready: false, Degraded: true, Message: err.Error()}, ConflictCount: model.Binds.ConflictCount}
+			})
+			continue
 		case result := <-acceptCh:
 			cancelAccept()
 			if result.err != nil {
@@ -210,6 +225,32 @@ func (r *ServerRuntime) runHeartbeat(ctx context.Context, session ServerSession,
 				out <- fmt.Errorf("heartbeat failed: %w", err)
 				return
 			}
+		}
+	}
+}
+
+func (r *ServerRuntime) runDiscoveryLoop(ctx context.Context, out chan<- error) {
+	if r == nil || r.Discovery == nil {
+		return
+	}
+
+	for {
+		err := r.Discovery.Run(ctx)
+		if err == nil {
+			return
+		}
+
+		select {
+		case out <- err:
+		default:
+		}
+
+		timer := time.NewTimer(250 * time.Millisecond)
+		select {
+		case <-ctx.Done():
+			timer.Stop()
+			return
+		case <-timer.C:
 		}
 	}
 }

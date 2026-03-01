@@ -7,6 +7,7 @@ import (
 
 	"github.com/un/portal/apps/agent-cli/internal/credentials"
 	"github.com/un/portal/apps/agent-cli/internal/enroll"
+	runtimepkg "github.com/un/portal/apps/agent-cli/internal/runtime"
 	controlbackend "github.com/un/portal/packages/control-backend"
 	backendruntime "github.com/un/portal/packages/control-backend/runtime"
 )
@@ -30,6 +31,14 @@ func (b *serverBackend) ValidateSession(_ context.Context, _ string) (controlbac
 
 func (b *serverBackend) ListActivePorts(_ context.Context, _ controlbackend.SubscriptionScope) ([]controlbackend.ActivePort, error) {
 	return nil, nil
+}
+
+func (b *serverBackend) UpsertActivePort(_ context.Context, _ controlbackend.ActivePort) error {
+	return nil
+}
+
+func (b *serverBackend) DeleteActivePort(_ context.Context, _ controlbackend.RouteKey, _ string) error {
+	return nil
 }
 
 func TestRunServerDryRun(t *testing.T) {
@@ -77,5 +86,20 @@ func TestRunServerStartsRuntime(t *testing.T) {
 	}
 	if !runner.called || runner.nodeID != "node-b" {
 		t.Fatalf("runner was not called with loaded identity: called=%v node=%s", runner.called, runner.nodeID)
+	}
+}
+
+func TestConfigureServerDiscoveryWiresLoopWhenPortsConfigured(t *testing.T) {
+	t.Setenv("AGENT_DISCOVERY_PORTS", "8080,8443")
+	t.Setenv("AGENT_DISCOVERY_ALLOWLIST_PORTS", "8443")
+	t.Setenv("AGENT_DISCOVERY_NODE_ALLOWLIST_PORTS", "8443")
+
+	runtimeDeps := &runtimepkg.ServerRuntime{}
+	err := configureServerDiscovery(runtimeDeps, Deps{ControlBackend: &serverBackend{}}, enroll.NodeIdentity{NodeID: "node-a", OrgID: "org-a", NetworkID: "net-a"})
+	if err != nil {
+		t.Fatalf("configure server discovery failed: %v", err)
+	}
+	if runtimeDeps.Discovery == nil {
+		t.Fatalf("expected discovery loop to be configured")
 	}
 }

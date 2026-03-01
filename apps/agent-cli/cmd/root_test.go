@@ -48,6 +48,14 @@ func (b *healthyBackend) ListActivePorts(_ context.Context, _ controlbackend.Sub
 	return []controlbackend.ActivePort{{Key: controlbackend.RouteKey{OrgID: "org-test", NetworkID: "net-test", ServerNodeID: "node-test", RemotePort: 8080}, Advertiser: "node-test", LeaseID: "lease-1"}}, nil
 }
 
+func (b *healthyBackend) UpsertActivePort(_ context.Context, _ controlbackend.ActivePort) error {
+	return nil
+}
+
+func (b *healthyBackend) DeleteActivePort(_ context.Context, _ controlbackend.RouteKey, _ string) error {
+	return nil
+}
+
 func testDeps(t *testing.T) Deps {
 	t.Helper()
 	store := credentials.NewMemoryStore()

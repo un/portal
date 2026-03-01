@@ -23,7 +23,7 @@ type Handler func(context.Context, []string, io.Writer, io.Writer, Deps) error
 
 type ControlBackendSurface interface {
 	controlbackend.AuthValidator
-	ListActivePorts(ctx context.Context, scope controlbackend.SubscriptionScope) ([]controlbackend.ActivePort, error)
+	controlbackend.ActivePortWriter
 }
 
 type Deps struct {
