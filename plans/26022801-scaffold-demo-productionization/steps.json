@@ -604,7 +604,7 @@
         "Misconfiguration fails fast",
         "Wiring tests cover live and mock"
       ],
-      "completed": false
+      "completed": true
     },
     {
       "serial": 48,
@@ -615,7 +615,7 @@
         "Denied requests return typed outcomes",
         "Audit hooks receive open and deny events"
       ],
-      "completed": false
+      "completed": true
     },
     {
       "serial": 49,
@@ -626,7 +626,7 @@
         "Close and half-close semantics are preserved",
         "Forwarding path metrics are emitted"
       ],
-      "completed": false
+      "completed": true
     },
     {
       "serial": 50,
@@ -637,7 +637,7 @@
         "Active sessions remain stable",
         "Lease and heartbeat state is observable"
       ],
-      "completed": false
+      "completed": true
     },
     {
       "serial": 51,
@@ -648,7 +648,7 @@
         "Expired resources are reclaimed",
         "Scheduler does not disrupt active streams"
       ],
-      "completed": false
+      "completed": true
     },
     {
       "serial": 52,
@@ -659,7 +659,7 @@
         "Metric names match observability contract",
         "Scrape errors are test-covered"
       ],
-      "completed": false
+      "completed": true
     },
     {
       "serial": 53,
@@ -670,7 +670,7 @@
         "Audit payloads are tenant-safe",
         "Audit tests verify key deny scenarios"
       ],
-      "completed": false
+      "completed": true
     },
     {
       "serial": 54,
@@ -681,7 +681,7 @@
         "mTLS rejects unauthorized peers",
         "Cert reload path is covered by tests"
       ],
-      "completed": false
+      "completed": true
     },
     {
       "serial": 55,
@@ -692,7 +692,7 @@
         "Cross-tenant deny remains enforced",
         "Revoke triggers immediate new-stream denial"
       ],
-      "completed": false
+      "completed": true
     },
     {
       "serial": 56,
@@ -703,7 +703,7 @@
         "No deadlocks under burst load",
         "Performance regressions are recorded"
       ],
-      "completed": false
+      "completed": true
     },
     {
       "serial": 57,

@@ -8,6 +8,14 @@ Use this shared file for learnings that impact more than one track.
 
 Template:
 
+## 2026-02-28 - M5 relay runtime now enforces revoke-aware stream deny with canonical telemetry
+
+- Agent/Track: relay-data-plane
+- Context: Milestone M5 completion for steps 47-56.
+- Learning: Relay production wiring is most reliable when revoke topics (`token.revoke`, `policy.change`) flip tenant-scoped new-stream denial in the same service path that emits canonical metrics/audit reason codes (`relay_*`, `tunnel_policy_deny_total`).
+- Action taken: Added relay session/open/data/close endpoints with backend-auth wiring, cleanup + warm-idle integration, revoke subscriptions, metrics endpoint, audit emitter, TLS/mTLS support, and e2e/load regression coverage.
+- Follow-up: M6/M7/M8 should consume these relay reason codes and metric names directly, and keep live checks env-gated without changing default deterministic lanes.
+
 ## 2026-02-28 - M4 runtime health + replay state should stay shared and additive
 
 - Agent/Track: agent-cli-runtime
