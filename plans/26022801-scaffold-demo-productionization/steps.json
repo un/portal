@@ -1,0 +1,1083 @@
+{
+  "plan": "26022801-scaffold-demo-productionization",
+  "milestones": [
+    {
+      "id": "M1",
+      "name": "Inventory and contract lock",
+      "step_range": [1, 9],
+      "depends_on": []
+    },
+    {
+      "id": "M2",
+      "name": "Control-backend production path",
+      "step_range": [10, 21],
+      "depends_on": ["M1"]
+    },
+    {
+      "id": "M3",
+      "name": "CLI auth enroll command productionization",
+      "step_range": [22, 34],
+      "depends_on": ["M1", "M2"]
+    },
+    {
+      "id": "M4",
+      "name": "Runtime production wiring",
+      "step_range": [35, 46],
+      "depends_on": ["M2", "M3"]
+    },
+    {
+      "id": "M5",
+      "name": "Relay service production wiring",
+      "step_range": [47, 56],
+      "depends_on": ["M2", "M4"]
+    },
+    {
+      "id": "M6",
+      "name": "Web surface production integration",
+      "step_range": [57, 69],
+      "depends_on": ["M2", "M3"]
+    },
+    {
+      "id": "M7",
+      "name": "Security observability ops hardening",
+      "step_range": [70, 79],
+      "depends_on": ["M4", "M5", "M6"]
+    },
+    {
+      "id": "M8",
+      "name": "QA release and rollout",
+      "step_range": [80, 90],
+      "depends_on": ["M7"]
+    }
+  ],
+  "agent_tracks": [
+    {
+      "id": "architecture-foundation",
+      "milestones": ["M1"],
+      "local_learnings": "plans/26022801-scaffold-demo-productionization/agents/architecture-foundation/learnings.md"
+    },
+    {
+      "id": "control-plane-integration",
+      "milestones": ["M2"],
+      "local_learnings": "plans/26022801-scaffold-demo-productionization/agents/control-plane-integration/learnings.md"
+    },
+    {
+      "id": "agent-cli-runtime",
+      "milestones": ["M3", "M4"],
+      "local_learnings": "plans/26022801-scaffold-demo-productionization/agents/agent-cli-runtime/learnings.md"
+    },
+    {
+      "id": "relay-data-plane",
+      "milestones": ["M5"],
+      "local_learnings": "plans/26022801-scaffold-demo-productionization/agents/relay-data-plane/learnings.md"
+    },
+    {
+      "id": "web-surfaces",
+      "milestones": ["M6"],
+      "local_learnings": "plans/26022801-scaffold-demo-productionization/agents/web-surfaces/learnings.md"
+    },
+    {
+      "id": "security-ops",
+      "milestones": ["M7"],
+      "local_learnings": "plans/26022801-scaffold-demo-productionization/agents/security-ops/learnings.md"
+    },
+    {
+      "id": "qa-release",
+      "milestones": ["M8"],
+      "local_learnings": "plans/26022801-scaffold-demo-productionization/agents/qa-release/learnings.md"
+    }
+  ],
+  "shared_learnings": "plans/26022801-scaffold-demo-productionization/learnings.md",
+  "steps": [
+    {
+      "serial": 1,
+      "name": "Lock scaffold inventory",
+      "description": "Confirm and document every scaffold or demo-only path by file and behavior, including runtime criticality and owner track.",
+      "success_factors": [
+        "Inventory table is complete",
+        "Each item has an owning track",
+        "No disputed scope items remain"
+      ],
+      "completed": false
+    },
+    {
+      "serial": 2,
+      "name": "Define production acceptance matrix",
+      "description": "Define pass criteria for CLI, runtime, relay, control backend, and web replacement paths so done state is measurable.",
+      "success_factors": [
+        "Each surface has explicit acceptance criteria",
+        "Criteria map to testable commands",
+        "Team agrees on production baseline"
+      ],
+      "completed": false
+    },
+    {
+      "serial": 3,
+      "name": "Define environment contract",
+      "description": "Create a full env var and secret matrix for local, CI, and deployment with required and optional fields.",
+      "success_factors": [
+        "Env matrix covers all new dependencies",
+        "Required vs optional variables are clear",
+        "Template and guidance locations are assigned"
+      ],
+      "completed": false
+    },
+    {
+      "serial": 4,
+      "name": "Define web and CLI API contract",
+      "description": "Document operation-level request and response contracts used by CLI and web for auth, enrollment, policy, active ports, and audit.",
+      "success_factors": [
+        "Contract includes auth, enroll, policy, active-port, audit",
+        "Error envelopes are consistent",
+        "Versioning expectations are stated"
+      ],
+      "completed": false
+    },
+    {
+      "serial": 5,
+      "name": "Define auth session lifecycle",
+      "description": "Specify token issuance, refresh, expiry, revocation handling, and local persistence semantics for CLI and web.",
+      "success_factors": [
+        "Refresh and expiry rules are explicit",
+        "Revocation behavior is deterministic",
+        "Storage and rotation policy is documented"
+      ],
+      "completed": false
+    },
+    {
+      "serial": 6,
+      "name": "Define enrollment lifecycle",
+      "description": "Specify bootstrap token exchange rules, one-time use semantics, node identity storage, and failure behavior.",
+      "success_factors": [
+        "One-time token behavior is explicit",
+        "Error responses are typed",
+        "Node identity persistence contract is clear"
+      ],
+      "completed": false
+    },
+    {
+      "serial": 7,
+      "name": "Define status diagnostics schemas",
+      "description": "Design stable human and JSON output formats for status and diagnostics commands, including redaction policy.",
+      "success_factors": [
+        "JSON schema is versioned",
+        "Sensitive fields are redacted by default",
+        "Schema supports operator triage use cases"
+      ],
+      "completed": false
+    },
+    {
+      "serial": 8,
+      "name": "Define integration test tiers",
+      "description": "Split tests into unit, contract, integration, and live-backend tiers with env gating and expected runtime budgets.",
+      "success_factors": [
+        "Tier boundaries are documented",
+        "Gating strategy for CI is clear",
+        "Each tier has a command entrypoint"
+      ],
+      "completed": false
+    },
+    {
+      "serial": 9,
+      "name": "Lock ownership and dependencies",
+      "description": "Finalize milestone dependency edges and track ownership so sub-agents can run in parallel without contract drift.",
+      "success_factors": [
+        "Dependency edges are non-ambiguous",
+        "Track owners are assigned",
+        "Parallel execution map is approved"
+      ],
+      "completed": false
+    },
+    {
+      "serial": 10,
+      "name": "Add control backend runtime config loader",
+      "description": "Implement config loading for control backend mode, endpoints, auth settings, and timeout knobs with validation.",
+      "success_factors": [
+        "Config supports mock and live modes",
+        "Invalid config fails fast",
+        "Defaults are safe and documented"
+      ],
+      "completed": false
+    },
+    {
+      "serial": 11,
+      "name": "Implement Convex client factory",
+      "description": "Build a client factory that creates Convex clients from runtime config and injects auth token providers.",
+      "success_factors": [
+        "Factory supports test injection",
+        "Auth injection is explicit",
+        "Construction failures are typed"
+      ],
+      "completed": false
+    },
+    {
+      "serial": 12,
+      "name": "Implement control backend health operation",
+      "description": "Add a lightweight control backend connectivity and auth health operation used during startup and status checks.",
+      "success_factors": [
+        "Health probe is low cost",
+        "Auth and transport failures are distinguishable",
+        "Probe is reusable across CLI runtime and relay"
+      ],
+      "completed": false
+    },
+    {
+      "serial": 13,
+      "name": "Wire adapter constructors for live mode",
+      "description": "Add constructor and dependency wiring that selects live Convex adapter for production mode and mock adapter for dev mode.",
+      "success_factors": [
+        "Selection is config-driven",
+        "No runtime code imports demo-only adapter directly",
+        "Wiring tests cover both modes"
+      ],
+      "completed": false
+    },
+    {
+      "serial": 14,
+      "name": "Add request timeout policy",
+      "description": "Implement operation-level timeouts and cancellation propagation for all query and mutation paths.",
+      "success_factors": [
+        "Timeouts are configurable",
+        "Context cancellation is honored",
+        "Timeout errors map to stable backend codes"
+      ],
+      "completed": false
+    },
+    {
+      "serial": 15,
+      "name": "Add subscription reconnect policy",
+      "description": "Implement configurable reconnect backoff and jitter for subscriptions, including bounded retry ceilings.",
+      "success_factors": [
+        "Backoff caps are enforced",
+        "Reconnect behavior is deterministic in tests",
+        "No goroutine leaks occur on reconnect"
+      ],
+      "completed": false
+    },
+    {
+      "serial": 16,
+      "name": "Add adapter telemetry hooks",
+      "description": "Emit structured telemetry around adapter operation latency, errors, retries, and subscription state transitions.",
+      "success_factors": [
+        "Metrics include operation and outcome labels",
+        "Errors include retry category context",
+        "Telemetry does not leak secrets"
+      ],
+      "completed": false
+    },
+    {
+      "serial": 17,
+      "name": "Add config validation tests",
+      "description": "Create tests for control backend config edge cases to ensure invalid combinations fail with actionable errors.",
+      "success_factors": [
+        "Coverage includes missing required values",
+        "Coverage includes malformed endpoint values",
+        "Error messages are operator-usable"
+      ],
+      "completed": false
+    },
+    {
+      "serial": 18,
+      "name": "Build live backend test harness",
+      "description": "Add env-gated integration harness for live Convex connectivity and operation verification.",
+      "success_factors": [
+        "Harness is skipped safely without env",
+        "Harness validates auth query mutation basic path",
+        "Harness command is documented"
+      ],
+      "completed": false
+    },
+    {
+      "serial": 19,
+      "name": "Add live replay and cursor tests",
+      "description": "Add live subscription tests that validate reconnect replay contract and ordering using stored cursor.",
+      "success_factors": [
+        "Replay validates version greater than cursor",
+        "Ordering is verified across reconnect",
+        "Timeouts are stable in CI"
+      ],
+      "completed": false
+    },
+    {
+      "serial": 20,
+      "name": "Dual-mode contract suite wiring",
+      "description": "Wire contract suite to run against both mock and live adapters where environment allows.",
+      "success_factors": [
+        "Mock mode remains deterministic",
+        "Live mode catches adapter drift",
+        "Failure output identifies mode clearly"
+      ],
+      "completed": false
+    },
+    {
+      "serial": 21,
+      "name": "Document live mode setup",
+      "description": "Update docs and scripts for developers to run control backend in live mode and troubleshoot setup issues.",
+      "success_factors": [
+        "Setup doc covers required env and commands",
+        "Troubleshooting section exists",
+        "Mock mode fallback instructions are clear"
+      ],
+      "completed": false
+    },
+    {
+      "serial": 22,
+      "name": "Split provider interfaces by mode",
+      "description": "Refactor auth and enroll provider boundaries to support explicit real and mock implementations without demo coupling.",
+      "success_factors": [
+        "Interfaces remain stable for callers",
+        "Real and mock providers are isolated",
+        "Compile-time wiring prevents accidental demo usage"
+      ],
+      "completed": false
+    },
+    {
+      "serial": 23,
+      "name": "Implement real login start flow",
+      "description": "Implement browser/device login initiation with state, PKCE or equivalent, and secure pending-session tracking.",
+      "success_factors": [
+        "State parameter is validated",
+        "Flow supports non-interactive environments gracefully",
+        "Start flow tests cover invalid state handling"
+      ],
+      "completed": false
+    },
+    {
+      "serial": 24,
+      "name": "Implement code exchange flow",
+      "description": "Implement code exchange or polling callback completion and map backend errors into typed CLI outcomes.",
+      "success_factors": [
+        "Exchange handles timeout and deny paths",
+        "Returned tokens are validated before persistence",
+        "Error mapping is deterministic"
+      ],
+      "completed": false
+    },
+    {
+      "serial": 25,
+      "name": "Implement token refresh path",
+      "description": "Implement refresh command and runtime refresh utility with pre-expiry renewal and revoke-aware failure handling.",
+      "success_factors": [
+        "Refresh happens before expiry",
+        "Revoked refresh token fails fast",
+        "Refresh behavior is unit tested"
+      ],
+      "completed": false
+    },
+    {
+      "serial": 26,
+      "name": "Implement session storage migration",
+      "description": "Add migration logic from legacy or demo credential records to production session schema without plaintext exposure.",
+      "success_factors": [
+        "Migration is idempotent",
+        "No token plaintext leakage",
+        "Rollback path for failed migration is defined"
+      ],
+      "completed": false
+    },
+    {
+      "serial": 27,
+      "name": "Implement real enrollment exchange",
+      "description": "Implement bootstrap token exchange against backend and persist runtime node identity for server mode.",
+      "success_factors": [
+        "Valid bootstrap token enrolls successfully",
+        "Invalid or reused token is rejected",
+        "Persisted identity is securely stored"
+      ],
+      "completed": false
+    },
+    {
+      "serial": 28,
+      "name": "Implement enrollment idempotency rules",
+      "description": "Handle re-run enrollment behavior safely and define how existing identity records are reused or replaced.",
+      "success_factors": [
+        "Re-run semantics are deterministic",
+        "Accidental overwrite is prevented",
+        "Idempotency tests pass"
+      ],
+      "completed": false
+    },
+    {
+      "serial": 29,
+      "name": "Add run-client startup preflight",
+      "description": "Validate required session, control backend connectivity, and local runtime prerequisites before entering run loop.",
+      "success_factors": [
+        "Preflight catches missing auth early",
+        "Backend health is verified",
+        "Failure output is actionable"
+      ],
+      "completed": false
+    },
+    {
+      "serial": 30,
+      "name": "Add run-server startup preflight",
+      "description": "Validate enrollment identity, control backend reachability, and server runtime prerequisites before start.",
+      "success_factors": [
+        "Enrollment state is verified",
+        "Backend reachability check exists",
+        "Startup failures are typed"
+      ],
+      "completed": false
+    },
+    {
+      "serial": 31,
+      "name": "Implement status command",
+      "description": "Implement status command to report auth state, control health, active mappings, stream counts, and reconnect posture.",
+      "success_factors": [
+        "Output covers key runtime health signals",
+        "Human and JSON modes both work",
+        "Status snapshots are test-covered"
+      ],
+      "completed": false
+    },
+    {
+      "serial": 32,
+      "name": "Implement diagnostics command",
+      "description": "Implement diagnostics bundle export with logs, runtime counters, config fingerprints, and deterministic redaction.",
+      "success_factors": [
+        "Bundle contains triage-critical data",
+        "Secrets are redacted",
+        "Bundle generation is stable and testable"
+      ],
+      "completed": false
+    },
+    {
+      "serial": 33,
+      "name": "Harden command UX and exit codes",
+      "description": "Standardize CLI usage text, error messaging, and exit codes for automation and operator consistency.",
+      "success_factors": [
+        "Exit codes are documented and stable",
+        "Errors are concise and actionable",
+        "Help output reflects real behavior"
+      ],
+      "completed": false
+    },
+    {
+      "serial": 34,
+      "name": "Add CLI integration suite",
+      "description": "Add integration tests for login, enroll, run-client, run-server, status, and diagnostics across mock and live-gated modes.",
+      "success_factors": [
+        "Core command flows are covered",
+        "Mock and live-gated tests are separated",
+        "Suite is stable in CI"
+      ],
+      "completed": false
+    },
+    {
+      "serial": 35,
+      "name": "Replace static control plane default",
+      "description": "Switch runtime default wiring from static control plane to adapter-backed control plane selected by config.",
+      "success_factors": [
+        "Static fallback is removed from production path",
+        "Config selects backend mode explicitly",
+        "Runtime starts with real adapter in live mode"
+      ],
+      "completed": false
+    },
+    {
+      "serial": 36,
+      "name": "Implement runtime bootstrap chain",
+      "description": "Build runtime bootstrap sequence that loads credentials, validates session, loads enrollment identity, and starts loops.",
+      "success_factors": [
+        "Bootstrap order is deterministic",
+        "Partial failures produce clear errors",
+        "Bootstrap tests cover missing artifacts"
+      ],
+      "completed": false
+    },
+    {
+      "serial": 37,
+      "name": "Implement durable subscription cursor",
+      "description": "Persist last seen realtime cursor to durable storage and restore it on restart.",
+      "success_factors": [
+        "Cursor persists across process restart",
+        "Invalid cursor state is handled safely",
+        "Replay resumes from stored version"
+      ],
+      "completed": false
+    },
+    {
+      "serial": 38,
+      "name": "Implement reconnect replay workflow",
+      "description": "On subscription drop, reconnect with stored cursor and verify replay-only missed updates before live continuation.",
+      "success_factors": [
+        "No duplicate processing across reconnect",
+        "Missed updates are recovered",
+        "Reconnect behavior is test-covered"
+      ],
+      "completed": false
+    },
+    {
+      "serial": 39,
+      "name": "Wire revocation watcher client loop",
+      "description": "Integrate revocation watcher in client runtime to trigger drain and deny new streams immediately on revoke topics.",
+      "success_factors": [
+        "Token and policy revoke events trigger drain",
+        "New streams are blocked during drain",
+        "Audit signal is emitted"
+      ],
+      "completed": false
+    },
+    {
+      "serial": 40,
+      "name": "Wire revocation watcher server loop",
+      "description": "Integrate revocation handling in server runtime path with deterministic drain completion and shutdown semantics.",
+      "success_factors": [
+        "Server runtime transitions to draining on revoke",
+        "In-flight streams close gracefully",
+        "Drain completion state is observable"
+      ],
+      "completed": false
+    },
+    {
+      "serial": 41,
+      "name": "Implement runtime health model",
+      "description": "Build a unified runtime health model used by status and diagnostics with component-level readiness and degradation flags.",
+      "success_factors": [
+        "Health model includes backend, binds, subscription, and stream state",
+        "Degraded states are explicit",
+        "Model powers status output directly"
+      ],
+      "completed": false
+    },
+    {
+      "serial": 42,
+      "name": "Implement bind conflict policy config",
+      "description": "Implement configurable conflict behavior for local bind collisions with clear fail, skip, and remap options.",
+      "success_factors": [
+        "Policy behavior is deterministic",
+        "Diagnostics include conflict outcomes",
+        "Conflict mode tests pass"
+      ],
+      "completed": false
+    },
+    {
+      "serial": 43,
+      "name": "Wire discovery publish loop",
+      "description": "Wire server-side port discovery and allowlist filtering into live active-port publish operations.",
+      "success_factors": [
+        "Discovery updates reach backend",
+        "Denied ports are never published",
+        "Publish loop handles transient failures"
+      ],
+      "completed": false
+    },
+    {
+      "serial": 44,
+      "name": "Implement lease renew scheduler",
+      "description": "Add lease renewal loop for active mappings with jitter, retry policy, and expiry failure behavior.",
+      "success_factors": [
+        "Leases renew before expiry",
+        "Renew failures trigger explicit degrade state",
+        "Lease scheduler metrics are emitted"
+      ],
+      "completed": false
+    },
+    {
+      "serial": 45,
+      "name": "Finalize shutdown and drain sequence",
+      "description": "Implement end-to-end shutdown sequence that blocks new streams, drains active streams, and persists cursor/state.",
+      "success_factors": [
+        "Shutdown path is idempotent",
+        "No in-flight streams are abandoned silently",
+        "Final state persistence is verified"
+      ],
+      "completed": false
+    },
+    {
+      "serial": 46,
+      "name": "Run runtime soak scenarios",
+      "description": "Run longer-duration runtime soak tests for reconnect storms, revocation bursts, and repeated drain cycles.",
+      "success_factors": [
+        "No unbounded goroutine or memory growth",
+        "State transitions remain deterministic",
+        "Soak report is documented"
+      ],
+      "completed": false
+    },
+    {
+      "serial": 47,
+      "name": "Add relay control backend wiring",
+      "description": "Wire relay startup to construct control backend dependencies and auth validator from configuration.",
+      "success_factors": [
+        "Relay starts with explicit backend mode",
+        "Misconfiguration fails fast",
+        "Wiring tests cover live and mock"
+      ],
+      "completed": false
+    },
+    {
+      "serial": 48,
+      "name": "Wire open stream endpoint",
+      "description": "Connect network-facing open-stream requests to existing OpenStream handler with auth and policy checks enabled.",
+      "success_factors": [
+        "Valid open requests resolve and authorize",
+        "Denied requests return typed outcomes",
+        "Audit hooks receive open and deny events"
+      ],
+      "completed": false
+    },
+    {
+      "serial": 49,
+      "name": "Wire data forwarding endpoint",
+      "description": "Connect established streams into DataForwarder lifecycle with backpressure-safe duplex flow and close semantics.",
+      "success_factors": [
+        "Bidirectional forwarding works under load",
+        "Close and half-close semantics are preserved",
+        "Forwarding path metrics are emitted"
+      ],
+      "completed": false
+    },
+    {
+      "serial": 50,
+      "name": "Wire session lease lifecycle",
+      "description": "Integrate session registry heartbeat and lease expiration handling into relay runtime loop.",
+      "success_factors": [
+        "Stale sessions are evicted",
+        "Active sessions remain stable",
+        "Lease and heartbeat state is observable"
+      ],
+      "completed": false
+    },
+    {
+      "serial": 51,
+      "name": "Wire warm idle and cleanup scheduler",
+      "description": "Integrate warm-idle cache and cleanup scheduler into relay startup lifecycle with configurable intervals.",
+      "success_factors": [
+        "Warm reuse works within timeout window",
+        "Expired resources are reclaimed",
+        "Scheduler does not disrupt active streams"
+      ],
+      "completed": false
+    },
+    {
+      "serial": 52,
+      "name": "Expose relay metrics endpoint",
+      "description": "Expose production metrics endpoint including stream opens, denials, latency, reconnect, and cleanup counters.",
+      "success_factors": [
+        "Metrics endpoint serves expected series",
+        "Metric names match observability contract",
+        "Scrape errors are test-covered"
+      ],
+      "completed": false
+    },
+    {
+      "serial": 53,
+      "name": "Implement relay audit emitter",
+      "description": "Implement audit event emission for allow deny open close revoke paths with structured reason codes.",
+      "success_factors": [
+        "Reason codes are consistent",
+        "Audit payloads are tenant-safe",
+        "Audit tests verify key deny scenarios"
+      ],
+      "completed": false
+    },
+    {
+      "serial": 54,
+      "name": "Add TLS and mTLS options",
+      "description": "Add TLS listener support with optional mTLS enforcement and certificate reload hooks.",
+      "success_factors": [
+        "TLS config validates at startup",
+        "mTLS rejects unauthorized peers",
+        "Cert reload path is covered by tests"
+      ],
+      "completed": false
+    },
+    {
+      "serial": 55,
+      "name": "Relay and runtime e2e scenario",
+      "description": "Run end-to-end relay with real runtime clients to validate open, forward, close, deny, and revoke flows.",
+      "success_factors": [
+        "Core stream lifecycle succeeds",
+        "Cross-tenant deny remains enforced",
+        "Revoke triggers immediate new-stream denial"
+      ],
+      "completed": false
+    },
+    {
+      "serial": 56,
+      "name": "Relay load and limit regression",
+      "description": "Execute targeted relay load tests to validate rate and concurrency limits under production wiring.",
+      "success_factors": [
+        "Limit guard behavior remains correct",
+        "No deadlocks under burst load",
+        "Performance regressions are recorded"
+      ],
+      "completed": false
+    },
+    {
+      "serial": 57,
+      "name": "Define web API client boundary",
+      "description": "Create server-side and client-side API boundary module for web that hides transport details from pages.",
+      "success_factors": [
+        "Pages depend on one API facade",
+        "Transport details do not leak to UI code",
+        "Facade supports test mocking"
+      ],
+      "completed": false
+    },
+    {
+      "serial": 58,
+      "name": "Implement real web login flow",
+      "description": "Replace in-memory login with backend-backed session creation and secure session cookie handling.",
+      "success_factors": [
+        "Login succeeds with real backend",
+        "Session cookie security flags are correct",
+        "Invalid login path is tested"
+      ],
+      "completed": false
+    },
+    {
+      "serial": 59,
+      "name": "Implement network creation mutation",
+      "description": "Replace in-memory network creation with backend mutation and validate org scoping enforcement.",
+      "success_factors": [
+        "Created network persists in backend",
+        "Cross-org write attempts are denied",
+        "UI reflects mutation failures clearly"
+      ],
+      "completed": false
+    },
+    {
+      "serial": 60,
+      "name": "Implement node enrollment mutation",
+      "description": "Replace in-memory node enrollment flow with backend call returning bootstrap token and enrollment metadata.",
+      "success_factors": [
+        "Enrollment artifacts are backend-generated",
+        "Token display and copy flow is safe",
+        "Enrollment error paths are covered"
+      ],
+      "completed": false
+    },
+    {
+      "serial": 61,
+      "name": "Implement live policy read write",
+      "description": "Replace policy page in-memory operations with backend reads and writes using shared contract DTOs.",
+      "success_factors": [
+        "Policy list matches backend state",
+        "Policy updates persist and reload correctly",
+        "Policy deny errors are surfaced clearly"
+      ],
+      "completed": false
+    },
+    {
+      "serial": 62,
+      "name": "Implement live active port monitoring",
+      "description": "Replace in-memory active-port view with live query plus subscription updates from backend.",
+      "success_factors": [
+        "Initial query and realtime updates both work",
+        "Out-of-order events do not corrupt UI state",
+        "Disconnected state is visible to operators"
+      ],
+      "completed": false
+    },
+    {
+      "serial": 63,
+      "name": "Implement live audit feed",
+      "description": "Replace in-memory audit list with backend-backed paged audit retrieval and filtering.",
+      "success_factors": [
+        "Audit feed is scoped by org",
+        "Filters are deterministic",
+        "Pagination handles large volumes"
+      ],
+      "completed": false
+    },
+    {
+      "serial": 64,
+      "name": "Add web session and scope middleware",
+      "description": "Add route middleware to enforce session validity and tenant scoping before protected page actions.",
+      "success_factors": [
+        "Unauthorized access redirects predictably",
+        "Tenant scoping is enforced centrally",
+        "Middleware behavior is integration-tested"
+      ],
+      "completed": false
+    },
+    {
+      "serial": 65,
+      "name": "Implement optimistic policy update UX",
+      "description": "Add optimistic policy update interactions with rollback on backend failure and user-visible conflict messaging.",
+      "success_factors": [
+        "Optimistic updates feel responsive",
+        "Rollback behavior is deterministic",
+        "Conflict handling is clear"
+      ],
+      "completed": false
+    },
+    {
+      "serial": 66,
+      "name": "Implement revoke action flow",
+      "description": "Wire node revocation action to backend and propagate draining state updates into monitoring surfaces.",
+      "success_factors": [
+        "Revoke action updates backend and UI",
+        "Draining status appears promptly",
+        "Revoke flow has integration coverage"
+      ],
+      "completed": false
+    },
+    {
+      "serial": 67,
+      "name": "Add web API integration suite",
+      "description": "Add integration tests for login, onboarding, policy, monitoring, and revocation flows against API mocks.",
+      "success_factors": [
+        "Critical operator flows are covered",
+        "Mock contracts mirror backend DTOs",
+        "Tests are deterministic"
+      ],
+      "completed": false
+    },
+    {
+      "serial": 68,
+      "name": "Add web live contract smoke",
+      "description": "Add optional env-gated web smoke tests against live backend for key read and write actions.",
+      "success_factors": [
+        "Smoke tests are skipped safely without env",
+        "Live mode validates core workflows",
+        "Failures include actionable traces"
+      ],
+      "completed": false
+    },
+    {
+      "serial": 69,
+      "name": "Remove demo web store from runtime paths",
+      "description": "Archive or isolate in-memory control-plane store so production routes no longer depend on demo data paths.",
+      "success_factors": [
+        "Production pages no longer import demo store",
+        "Preview-only helpers are clearly marked",
+        "Dead demo paths are removed or archived"
+      ],
+      "completed": false
+    },
+    {
+      "serial": 70,
+      "name": "Harden secret management",
+      "description": "Update secret and env guidance for new productionized paths and enforce no plaintext secret output in commands.",
+      "success_factors": [
+        "Secret sources are documented per environment",
+        "No secret appears in default logs",
+        "Guidance aligns with implemented vars"
+      ],
+      "completed": false
+    },
+    {
+      "serial": 71,
+      "name": "Add token redaction guards",
+      "description": "Implement shared redaction utilities and enforce token redaction in runtime logs and diagnostics bundles.",
+      "success_factors": [
+        "Access and refresh tokens are always redacted",
+        "Redaction is tested",
+        "Diagnostics export passes secret scan"
+      ],
+      "completed": false
+    },
+    {
+      "serial": 72,
+      "name": "Align audit event schema",
+      "description": "Normalize audit event fields and reason codes across relay, runtime, control adapter, and web surfaces.",
+      "success_factors": [
+        "Schema is shared and documented",
+        "Reason code vocabulary is consistent",
+        "Cross-component audit assertions pass"
+      ],
+      "completed": false
+    },
+    {
+      "serial": 73,
+      "name": "Add readiness probes",
+      "description": "Implement readiness and liveness probes for relay and runtime processes using productionized dependency checks.",
+      "success_factors": [
+        "Probes reflect backend and runtime health",
+        "Unhealthy dependencies flip readiness",
+        "Probe endpoints are documented"
+      ],
+      "completed": false
+    },
+    {
+      "serial": 74,
+      "name": "Expand dashboards",
+      "description": "Add dashboard panels for status diagnostics telemetry, auth failures, subscription lag, and drain activity.",
+      "success_factors": [
+        "Panels map to productionized features",
+        "Queries use canonical metric names",
+        "On-call can triage common incidents"
+      ],
+      "completed": false
+    },
+    {
+      "serial": 75,
+      "name": "Expand alert rules",
+      "description": "Add alerts for auth failure spikes, reconnect storms, replay lag, and diagnostics export failures.",
+      "success_factors": [
+        "Alert thresholds are actionable",
+        "Alerts map to runbook procedures",
+        "False positive rate is acceptable"
+      ],
+      "completed": false
+    },
+    {
+      "serial": 76,
+      "name": "Add auth and enroll incident playbook",
+      "description": "Write triage and recovery runbook for login exchange failures, refresh loops, and enrollment token issues.",
+      "success_factors": [
+        "Runbook includes symptom-to-action mapping",
+        "Rollback actions are explicit",
+        "Escalation criteria are documented"
+      ],
+      "completed": false
+    },
+    {
+      "serial": 77,
+      "name": "Define auth provider rollback plan",
+      "description": "Create rollback strategy and toggles for reverting auth provider cutover without service interruption.",
+      "success_factors": [
+        "Rollback toggles are validated",
+        "Rollback preserves session safety",
+        "Operational steps are scriptable"
+      ],
+      "completed": false
+    },
+    {
+      "serial": 78,
+      "name": "Run control-plane outage chaos tests",
+      "description": "Run failure-injection scenarios for backend outage and partial degradation across runtime, relay, and web.",
+      "success_factors": [
+        "Components degrade gracefully",
+        "Recovery behavior is deterministic",
+        "No unsafe fallback to demo paths occurs"
+      ],
+      "completed": false
+    },
+    {
+      "serial": 79,
+      "name": "Publish threat model addendum",
+      "description": "Update threat model covering production auth, enrollment, diagnostics, and web API attack surfaces.",
+      "success_factors": [
+        "Threats and mitigations are explicit",
+        "Residual risk list is documented",
+        "Security sign-off is recorded"
+      ],
+      "completed": false
+    },
+    {
+      "serial": 80,
+      "name": "Add CI live integration job",
+      "description": "Add env-gated CI job for live backend integration tests across control backend, CLI, and web smoke paths.",
+      "success_factors": [
+        "Job is safely skipped without secrets",
+        "Job runs on trusted branches or manual triggers",
+        "Failures surface component ownership"
+      ],
+      "completed": false
+    },
+    {
+      "serial": 81,
+      "name": "Expand deterministic fixtures",
+      "description": "Create deterministic fixtures for auth enroll policy revoke and status diagnostics scenarios used across test tiers.",
+      "success_factors": [
+        "Fixtures cover happy and failure paths",
+        "Fixtures are shared across components",
+        "Fixture docs include seed intent"
+      ],
+      "completed": false
+    },
+    {
+      "serial": 82,
+      "name": "Add status diagnostics golden tests",
+      "description": "Add golden tests for command outputs in human and JSON formats with redaction guarantees.",
+      "success_factors": [
+        "Golden snapshots are stable",
+        "Sensitive fields stay redacted",
+        "Schema changes require explicit test updates"
+      ],
+      "completed": false
+    },
+    {
+      "serial": 83,
+      "name": "Add CLI output compatibility tests",
+      "description": "Create compatibility tests to ensure machine-readable CLI output remains stable across releases.",
+      "success_factors": [
+        "Breaking output changes are detected",
+        "Versioning strategy is documented",
+        "Automation consumers are protected"
+      ],
+      "completed": false
+    },
+    {
+      "serial": 84,
+      "name": "Run cross-component E2E flow",
+      "description": "Run end-to-end flow from login to enroll to run to policy update to revoke to drain across wired components.",
+      "success_factors": [
+        "E2E flow passes in controlled environment",
+        "State transitions match contracts",
+        "Failure artifacts are captured"
+      ],
+      "completed": false
+    },
+    {
+      "serial": 85,
+      "name": "Run performance regression baseline",
+      "description": "Benchmark productionized non-demo paths and compare against current baseline for first-connect and forwarding throughput.",
+      "success_factors": [
+        "Baseline and new runs are comparable",
+        "Regressions are identified with root-cause notes",
+        "Performance report is stored"
+      ],
+      "completed": false
+    },
+    {
+      "serial": 86,
+      "name": "Run security regression suite",
+      "description": "Execute security-focused regression suite for cross-tenant deny, token revoke, enrollment misuse, and diagnostics leakage.",
+      "success_factors": [
+        "Cross-tenant deny remains enforced",
+        "Revocation behavior remains immediate",
+        "No diagnostics secret leakage is detected"
+      ],
+      "completed": false
+    },
+    {
+      "serial": 87,
+      "name": "Create scaffold removal cutover checklist",
+      "description": "Create release checklist for removing or archiving demo providers and scaffold handlers from runtime-critical paths.",
+      "success_factors": [
+        "Checklist references exact files and toggles",
+        "Rollback checkpoints are embedded",
+        "Ownership is assigned for each item"
+      ],
+      "completed": false
+    },
+    {
+      "serial": 88,
+      "name": "Create staged rollout plan",
+      "description": "Plan rollout stages by component and feature flags with promotion and rollback criteria.",
+      "success_factors": [
+        "Stage boundaries are explicit",
+        "Promotion metrics and thresholds are defined",
+        "Rollback triggers are deterministic"
+      ],
+      "completed": false
+    },
+    {
+      "serial": 89,
+      "name": "Publish operator migration notes",
+      "description": "Write operator-focused migration guide from demo behavior to production behavior including changed commands and failure modes.",
+      "success_factors": [
+        "Guide highlights behavior changes",
+        "Operational examples are included",
+        "Troubleshooting references runbooks"
+      ],
+      "completed": false
+    },
+    {
+      "serial": 90,
+      "name": "Final readiness sign-off",
+      "description": "Run final gate review and mark steps complete only with evidence links for tests, docs, and rollout readiness.",
+      "success_factors": [
+        "All milestone gates have evidence",
+        "Remaining risks are documented and accepted",
+        "Plan is ready for execution handoff"
+      ],
+      "completed": false
+    }
+  ]
+}
