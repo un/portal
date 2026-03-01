@@ -3,6 +3,8 @@ package relay
 import (
 	"crypto/sha256"
 	"encoding/hex"
+	"regexp"
+	"strings"
 	"sync"
 	"time"
 
@@ -39,6 +41,8 @@ type InMemoryObserver struct {
 	latency []time.Duration
 }
 
+var relayTokenPattern = regexp.MustCompile(`(?i)\b(Bearer\s+[A-Za-z0-9._~+\-/=]+|access_token=[^&\s]+|refresh_token=[^&\s]+|bootstrap_token=[^&\s]+|control_token=[^&\s]+|token=[^&\s]+)`)
+
 func NewInMemoryObserver() *InMemoryObserver {
 	return &InMemoryObserver{
 		now:     time.Now,
@@ -71,12 +75,20 @@ func (o *InMemoryObserver) RecordClose(tenantID, streamID string, routeKey contr
 
 func (o *InMemoryObserver) RecordError(tenantID string, routeKey controlbackend.RouteKey, err error) {
 	ctx := TenantSafeContext(tenantID, routeKey)
-	ctx["error"] = err.Error()
+	ctx["error"] = redactRelaySensitiveText(err.Error())
 
 	o.mu.Lock()
 	o.metrics[MetricErrorTotal]++
 	o.logs = append(o.logs, LogEntry{Level: "error", Message: "stream error", Fields: ctx, At: o.now().UTC()})
 	o.mu.Unlock()
+}
+
+func redactRelaySensitiveText(value string) string {
+	value = strings.TrimSpace(value)
+	if value == "" {
+		return ""
+	}
+	return relayTokenPattern.ReplaceAllString(value, "<redacted>")
 }
 
 func (o *InMemoryObserver) RecordLatency(name string, duration time.Duration, tenantID string, routeKey controlbackend.RouteKey) {

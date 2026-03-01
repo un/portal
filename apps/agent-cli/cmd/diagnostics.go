@@ -61,7 +61,7 @@ func diagnosticsHandler(ctx context.Context, args []string, stdout, stderr io.Wr
 	fs.SetOutput(stderr)
 	format := fs.String("format", "human", "Output format: human or json")
 	outputPath := fs.String("output", "", "Optional file path for diagnostics.json")
-	unsafeNoRedact := fs.Bool("unsafe-no-redact", false, "Include raw secret values in local debug output")
+	unsafeNoRedact := fs.Bool("unsafe-no-redact", false, "Deprecated flag; token redaction remains enforced")
 	if err := fs.Parse(args); err != nil {
 		return errUsage
 	}
@@ -105,6 +105,8 @@ func collectDiagnostics(ctx context.Context, deps Deps, unsafeNoRedact bool) (di
 		return diagnosticsOutput{}, err
 	}
 
+	knownSecrets := []string{}
+
 	bundle := diagnosticsOutput{
 		SchemaVersion:  diagnosticsSchemaVersion,
 		GeneratedAt:    time.Now().UTC(),
@@ -122,34 +124,22 @@ func collectDiagnostics(ctx context.Context, deps Deps, unsafeNoRedact bool) (di
 	}
 
 	if token := strings.TrimSpace(deps.BackendConfig.ControlToken); token != "" {
+		knownSecrets = append(knownSecrets, token)
 		field := "config.control_backend_token"
-		if unsafeNoRedact {
-			bundle.Config.Fingerprints["control_backend_token"] = token
-			bundle.Redactions = append(bundle.Redactions, redactionEntry{Field: field, Policy: "unsafe_raw"})
-		} else {
-			bundle.Config.Fingerprints["control_backend_token"] = fingerprintToken(token)
-			bundle.Redactions = append(bundle.Redactions, redactionEntry{Field: field, Policy: "hash_only"})
-		}
+		bundle.Config.Fingerprints["control_backend_token"] = fingerprintToken(token)
+		bundle.Redactions = append(bundle.Redactions, redactionEntry{Field: field, Policy: "hash_only"})
 	}
 
 	if deps.CredentialStore != nil {
 		session, sessionErr := auth.LoadSession(ctx, deps.CredentialStore)
 		if sessionErr == nil {
-			if unsafeNoRedact {
-				bundle.Config.Fingerprints["access_token"] = session.AccessToken
-				bundle.Config.Fingerprints["refresh_token"] = session.RefreshToken
-				bundle.Redactions = append(bundle.Redactions,
-					redactionEntry{Field: "config.access_token", Policy: "unsafe_raw"},
-					redactionEntry{Field: "config.refresh_token", Policy: "unsafe_raw"},
-				)
-			} else {
-				bundle.Config.Fingerprints["access_token"] = fingerprintToken(session.AccessToken)
-				bundle.Config.Fingerprints["refresh_token"] = fingerprintToken(session.RefreshToken)
-				bundle.Redactions = append(bundle.Redactions,
-					redactionEntry{Field: "config.access_token", Policy: "hash_only"},
-					redactionEntry{Field: "config.refresh_token", Policy: "hash_only"},
-				)
-			}
+			knownSecrets = append(knownSecrets, session.AccessToken, session.RefreshToken)
+			bundle.Config.Fingerprints["access_token"] = fingerprintToken(session.AccessToken)
+			bundle.Config.Fingerprints["refresh_token"] = fingerprintToken(session.RefreshToken)
+			bundle.Redactions = append(bundle.Redactions,
+				redactionEntry{Field: "config.access_token", Policy: "hash_only"},
+				redactionEntry{Field: "config.refresh_token", Policy: "hash_only"},
+			)
 		} else if !errorsIsNotFound(sessionErr) {
 			bundle.RecentEvents = append(bundle.RecentEvents, diagnosticsEvent{
 				TS:        time.Now().UTC(),
@@ -157,10 +147,22 @@ func collectDiagnostics(ctx context.Context, deps Deps, unsafeNoRedact bool) (di
 				Event:     "session.load.error",
 				Level:     "warning",
 				Fields: map[string]string{
-					"error": sessionErr.Error(),
+					"error": redactSensitiveText(sessionErr.Error(), knownSecrets...),
 				},
 			})
 		}
+	}
+
+	if unsafeNoRedact {
+		bundle.RecentEvents = append(bundle.RecentEvents, diagnosticsEvent{
+			TS:        time.Now().UTC(),
+			Component: "diagnostics",
+			Event:     "unsafe-no-redact.ignored",
+			Level:     "warning",
+			Fields: map[string]string{
+				"message": "token redaction remains enforced",
+			},
+		})
 	}
 
 	return bundle, nil

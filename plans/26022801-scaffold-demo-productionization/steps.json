@@ -868,7 +868,7 @@
         "Redaction is tested",
         "Diagnostics export passes secret scan"
       ],
-      "completed": false
+      "completed": true
     },
     {
       "serial": 72,

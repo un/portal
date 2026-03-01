@@ -206,7 +206,12 @@ func collectStatus(ctx context.Context, deps Deps) (statusOutput, error) {
 	}
 
 	session, sessionErr := auth.LoadSession(ctx, deps.CredentialStore)
+	knownSecrets := []string{}
+	if token := strings.TrimSpace(deps.BackendConfig.ControlToken); token != "" {
+		knownSecrets = append(knownSecrets, token)
+	}
 	if sessionErr == nil {
+		knownSecrets = append(knownSecrets, session.AccessToken, session.RefreshToken)
 		output.Auth.State = "active"
 		output.Auth.Subject = session.Identity.Subject
 		output.Auth.OrgID = session.Identity.OrgID
@@ -279,6 +284,10 @@ func collectStatus(ctx context.Context, deps Deps) (statusOutput, error) {
 		}
 	} else {
 		output.Checks = append(output.Checks, statusCheck{Name: "control-backend", Status: "fail", Message: "control backend is not configured"})
+	}
+
+	for i := range output.Checks {
+		output.Checks[i].Message = redactSensitiveText(output.Checks[i].Message, knownSecrets...)
 	}
 
 	failCount := 0

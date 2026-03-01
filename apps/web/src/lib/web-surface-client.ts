@@ -1,4 +1,5 @@
 import type { ActivePort, AuditEvent, EnrollmentBundle, Network, Policy, PolicyAction } from "@/lib/control-api";
+import { redactSensitiveText } from "@/lib/redaction";
 
 export class WebSurfaceError extends Error {
   readonly status: number;
@@ -32,7 +33,7 @@ export function createWebSurfaceClient(options: SurfaceClientOptions = {}) {
       try {
         const body = (await response.json()) as { error?: string };
         if (typeof body.error === "string" && body.error.trim() !== "") {
-          message = body.error;
+          message = redactSensitiveText(body.error);
         }
       } catch {
         message = `${path} failed with status ${response.status}`;

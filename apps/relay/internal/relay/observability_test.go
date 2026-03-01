@@ -64,3 +64,24 @@ func TestTenantSafeContextDoesNotExposeTenantID(t *testing.T) {
 		}
 	}
 }
+
+func TestInMemoryObserverRedactsTokenLikeErrorMessage(t *testing.T) {
+	t.Parallel()
+
+	observer := NewInMemoryObserver()
+	route := controlbackend.RouteKey{OrgID: "org_01", NetworkID: "net_01", ServerNodeID: "node_01", RemotePort: 8080}
+
+	observer.RecordError("org_01", route, errors.New("authorization failed: Bearer token_live_123"))
+
+	_, logs, _, _ := observer.Snapshot()
+	if len(logs) != 1 {
+		t.Fatalf("expected one log entry")
+	}
+	errorField := logs[0].Fields["error"]
+	if strings.Contains(errorField, "token_live_123") {
+		t.Fatalf("expected token value to be redacted, got %q", errorField)
+	}
+	if !strings.Contains(errorField, "<redacted>") {
+		t.Fatalf("expected redaction marker in error field, got %q", errorField)
+	}
+}

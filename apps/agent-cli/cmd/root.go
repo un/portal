@@ -165,7 +165,7 @@ func Execute(ctx context.Context, args []string, stdout, stderr io.Writer, deps 
 		if errors.Is(err, errUsage) {
 			exitCode = ExitCodeUsage
 		}
-		_, _ = fmt.Fprintf(stderr, "error: %v\n", err)
+		_, _ = fmt.Fprintf(stderr, "error: %s\n", redactSensitiveText(err.Error(), deps.BackendConfig.ControlToken))
 		return exitCode
 	}
 

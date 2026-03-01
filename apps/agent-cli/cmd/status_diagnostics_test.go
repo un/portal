@@ -138,3 +138,34 @@ func TestDiagnosticsJSONRedactsSecretsByDefault(t *testing.T) {
 		t.Fatalf("expected diagnostics output to redact raw token")
 	}
 }
+
+func TestDiagnosticsUnsafeNoRedactStillMasksTokens(t *testing.T) {
+	deps := newStatusDeps(t)
+	var out bytes.Buffer
+	var errOut bytes.Buffer
+
+	code := Execute(context.Background(), []string{"diagnostics", "--format", "json", "--unsafe-no-redact"}, &out, &errOut, deps)
+	if code != ExitCodeSuccess {
+		t.Fatalf("expected success, got code=%d stderr=%q", code, errOut.String())
+	}
+
+	if strings.Contains(out.String(), "control-secret-token") {
+		t.Fatalf("expected diagnostics output to redact raw token when unsafe-no-redact is set")
+	}
+
+	var decoded diagnosticsOutput
+	if err := json.Unmarshal(out.Bytes(), &decoded); err != nil {
+		t.Fatalf("decode diagnostics json: %v", err)
+	}
+
+	foundWarning := false
+	for _, event := range decoded.RecentEvents {
+		if event.Event == "unsafe-no-redact.ignored" {
+			foundWarning = true
+			break
+		}
+	}
+	if !foundWarning {
+		t.Fatalf("expected diagnostics warning event when unsafe-no-redact is used")
+	}
+}

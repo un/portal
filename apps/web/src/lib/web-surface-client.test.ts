@@ -40,7 +40,7 @@ describe("web surface client boundary", () => {
   it("throws typed web surface errors on API failures", async () => {
     const client = createWebSurfaceClient({
       fetchImpl: async () =>
-        new Response(JSON.stringify({ error: "policy denied" }), {
+        new Response(JSON.stringify({ error: "policy denied: token=secret-live-token" }), {
           status: 403,
           headers: {
             "content-type": "application/json",
@@ -55,6 +55,10 @@ describe("web surface client boundary", () => {
         remote_port: 443,
         action: "deny",
       }),
-    ).rejects.toBeInstanceOf(WebSurfaceError);
+    ).rejects.toMatchObject({
+      name: "WebSurfaceError",
+      status: 403,
+      message: "policy denied: <redacted>",
+    });
   });
 });

@@ -11,6 +11,7 @@ import {
   savePolicy,
 } from "@/lib/admin-workflows";
 import { ControlApiError, createControlApiClient } from "@/lib/control-api";
+import { redactSensitiveText } from "@/lib/redaction";
 import { AuthRequiredError, TenantScopeError } from "@/lib/session";
 
 export async function createWorkflowDeps() {
@@ -30,7 +31,7 @@ export function toErrorResponse(error: unknown) {
   if (error instanceof ControlApiError) {
     return NextResponse.json(
       {
-        error: error.message,
+        error: redactSensitiveText(error.message),
         code: error.code,
         retry: error.retry,
         request_id: error.requestId,

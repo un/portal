@@ -147,12 +147,12 @@ Required sections in order:
 
 | Field class | Default output | Notes |
 | --- | --- | --- |
-| Access/refresh/bootstrap/control tokens | fully redacted (`<redacted>`) + optional hash fingerprint | Never print plaintext in human or JSON. |
+| Access/refresh/bootstrap/control tokens | hash fingerprint and/or `<redacted>` marker only | Never print plaintext in human or JSON output. |
 | Session IDs | partial (`sess_abcd...`) | Sufficient for correlating logs without full disclosure. |
 | User subject/email | allowed in status/diagnostics | Considered operator-visible identity metadata. |
 | Endpoint URLs | allowed | Query strings containing credentials must be stripped. |
 
-Redaction behavior is mandatory unless `--unsafe-no-redact` is explicitly provided in local-only debug mode.
+Redaction behavior is mandatory. If `--unsafe-no-redact` is supplied, output remains redacted and includes a warning event for auditability.
 
 ## Triage Use-Case Requirements
 
