@@ -4,6 +4,7 @@ import (
 	"fmt"
 	"net"
 	"os"
+	"strconv"
 	"time"
 
 	backendruntime "github.com/un/portal/packages/control-backend/runtime"
@@ -20,6 +21,7 @@ const (
 	defaultWarmIdleTTL       = 15 * time.Minute
 	defaultCleanupInterval   = 30 * time.Second
 	defaultAbandonedStreamTT = 2 * time.Minute
+	defaultTLSReloadInterval = time.Minute
 )
 
 type Config struct {
@@ -33,6 +35,11 @@ type Config struct {
 	WarmIdleTimeout   time.Duration
 	CleanupInterval   time.Duration
 	AbandonedStreamTT time.Duration
+	TLSCertFile       string
+	TLSKeyFile        string
+	TLSClientCAFile   string
+	TLSRequireClient  bool
+	TLSReloadInterval time.Duration
 	BackendConfig     backendruntime.Config
 }
 
@@ -52,6 +59,7 @@ func DefaultConfig() Config {
 		WarmIdleTimeout:   defaultWarmIdleTTL,
 		CleanupInterval:   defaultCleanupInterval,
 		AbandonedStreamTT: defaultAbandonedStreamTT,
+		TLSReloadInterval: defaultTLSReloadInterval,
 		BackendConfig:     backendConfig,
 	}
 }
@@ -106,6 +114,29 @@ func LoadConfigFromEnv() (Config, error) {
 		}
 		cfg.AbandonedStreamTT = duration
 	}
+	if v := os.Getenv("RELAY_TLS_CERT_FILE"); v != "" {
+		cfg.TLSCertFile = v
+	}
+	if v := os.Getenv("RELAY_TLS_KEY_FILE"); v != "" {
+		cfg.TLSKeyFile = v
+	}
+	if v := os.Getenv("RELAY_TLS_CLIENT_CA_FILE"); v != "" {
+		cfg.TLSClientCAFile = v
+	}
+	if v := os.Getenv("RELAY_TLS_REQUIRE_CLIENT_CERT"); v != "" {
+		parsed, err := strconv.ParseBool(v)
+		if err != nil {
+			return Config{}, fmt.Errorf("RELAY_TLS_REQUIRE_CLIENT_CERT must be bool: %w", err)
+		}
+		cfg.TLSRequireClient = parsed
+	}
+	if v := os.Getenv("RELAY_TLS_RELOAD_INTERVAL"); v != "" {
+		duration, err := time.ParseDuration(v)
+		if err != nil {
+			return Config{}, fmt.Errorf("RELAY_TLS_RELOAD_INTERVAL must be valid duration: %w", err)
+		}
+		cfg.TLSReloadInterval = duration
+	}
 
 	backendConfig, err := backendruntime.LoadConfig()
 	if err != nil {
@@ -150,6 +181,17 @@ func (c Config) Validate() error {
 	}
 	if c.AbandonedStreamTT <= 0 {
 		return fmt.Errorf("abandoned stream ttl must be positive")
+	}
+	hasTLSCert := c.TLSCertFile != ""
+	hasTLSKey := c.TLSKeyFile != ""
+	if hasTLSCert != hasTLSKey {
+		return fmt.Errorf("tls cert and key files must both be set")
+	}
+	if c.TLSRequireClient && c.TLSClientCAFile == "" {
+		return fmt.Errorf("tls client CA file is required when mTLS is enabled")
+	}
+	if hasTLSCert && c.TLSReloadInterval <= 0 {
+		return fmt.Errorf("tls reload interval must be positive when tls is enabled")
 	}
 	if _, err := backendruntime.LoadConfigFromEnv(func(key string) (string, bool) {
 		switch key {

@@ -2,6 +2,7 @@ package relay
 
 import (
 	"context"
+	"crypto/tls"
 	"encoding/base64"
 	"encoding/json"
 	"errors"
@@ -39,6 +40,7 @@ type Service struct {
 	cleanup       *CleanupScheduler
 	observer      *InMemoryObserver
 	auditEmitter  *InMemoryAuditEmitter
+	tlsReloader   *tlsReloader
 
 	streamMu      sync.Mutex
 	activeStreams map[string]*activeRelayStream
@@ -73,6 +75,7 @@ type Service struct {
 	warmEvictionTotal    int64
 	streamEvictionTotal  int64
 	reconnectTotal       int64
+	tlsReloadErrorsTotal int64
 }
 
 type activeRelayStream struct {
@@ -105,6 +108,11 @@ func NewServiceWithDeps(config Config, hooks LifecycleHooks, deps ServiceDeps) (
 		}
 	}
 
+	tlsReloader, err := newTLSReloader(config)
+	if err != nil {
+		return nil, fmt.Errorf("load tls configuration: %w", err)
+	}
+
 	service := &Service{
 		config:  config,
 		hooks:   hooks,
@@ -118,6 +126,7 @@ func NewServiceWithDeps(config Config, hooks LifecycleHooks, deps ServiceDeps) (
 		warmIdle:         NewWarmIdleCache(config.WarmIdleTimeout),
 		observer:         NewInMemoryObserver(),
 		auditEmitter:     NewInMemoryAuditEmitter(),
+		tlsReloader:      tlsReloader,
 		activeStreams:    map[string]*activeRelayStream{},
 		denyReasonCounts: map[string]int64{},
 	}
@@ -213,7 +222,7 @@ func (s *Service) Run(ctx context.Context) error {
 
 func (s *Service) Start(ctx context.Context) error {
 	s.startOnce.Do(func() {
-		relayListener, err := net.Listen("tcp", s.config.BindAddr)
+		relayListener, err := s.listenRelay()
 		if err != nil {
 			s.startErr = fmt.Errorf("listen relay addr: %w", err)
 			return
@@ -317,6 +326,24 @@ func (s *Service) serve(server *http.Server, listener net.Listener) {
 	}
 }
 
+func (s *Service) listenRelay() (net.Listener, error) {
+	listener, err := net.Listen("tcp", s.config.BindAddr)
+	if err != nil {
+		return nil, err
+	}
+	if s.tlsReloader == nil {
+		return listener, nil
+	}
+
+	tlsConfig := s.tlsReloader.TLSConfig()
+	if tlsConfig == nil {
+		_ = listener.Close()
+		return nil, fmt.Errorf("tls config unavailable")
+	}
+
+	return tls.NewListener(listener, tlsConfig), nil
+}
+
 var openLatencyHistogramBuckets = []float64{0.005, 0.01, 0.025, 0.05, 0.1, 0.25, 0.5, 1, 2, 5}
 
 func (s *Service) handleMetrics(w http.ResponseWriter, req *http.Request) {
@@ -342,6 +369,7 @@ func (s *Service) renderMetrics() string {
 	warmEvictionTotal := s.warmEvictionTotal
 	streamEvictionTotal := s.streamEvictionTotal
 	reconnectTotal := s.reconnectTotal
+	tlsReloadErrorsTotal := s.tlsReloadErrorsTotal
 	s.metricsMu.Unlock()
 
 	var builder strings.Builder
@@ -367,6 +395,8 @@ func (s *Service) renderMetrics() string {
 	fmt.Fprintf(&builder, "relay_cleanup_evicted_warm_entries_total %d\n", warmEvictionTotal)
 	builder.WriteString("# TYPE relay_cleanup_evicted_streams_total counter\n")
 	fmt.Fprintf(&builder, "relay_cleanup_evicted_streams_total %d\n", streamEvictionTotal)
+	builder.WriteString("# TYPE relay_tls_reload_errors_total counter\n")
+	fmt.Fprintf(&builder, "relay_tls_reload_errors_total %d\n", tlsReloadErrorsTotal)
 	builder.WriteString("# TYPE tunnel_policy_deny_total counter\n")
 
 	reasons := make([]string, 0, len(denyByReason))
@@ -519,6 +549,14 @@ func (s *Service) startBackgroundLoops() {
 		defer s.backgroundWG.Done()
 		s.runSessionMaintenance(runtimeCtx)
 	}()
+
+	if s.tlsReloader != nil {
+		s.backgroundWG.Add(1)
+		go func() {
+			defer s.backgroundWG.Done()
+			s.runTLSReload(runtimeCtx)
+		}()
+	}
 }
 
 func (s *Service) stopBackgroundLoops() {
@@ -555,6 +593,25 @@ func (s *Service) runSessionMaintenance(ctx context.Context) {
 
 			for _, sessionID := range stats.EvictedSessionIDs {
 				s.closeStreamsForSession(sessionID)
+			}
+		}
+	}
+}
+
+func (s *Service) runTLSReload(ctx context.Context) {
+	ticker := time.NewTicker(s.config.TLSReloadInterval)
+	defer ticker.Stop()
+
+	for {
+		select {
+		case <-ctx.Done():
+			return
+		case <-ticker.C:
+			if err := s.tlsReloader.Reload(); err != nil {
+				s.metricsMu.Lock()
+				s.tlsReloadErrorsTotal++
+				s.metricsMu.Unlock()
+				s.observer.RecordError("", controlbackend.RouteKey{}, err)
 			}
 		}
 	}
