@@ -14,6 +14,9 @@ const (
 	defaultMetricsAddr       = "127.0.0.1:9100"
 	defaultShutdownTimeout   = 5 * time.Second
 	defaultReadHeaderTimeout = 5 * time.Second
+	defaultSessionLeaseTTL   = 45 * time.Second
+	defaultSessionSweep      = 5 * time.Second
+	defaultHeartbeatTimeout  = 30 * time.Second
 )
 
 type Config struct {
@@ -21,6 +24,9 @@ type Config struct {
 	MetricsAddr       string
 	ShutdownTimeout   time.Duration
 	ReadHeaderTimeout time.Duration
+	SessionLeaseTTL   time.Duration
+	SessionSweep      time.Duration
+	HeartbeatTimeout  time.Duration
 	BackendConfig     backendruntime.Config
 }
 
@@ -34,6 +40,9 @@ func DefaultConfig() Config {
 		MetricsAddr:       defaultMetricsAddr,
 		ShutdownTimeout:   defaultShutdownTimeout,
 		ReadHeaderTimeout: defaultReadHeaderTimeout,
+		SessionLeaseTTL:   defaultSessionLeaseTTL,
+		SessionSweep:      defaultSessionSweep,
+		HeartbeatTimeout:  defaultHeartbeatTimeout,
 		BackendConfig:     backendConfig,
 	}
 }
@@ -45,6 +54,27 @@ func LoadConfigFromEnv() (Config, error) {
 	}
 	if v := os.Getenv("RELAY_METRICS_ADDR"); v != "" {
 		cfg.MetricsAddr = v
+	}
+	if v := os.Getenv("RELAY_SESSION_LEASE_TTL"); v != "" {
+		duration, err := time.ParseDuration(v)
+		if err != nil {
+			return Config{}, fmt.Errorf("RELAY_SESSION_LEASE_TTL must be valid duration: %w", err)
+		}
+		cfg.SessionLeaseTTL = duration
+	}
+	if v := os.Getenv("RELAY_SESSION_SWEEP_INTERVAL"); v != "" {
+		duration, err := time.ParseDuration(v)
+		if err != nil {
+			return Config{}, fmt.Errorf("RELAY_SESSION_SWEEP_INTERVAL must be valid duration: %w", err)
+		}
+		cfg.SessionSweep = duration
+	}
+	if v := os.Getenv("RELAY_SESSION_HEARTBEAT_TIMEOUT"); v != "" {
+		duration, err := time.ParseDuration(v)
+		if err != nil {
+			return Config{}, fmt.Errorf("RELAY_SESSION_HEARTBEAT_TIMEOUT must be valid duration: %w", err)
+		}
+		cfg.HeartbeatTimeout = duration
 	}
 
 	backendConfig, err := backendruntime.LoadConfig()
@@ -72,6 +102,15 @@ func (c Config) Validate() error {
 	}
 	if c.ReadHeaderTimeout <= 0 {
 		return fmt.Errorf("read header timeout must be positive")
+	}
+	if c.SessionLeaseTTL <= 0 {
+		return fmt.Errorf("session lease ttl must be positive")
+	}
+	if c.SessionSweep <= 0 {
+		return fmt.Errorf("session sweep interval must be positive")
+	}
+	if c.HeartbeatTimeout <= 0 {
+		return fmt.Errorf("session heartbeat timeout must be positive")
 	}
 	if _, err := backendruntime.LoadConfigFromEnv(func(key string) (string, bool) {
 		switch key {

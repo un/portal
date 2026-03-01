@@ -38,6 +38,11 @@ type Service struct {
 	streamMu      sync.Mutex
 	activeStreams map[string]*activeRelayStream
 
+	runtimeMu     sync.Mutex
+	runtimeCtx    context.Context
+	runtimeCancel context.CancelFunc
+	backgroundWG  sync.WaitGroup
+
 	relayServer   *http.Server
 	metricsServer *http.Server
 
@@ -58,6 +63,7 @@ type Service struct {
 	forwardPayloadBytes  int64
 	forwardCloseTotal    int64
 	forwardRequestErrors int64
+	sessionEvictionTotal int64
 }
 
 type activeRelayStream struct {
@@ -95,7 +101,7 @@ func NewServiceWithDeps(config Config, hooks LifecycleHooks, deps ServiceDeps) (
 		hooks:   hooks,
 		backend: backend,
 		sessions: NewSessionRegistry(SessionRegistryConfig{
-			HeartbeatTimeout: 30 * time.Second,
+			HeartbeatTimeout: config.HeartbeatTimeout,
 		}),
 		routes:        NewRouteTable(),
 		streams:       NewStreamRegistry(),
@@ -189,6 +195,8 @@ func (s *Service) Start(ctx context.Context) error {
 			}
 		}
 
+		s.startBackgroundLoops()
+
 		go s.serve(s.relayServer, relayListener)
 		go s.serve(s.metricsServer, metricsListener)
 	})
@@ -207,6 +215,8 @@ func (s *Service) Shutdown(ctx context.Context) error {
 		if err := s.relayServer.Shutdown(shutdownCtx); err != nil && !errors.Is(err, http.ErrServerClosed) {
 			s.stopErr = errors.Join(s.stopErr, fmt.Errorf("shutdown relay server: %w", err))
 		}
+
+		s.stopBackgroundLoops()
 
 		if s.hooks.OnStop != nil {
 			if err := s.hooks.OnStop(shutdownCtx); err != nil {
@@ -239,6 +249,9 @@ func (s *Service) relayMux() *http.ServeMux {
 		_, _ = w.Write([]byte("ok"))
 	})
 	mux.HandleFunc("/v1/relay/open-stream", s.handleOpenStream)
+	mux.HandleFunc("/v1/relay/session/open", s.handleSessionOpen)
+	mux.HandleFunc("/v1/relay/session/heartbeat", s.handleSessionHeartbeat)
+	mux.HandleFunc("/v1/relay/session/list", s.handleSessionList)
 	mux.HandleFunc("/v1/relay/stream/data", s.handleStreamData)
 	mux.HandleFunc("/v1/relay/stream/close", s.handleStreamClose)
 	return mux
@@ -258,6 +271,255 @@ func (s *Service) serve(server *http.Server, listener net.Listener) {
 	if err != nil && !errors.Is(err, http.ErrServerClosed) {
 		return
 	}
+}
+
+type sessionOpenRequestJSON struct {
+	RequestedOrgID  string `json:"requested_org_id"`
+	RequestedNodeID string `json:"requested_node_id"`
+	LeaseTTLSeconds int64  `json:"lease_ttl_seconds"`
+}
+
+type sessionOpenResponseJSON struct {
+	SessionID       string `json:"session_id"`
+	TenantID        string `json:"tenant_id"`
+	NodeID          string `json:"node_id"`
+	Subject         string `json:"subject"`
+	AuthenticatedAt string `json:"authenticated_at"`
+	LeaseExpiresAt  string `json:"lease_expires_at"`
+}
+
+type sessionHeartbeatRequestJSON struct {
+	SessionID       string `json:"session_id"`
+	LeaseTTLSeconds int64  `json:"lease_ttl_seconds"`
+}
+
+type sessionHeartbeatResponseJSON struct {
+	SessionID       string `json:"session_id"`
+	LastHeartbeatAt string `json:"last_heartbeat_at"`
+	LeaseExpiresAt  string `json:"lease_expires_at"`
+}
+
+type sessionListResponseJSON struct {
+	Sessions []sessionListItemJSON `json:"sessions"`
+}
+
+type sessionListItemJSON struct {
+	SessionID       string `json:"session_id"`
+	TenantID        string `json:"tenant_id"`
+	NodeID          string `json:"node_id"`
+	Subject         string `json:"subject"`
+	ConnectedAt     string `json:"connected_at"`
+	LastHeartbeatAt string `json:"last_heartbeat_at"`
+	LeaseExpiresAt  string `json:"lease_expires_at"`
+}
+
+func (s *Service) startBackgroundLoops() {
+	s.runtimeMu.Lock()
+	defer s.runtimeMu.Unlock()
+	if s.runtimeCancel != nil {
+		return
+	}
+
+	runtimeCtx, runtimeCancel := context.WithCancel(context.Background())
+	s.runtimeCtx = runtimeCtx
+	s.runtimeCancel = runtimeCancel
+
+	s.backgroundWG.Add(1)
+	go func() {
+		defer s.backgroundWG.Done()
+		s.runSessionMaintenance(runtimeCtx)
+	}()
+}
+
+func (s *Service) stopBackgroundLoops() {
+	s.runtimeMu.Lock()
+	cancel := s.runtimeCancel
+	s.runtimeCancel = nil
+	s.runtimeCtx = nil
+	s.runtimeMu.Unlock()
+
+	if cancel != nil {
+		cancel()
+	}
+	s.backgroundWG.Wait()
+}
+
+func (s *Service) runSessionMaintenance(ctx context.Context) {
+	ticker := time.NewTicker(s.config.SessionSweep)
+	defer ticker.Stop()
+
+	for {
+		select {
+		case <-ctx.Done():
+			return
+		case <-ticker.C:
+			evicted := s.sessions.EvictStale()
+			if len(evicted) == 0 {
+				continue
+			}
+			s.metricsMu.Lock()
+			s.sessionEvictionTotal += int64(len(evicted))
+			s.metricsMu.Unlock()
+
+			for _, session := range evicted {
+				s.closeStreamsForSession(session.SessionID)
+			}
+		}
+	}
+}
+
+func (s *Service) closeStreamsForSession(sessionID string) {
+	s.streamMu.Lock()
+	streamIDs := make([]string, 0)
+	for streamID, stream := range s.activeStreams {
+		if stream.result.FromSessionID == sessionID || stream.result.ToSessionID == sessionID {
+			streamIDs = append(streamIDs, streamID)
+		}
+	}
+	s.streamMu.Unlock()
+
+	for _, streamID := range streamIDs {
+		s.streamMu.Lock()
+		stream, ok := s.activeStreams[streamID]
+		s.streamMu.Unlock()
+		if !ok {
+			continue
+		}
+		_ = s.closeActiveStream(streamID, stream, "session_evicted")
+	}
+}
+
+func (s *Service) handleSessionOpen(w http.ResponseWriter, req *http.Request) {
+	if req.Method != http.MethodPost {
+		w.WriteHeader(http.StatusMethodNotAllowed)
+		return
+	}
+
+	decoder := json.NewDecoder(req.Body)
+	decoder.DisallowUnknownFields()
+	var body sessionOpenRequestJSON
+	if err := decoder.Decode(&body); err != nil {
+		writeBackendError(w, http.StatusBadRequest, controlbackend.NewBackendError("relay.sessionOpen", controlbackend.ErrorUnknown, "invalid request body", err), nil)
+		return
+	}
+
+	token, err := bearerToken(req.Header.Get("Authorization"))
+	if err != nil {
+		writeBackendError(w, http.StatusUnauthorized, controlbackend.WrapError("relay.sessionOpen", err), nil)
+		return
+	}
+
+	authSession, err := s.authHandshake.Authenticate(req.Context(), AuthRequest{
+		Token:           token,
+		RequestedOrgID:  body.RequestedOrgID,
+		RequestedNodeID: body.RequestedNodeID,
+	})
+	if err != nil {
+		wrapped := controlbackend.WrapError("relay.sessionOpen", err)
+		status := http.StatusUnauthorized
+		if errors.Is(err, ErrTenantScopeMismatch) || errors.Is(err, ErrNodeScopeMismatch) {
+			status = http.StatusForbidden
+		}
+		writeBackendError(w, status, wrapped, nil)
+		return
+	}
+
+	leaseTTL := s.config.SessionLeaseTTL
+	if body.LeaseTTLSeconds > 0 {
+		leaseTTL = time.Duration(body.LeaseTTLSeconds) * time.Second
+	}
+	session := s.sessions.Add(authSession, leaseTTL)
+
+	writeJSON(w, http.StatusOK, sessionOpenResponseJSON{
+		SessionID:       session.SessionID,
+		TenantID:        session.TenantID,
+		NodeID:          session.Identity.NodeID,
+		Subject:         session.Identity.Subject,
+		AuthenticatedAt: authSession.AuthenticatedAt.Format(time.RFC3339Nano),
+		LeaseExpiresAt:  session.LeaseExpiresAt.Format(time.RFC3339Nano),
+	})
+}
+
+func (s *Service) handleSessionHeartbeat(w http.ResponseWriter, req *http.Request) {
+	if req.Method != http.MethodPost {
+		w.WriteHeader(http.StatusMethodNotAllowed)
+		return
+	}
+
+	decoder := json.NewDecoder(req.Body)
+	decoder.DisallowUnknownFields()
+	var body sessionHeartbeatRequestJSON
+	if err := decoder.Decode(&body); err != nil {
+		writeBackendError(w, http.StatusBadRequest, controlbackend.NewBackendError("relay.sessionHeartbeat", controlbackend.ErrorUnknown, "invalid request body", err), nil)
+		return
+	}
+
+	if err := s.authorizeOpenRequest(req.Context(), req.Header.Get("Authorization"), body.SessionID); err != nil {
+		status := http.StatusUnauthorized
+		wrapped := controlbackend.WrapError("relay.sessionHeartbeat", err)
+		if wrapped.Code == controlbackend.ErrorPolicyDenied {
+			status = http.StatusForbidden
+		}
+		writeBackendError(w, status, wrapped, nil)
+		return
+	}
+
+	leaseTTL := time.Duration(body.LeaseTTLSeconds) * time.Second
+	if body.LeaseTTLSeconds <= 0 {
+		leaseTTL = s.config.SessionLeaseTTL
+	}
+	if err := s.sessions.Touch(body.SessionID, leaseTTL); err != nil {
+		if errors.Is(err, ErrSessionNotFound) {
+			writeBackendError(w, http.StatusNotFound, controlbackend.NewBackendError("relay.sessionHeartbeat", controlbackend.ErrorRouteNotFound, "session not found", err), nil)
+			return
+		}
+		writeBackendError(w, http.StatusBadGateway, controlbackend.NewBackendError("relay.sessionHeartbeat", controlbackend.ErrorUnavailable, "touch session failed", err), nil)
+		return
+	}
+
+	session, _ := s.sessions.Get(body.SessionID)
+	writeJSON(w, http.StatusOK, sessionHeartbeatResponseJSON{
+		SessionID:       session.SessionID,
+		LastHeartbeatAt: session.LastHeartbeatAt.Format(time.RFC3339Nano),
+		LeaseExpiresAt:  session.LeaseExpiresAt.Format(time.RFC3339Nano),
+	})
+}
+
+func (s *Service) handleSessionList(w http.ResponseWriter, req *http.Request) {
+	if req.Method != http.MethodGet {
+		w.WriteHeader(http.StatusMethodNotAllowed)
+		return
+	}
+
+	token, err := bearerToken(req.Header.Get("Authorization"))
+	if err != nil {
+		writeBackendError(w, http.StatusUnauthorized, controlbackend.WrapError("relay.sessionList", err), nil)
+		return
+	}
+	identity, err := s.backend.ValidateSession(req.Context(), token)
+	if err != nil {
+		writeBackendError(w, http.StatusUnauthorized, controlbackend.WrapError("relay.sessionList", err), nil)
+		return
+	}
+
+	sessions := s.sessions.List()
+	items := make([]sessionListItemJSON, 0, len(sessions))
+	for _, session := range sessions {
+		if session.TenantID != identity.OrgID {
+			continue
+		}
+		items = append(items, sessionListItemJSON{
+			SessionID:       session.SessionID,
+			TenantID:        session.TenantID,
+			NodeID:          session.Identity.NodeID,
+			Subject:         session.Identity.Subject,
+			ConnectedAt:     session.ConnectedAt.Format(time.RFC3339Nano),
+			LastHeartbeatAt: session.LastHeartbeatAt.Format(time.RFC3339Nano),
+			LeaseExpiresAt:  session.LeaseExpiresAt.Format(time.RFC3339Nano),
+		})
+	}
+
+	writeJSON(w, http.StatusOK, sessionListResponseJSON{Sessions: items})
 }
 
 type routeKeyJSON struct {
