@@ -8,6 +8,8 @@ import (
 	"time"
 
 	"github.com/un/portal/apps/agent-cli/internal/auth"
+	"github.com/un/portal/apps/agent-cli/internal/enroll"
+	runtimepkg "github.com/un/portal/apps/agent-cli/internal/runtime"
 	controlbackend "github.com/un/portal/packages/control-backend"
 )
 
@@ -48,6 +50,24 @@ func runClientHandler(ctx context.Context, args []string, stdout, stderr io.Writ
 		return newCommandError("validate login session", classifyExitCode(err), err)
 	}
 	session.Identity = identity
+
+	nodeIdentity, err := enroll.LoadIdentity(ctx, deps.CredentialStore)
+	if err != nil {
+		return newCommandError("load enrolled node identity", ExitCodePreflight, err)
+	}
+	if nodeIdentity.OrgID == "" || nodeIdentity.NetworkID == "" {
+		return newCommandError("enrolled node identity is incomplete; rerun enroll", ExitCodePreflight, nil)
+	}
+
+	if runtimeDeps, ok := deps.ClientRuntime.(*runtimepkg.ClientRuntime); ok {
+		if controlPlane, ok := runtimeDeps.ControlPlane.(*runtimepkg.BackendControlPlane); ok {
+			controlPlane.SetScope(controlbackend.SubscriptionScope{
+				OrgID:     nodeIdentity.OrgID,
+				NetworkID: nodeIdentity.NetworkID,
+				NodeID:    nodeIdentity.NodeID,
+			})
+		}
+	}
 
 	backendHealth, err := probeBackend(ctx, deps)
 	if err != nil {

@@ -7,6 +7,7 @@ import (
 
 	"github.com/un/portal/apps/agent-cli/internal/auth"
 	"github.com/un/portal/apps/agent-cli/internal/credentials"
+	"github.com/un/portal/apps/agent-cli/internal/enroll"
 	controlbackend "github.com/un/portal/packages/control-backend"
 	backendruntime "github.com/un/portal/packages/control-backend/runtime"
 )
@@ -55,6 +56,9 @@ func TestRunClientDryRun(t *testing.T) {
 	if err := auth.SaveSession(context.Background(), store, auth.Session{AccessToken: "access", RefreshToken: "refresh", Identity: controlbackend.Identity{Subject: "subject-a", OrgID: "org-a", NodeID: "node-a"}}); err != nil {
 		t.Fatalf("seed session: %v", err)
 	}
+	if err := enroll.SaveIdentity(context.Background(), store, enroll.NodeIdentity{NodeID: "node-a", OrgID: "org-a", NetworkID: "net-a"}); err != nil {
+		t.Fatalf("seed identity: %v", err)
+	}
 	runner := &fakeClientRunner{}
 	deps := Deps{
 		CredentialStore: store,
@@ -80,6 +84,9 @@ func TestRunClientStartsRuntime(t *testing.T) {
 	if err := auth.SaveSession(context.Background(), store, auth.Session{AccessToken: "access", RefreshToken: "refresh", Identity: controlbackend.Identity{Subject: "subject-b", OrgID: "org-b", NodeID: "node-b"}}); err != nil {
 		t.Fatalf("seed session: %v", err)
 	}
+	if err := enroll.SaveIdentity(context.Background(), store, enroll.NodeIdentity{NodeID: "node-b", OrgID: "org-b", NetworkID: "net-b"}); err != nil {
+		t.Fatalf("seed identity: %v", err)
+	}
 	runner := &fakeClientRunner{}
 	deps := Deps{
 		CredentialStore: store,
@@ -97,5 +104,27 @@ func TestRunClientStartsRuntime(t *testing.T) {
 	}
 	if !runner.called || runner.subject != "subject-b" {
 		t.Fatalf("runner not invoked with session subject: called=%v subject=%q", runner.called, runner.subject)
+	}
+}
+
+func TestRunClientFailsWhenEnrollmentIdentityMissing(t *testing.T) {
+	store := credentials.NewMemoryStore()
+	if err := auth.SaveSession(context.Background(), store, auth.Session{AccessToken: "access", RefreshToken: "refresh", Identity: controlbackend.Identity{Subject: "subject-c", OrgID: "org-c", NodeID: "node-c"}}); err != nil {
+		t.Fatalf("seed session: %v", err)
+	}
+
+	deps := Deps{
+		CredentialStore: store,
+		ClientRuntime:   &fakeClientRunner{},
+		AuthProvider:    &staticAuthProvider{},
+		ControlBackend:  &staticBackend{},
+		BackendConfig:   backendruntime.Config{Mode: backendruntime.ModeMock, Endpoint: "http://localhost:3210", ControlToken: "control-token"},
+	}
+
+	var out bytes.Buffer
+	var errOut bytes.Buffer
+	code := Execute(context.Background(), []string{"run-client", "--dry-run"}, &out, &errOut, deps)
+	if code != ExitCodePreflight {
+		t.Fatalf("expected preflight failure, got code=%d stderr=%q", code, errOut.String())
 	}
 }
