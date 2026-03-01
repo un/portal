@@ -7,6 +7,7 @@ import (
 	"time"
 
 	"github.com/un/portal/apps/agent-cli/internal/enroll"
+	controlbackend "github.com/un/portal/packages/control-backend"
 )
 
 type fakeSession struct {
@@ -194,6 +195,54 @@ func TestServerRuntimeDrainRejectsNewAndWaitsForInFlight(t *testing.T) {
 	select {
 	case <-source.second:
 		t.Fatalf("expected no second stream acceptance while draining")
+	default:
+	}
+}
+
+func TestServerRuntimeRevocationEventDrainsAndWaitsForInflight(t *testing.T) {
+	session := &fakeSession{}
+	source := &controlledSource{second: make(chan struct{})}
+	handler := &blockingHandler{started: make(chan struct{}, 1), release: make(chan struct{})}
+	revocations := make(chan controlbackend.Event, 1)
+
+	runtime := &ServerRuntime{
+		Registry:          &fakeRegistry{session: session},
+		Source:            source,
+		Handler:           handler,
+		HeartbeatInterval: 20 * time.Millisecond,
+		RevocationEvents:  revocations,
+	}
+
+	ctx, cancel := context.WithTimeout(context.Background(), 120*time.Millisecond)
+	defer cancel()
+	errCh := make(chan error, 1)
+	go func() {
+		errCh <- runtime.Run(ctx, enroll.NodeIdentity{NodeID: "node-1", OrgID: "org-1", NetworkID: "net-1"})
+	}()
+
+	select {
+	case <-handler.started:
+	case <-time.After(20 * time.Millisecond):
+		t.Fatalf("expected first stream handler start")
+	}
+
+	revocations <- controlbackend.Event{Topic: "token.revoke", Version: "7"}
+
+	select {
+	case err := <-errCh:
+		t.Fatalf("runtime exited before in-flight stream finished: %v", err)
+	case <-time.After(10 * time.Millisecond):
+	}
+
+	close(handler.release)
+
+	if err := <-errCh; err != nil {
+		t.Fatalf("run returned error: %v", err)
+	}
+
+	select {
+	case <-source.second:
+		t.Fatalf("expected no second stream acceptance while revocation drain active")
 	default:
 	}
 }

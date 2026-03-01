@@ -8,6 +8,7 @@ import (
 	"time"
 
 	"github.com/un/portal/apps/agent-cli/internal/enroll"
+	controlbackend "github.com/un/portal/packages/control-backend"
 )
 
 type ServerStream struct {
@@ -41,7 +42,9 @@ type ServerRuntime struct {
 	Handler           ServerStreamHandler
 	HeartbeatInterval time.Duration
 	DrainSignals      <-chan struct{}
+	RevocationEvents  <-chan controlbackend.Event
 	Drainer           *DrainController
+	Auditor           RevocationAuditor
 }
 
 func (r *ServerRuntime) Run(ctx context.Context, identity enroll.NodeIdentity) error {
@@ -72,40 +75,77 @@ func (r *ServerRuntime) Run(ctx context.Context, identity enroll.NodeIdentity) e
 	var wg sync.WaitGroup
 	defer wg.Wait()
 
+	type acceptResult struct {
+		stream ServerStream
+		err    error
+	}
+
 	for {
+		acceptCtx, cancelAccept := context.WithCancel(ctx)
+		acceptCh := make(chan acceptResult, 1)
+		go func() {
+			stream, err := r.Source.AcceptStream(acceptCtx)
+			acceptCh <- acceptResult{stream: stream, err: err}
+		}()
+
 		select {
 		case <-ctx.Done():
+			cancelAccept()
 			return nil
 		case <-r.DrainSignals:
+			cancelAccept()
 			r.Drainer.StartDrain()
+			if r.Auditor != nil {
+				r.Auditor.RecordRevocation(RevocationAuditEvent{Topic: "drain.signal", Action: "start_drain"})
+			}
+			if err := r.Drainer.Wait(ctx); err != nil && !errors.Is(err, context.Canceled) {
+				return err
+			}
+			return nil
+		case event, ok := <-r.RevocationEvents:
+			cancelAccept()
+			if !ok {
+				r.RevocationEvents = nil
+				continue
+			}
+			if !shouldDrainForTopic(event.Topic) {
+				continue
+			}
+			r.Drainer.StartDrain()
+			if r.Auditor != nil {
+				r.Auditor.RecordRevocation(RevocationAuditEvent{Topic: event.Topic, Action: "start_drain"})
+			}
 			if err := r.Drainer.Wait(ctx); err != nil && !errors.Is(err, context.Canceled) {
 				return err
 			}
 			return nil
 		case err := <-heartbeatErr:
+			cancelAccept()
 			if err != nil {
 				return err
 			}
-		default:
-		}
-
-		stream, err := r.Source.AcceptStream(ctx)
-		if err != nil {
-			if errors.Is(err, context.Canceled) {
-				return nil
+		case result := <-acceptCh:
+			cancelAccept()
+			if result.err != nil {
+				if errors.Is(result.err, context.Canceled) {
+					if ctx.Err() != nil {
+						return nil
+					}
+					continue
+				}
+				return fmt.Errorf("accept stream: %w", result.err)
 			}
-			return fmt.Errorf("accept stream: %w", err)
-		}
-		if err := r.Drainer.BeginStream(); err != nil {
-			continue
-		}
+			if err := r.Drainer.BeginStream(); err != nil {
+				continue
+			}
 
-		wg.Add(1)
-		go func(stream ServerStream) {
-			defer wg.Done()
-			defer r.Drainer.EndStream()
-			_ = r.Handler.HandleServerStream(ctx, stream)
-		}(stream)
+			wg.Add(1)
+			go func(stream ServerStream) {
+				defer wg.Done()
+				defer r.Drainer.EndStream()
+				_ = r.Handler.HandleServerStream(ctx, stream)
+			}(result.stream)
+		}
 	}
 }
 
