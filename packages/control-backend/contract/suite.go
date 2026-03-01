@@ -11,20 +11,54 @@ import (
 type BackendFactory func(t *testing.T) controlbackend.ControlBackend
 
 func RunSuite(t *testing.T, makeBackend BackendFactory) {
+	RunSuiteWithFixture(t, makeBackend, DefaultSuiteFixture())
+}
+
+type SuiteFixture struct {
+	ValidToken        string
+	InvalidToken      string
+	ExpectedOrgID     string
+	RouteKey          controlbackend.RouteKey
+	PolicyIdentity    controlbackend.Identity
+	ExpectedPolicy    bool
+	ActivePort        controlbackend.ActivePort
+	LeaseRenewal      controlbackend.LeaseRenewal
+	SubscriptionScope controlbackend.SubscriptionScope
+}
+
+func DefaultSuiteFixture() SuiteFixture {
+	key := controlbackend.RouteKey{OrgID: "org_01", NetworkID: "net_01", ServerNodeID: "node_01", RemotePort: 3000}
+	return SuiteFixture{
+		ValidToken:     "token_valid",
+		InvalidToken:   "bad_token",
+		ExpectedOrgID:  "org_01",
+		RouteKey:       key,
+		PolicyIdentity: controlbackend.Identity{OrgID: "org_01", Subject: "subject_a"},
+		ExpectedPolicy: true,
+		ActivePort: controlbackend.ActivePort{
+			Key:        key,
+			Advertiser: "node_01",
+		},
+		LeaseRenewal:      controlbackend.LeaseRenewal{LeaseID: "lease_01", TTLSecond: 30},
+		SubscriptionScope: controlbackend.SubscriptionScope{OrgID: "org_01", NetworkID: "net_01"},
+	}
+}
+
+func RunSuiteWithFixture(t *testing.T, makeBackend BackendFactory, fixture SuiteFixture) {
 	t.Helper()
 
 	t.Run("validate-session", func(t *testing.T) {
 		backend := makeBackend(t)
 
-		identity, err := backend.ValidateSession(context.Background(), "token_valid")
+		identity, err := backend.ValidateSession(context.Background(), fixture.ValidToken)
 		if err != nil {
 			t.Fatalf("validate session failed: %v", err)
 		}
-		if identity.OrgID != "org_01" {
+		if identity.OrgID != fixture.ExpectedOrgID {
 			t.Fatalf("unexpected org id: %s", identity.OrgID)
 		}
 
-		if _, err := backend.ValidateSession(context.Background(), "bad_token"); err == nil {
+		if _, err := backend.ValidateSession(context.Background(), fixture.InvalidToken); err == nil {
 			t.Fatalf("expected invalid token error")
 		}
 	})
@@ -32,7 +66,7 @@ func RunSuite(t *testing.T, makeBackend BackendFactory) {
 	t.Run("route-and-policy-read", func(t *testing.T) {
 		backend := makeBackend(t)
 
-		route, err := backend.GetRoute(context.Background(), controlbackend.RouteKey{OrgID: "org_01", NetworkID: "net_01", ServerNodeID: "node_01", RemotePort: 3000})
+		route, err := backend.GetRoute(context.Background(), fixture.RouteKey)
 		if err != nil {
 			t.Fatalf("get route failed: %v", err)
 		}
@@ -40,12 +74,12 @@ func RunSuite(t *testing.T, makeBackend BackendFactory) {
 			t.Fatalf("expected route to be enabled")
 		}
 
-		policy, err := backend.GetPolicy(context.Background(), controlbackend.Identity{OrgID: "org_01", Subject: "subject_a"}, route.Key)
+		policy, err := backend.GetPolicy(context.Background(), fixture.PolicyIdentity, route.Key)
 		if err != nil {
 			t.Fatalf("get policy failed: %v", err)
 		}
-		if !policy.Allow {
-			t.Fatalf("expected allow policy for fixture subject")
+		if policy.Allow != fixture.ExpectedPolicy {
+			t.Fatalf("expected policy allow=%t for fixture subject, got allow=%t", fixture.ExpectedPolicy, policy.Allow)
 		}
 	})
 
@@ -53,7 +87,7 @@ func RunSuite(t *testing.T, makeBackend BackendFactory) {
 		backend := makeBackend(t)
 		ctx := context.Background()
 
-		port := controlbackend.ActivePort{Key: controlbackend.RouteKey{OrgID: "org_01", NetworkID: "net_01", ServerNodeID: "node_01", RemotePort: 3000}, Advertiser: "node_01"}
+		port := fixture.ActivePort
 		if err := backend.UpsertActivePort(ctx, port); err != nil {
 			t.Fatalf("upsert active port failed: %v", err)
 		}
@@ -61,7 +95,7 @@ func RunSuite(t *testing.T, makeBackend BackendFactory) {
 			t.Fatalf("idempotent upsert failed: %v", err)
 		}
 
-		ports, err := backend.ListActivePorts(ctx, controlbackend.SubscriptionScope{OrgID: "org_01", NetworkID: "net_01"})
+		ports, err := backend.ListActivePorts(ctx, fixture.SubscriptionScope)
 		if err != nil {
 			t.Fatalf("list active ports failed: %v", err)
 		}
@@ -69,7 +103,7 @@ func RunSuite(t *testing.T, makeBackend BackendFactory) {
 			t.Fatalf("expected one active port, got %d", len(ports))
 		}
 
-		if err := backend.DeleteActivePort(ctx, port.Key, "node_01"); err != nil {
+		if err := backend.DeleteActivePort(ctx, port.Key, port.Advertiser); err != nil {
 			t.Fatalf("delete active port failed: %v", err)
 		}
 	})
@@ -77,11 +111,11 @@ func RunSuite(t *testing.T, makeBackend BackendFactory) {
 	t.Run("lease-renewal", func(t *testing.T) {
 		backend := makeBackend(t)
 
-		first, err := backend.RenewLease(context.Background(), controlbackend.LeaseRenewal{LeaseID: "lease_01", TTLSecond: 30})
+		first, err := backend.RenewLease(context.Background(), fixture.LeaseRenewal)
 		if err != nil {
 			t.Fatalf("renew lease failed: %v", err)
 		}
-		second, err := backend.RenewLease(context.Background(), controlbackend.LeaseRenewal{LeaseID: "lease_01", TTLSecond: 30})
+		second, err := backend.RenewLease(context.Background(), fixture.LeaseRenewal)
 		if err != nil {
 			t.Fatalf("renew lease second pass failed: %v", err)
 		}
@@ -96,12 +130,12 @@ func RunSuite(t *testing.T, makeBackend BackendFactory) {
 		ctx, cancel := context.WithCancel(context.Background())
 		defer cancel()
 
-		stream, err := backend.Subscribe(ctx, controlbackend.SubscriptionScope{OrgID: "org_01", NetworkID: "net_01"})
+		stream, err := backend.Subscribe(ctx, fixture.SubscriptionScope)
 		if err != nil {
 			t.Fatalf("subscribe failed: %v", err)
 		}
 
-		_ = backend.UpsertActivePort(context.Background(), controlbackend.ActivePort{Key: controlbackend.RouteKey{OrgID: "org_01", NetworkID: "net_01", ServerNodeID: "node_01", RemotePort: 3000}, Advertiser: "node_01"})
+		_ = backend.UpsertActivePort(context.Background(), fixture.ActivePort)
 
 		select {
 		case event := <-stream:

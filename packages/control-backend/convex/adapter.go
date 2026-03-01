@@ -4,6 +4,7 @@ import (
 	"context"
 	"encoding/base64"
 	"encoding/json"
+	"errors"
 	"strconv"
 	"strings"
 	"time"
@@ -21,15 +22,36 @@ type ConvexClient interface {
 type Adapter struct {
 	client       ConvexClient
 	controlToken string
+	options      AdapterOptions
 }
 
 func NewAdapter(client ConvexClient, controlToken string) *Adapter {
-	return &Adapter{client: client, controlToken: strings.TrimSpace(controlToken)}
+	return NewAdapterWithOptions(client, controlToken, AdapterOptions{})
+}
+
+func NewAdapterWithOptions(client ConvexClient, controlToken string, options AdapterOptions) *Adapter {
+	return &Adapter{client: client, controlToken: strings.TrimSpace(controlToken), options: normalizeAdapterOptions(options)}
 }
 
 func (a *Adapter) ValidateSession(ctx context.Context, token string) (controlbackend.Identity, error) {
+	return a.validateSession(ctx, token, a.options.Timeouts.Query)
+}
+
+func (a *Adapter) Health(ctx context.Context) (controlbackend.HealthStatus, error) {
+	token, err := a.requireControlToken()
+	if err != nil {
+		status := controlbackend.HealthStatus{Code: controlbackend.ErrorAuthInvalidToken}
+		return status, err
+	}
+
+	return controlbackend.ProbeHealth(ctx, authValidatorFunc(func(validateCtx context.Context, token string) (controlbackend.Identity, error) {
+		return a.validateSession(validateCtx, token, a.options.Timeouts.Health)
+	}), token)
+}
+
+func (a *Adapter) validateSession(ctx context.Context, token string, timeout time.Duration) (controlbackend.Identity, error) {
 	var identity identityDTO
-	if err := a.query(ctx, "convex.validateSession", "auth.validateSession", validateSessionRequestDTO{Token: token}, &identity); err != nil {
+	if err := a.query(ctx, timeout, "convex.validateSession", "auth.validateSession", validateSessionRequestDTO{Token: token}, &identity); err != nil {
 		return controlbackend.Identity{}, err
 	}
 	return fromIdentityDTO(identity), nil
@@ -42,7 +64,7 @@ func (a *Adapter) GetRoute(ctx context.Context, key controlbackend.RouteKey) (co
 	}
 
 	var route routeMappingDTO
-	err = a.query(ctx, "convex.getRoute", "mapping.get", mappingRequestDTO{Token: token, Key: toRouteKeyDTO(key)}, &route)
+	err = a.query(ctx, a.options.Timeouts.Query, "convex.getRoute", "mapping.get", mappingRequestDTO{Token: token, Key: toRouteKeyDTO(key)}, &route)
 	if err != nil {
 		return controlbackend.RouteMapping{}, err
 	}
@@ -56,7 +78,7 @@ func (a *Adapter) ListRoutesByNetwork(ctx context.Context, orgID, networkID stri
 	}
 
 	var routes []routeMappingDTO
-	err = a.query(ctx, "convex.listRoutesByNetwork", "mapping.listByNetwork", listMappingRequestDTO{Token: token, OrgID: orgID, NetworkID: networkID}, &routes)
+	err = a.query(ctx, a.options.Timeouts.Query, "convex.listRoutesByNetwork", "mapping.listByNetwork", listMappingRequestDTO{Token: token, OrgID: orgID, NetworkID: networkID}, &routes)
 	if err != nil {
 		return nil, err
 	}
@@ -79,7 +101,7 @@ func (a *Adapter) GetPolicy(ctx context.Context, identity controlbackend.Identit
 	}
 
 	var policy policyDTO
-	err = a.query(ctx, "convex.getPolicy", "policy.get", mappingRequestDTO{Token: token, Key: toRouteKeyDTO(key)}, &policy)
+	err = a.query(ctx, a.options.Timeouts.Query, "convex.getPolicy", "policy.get", mappingRequestDTO{Token: token, Key: toRouteKeyDTO(key)}, &policy)
 	if err != nil {
 		return controlbackend.Policy{}, err
 	}
@@ -93,7 +115,7 @@ func (a *Adapter) UpsertActivePort(ctx context.Context, activePort controlbacken
 		return err
 	}
 
-	return a.mutate(ctx, "convex.upsertActivePort", "activePort.upsert", activePortUpsertRequestDTO{Token: token, Port: toActivePortDTO(activePort)}, nil)
+	return a.mutate(ctx, a.options.Timeouts.Mutation, "convex.upsertActivePort", "activePort.upsert", activePortUpsertRequestDTO{Token: token, Port: toActivePortDTO(activePort)}, nil)
 }
 
 func (a *Adapter) DeleteActivePort(ctx context.Context, key controlbackend.RouteKey, advertiser string) error {
@@ -102,7 +124,7 @@ func (a *Adapter) DeleteActivePort(ctx context.Context, key controlbackend.Route
 		return err
 	}
 
-	return a.mutate(ctx, "convex.deleteActivePort", "activePort.delete", activePortDeleteRequestDTO{Token: token, Key: toRouteKeyDTO(key), Advertiser: advertiser}, nil)
+	return a.mutate(ctx, a.options.Timeouts.Mutation, "convex.deleteActivePort", "activePort.delete", activePortDeleteRequestDTO{Token: token, Key: toRouteKeyDTO(key), Advertiser: advertiser}, nil)
 }
 
 func (a *Adapter) ListActivePorts(ctx context.Context, scope controlbackend.SubscriptionScope) ([]controlbackend.ActivePort, error) {
@@ -112,7 +134,7 @@ func (a *Adapter) ListActivePorts(ctx context.Context, scope controlbackend.Subs
 	}
 
 	var activePorts []activePortDTO
-	err = a.query(ctx, "convex.listActivePorts", "activePort.list", listActivePortRequestDTO{Token: token, Scope: toScopeDTO(scope)}, &activePorts)
+	err = a.query(ctx, a.options.Timeouts.Query, "convex.listActivePorts", "activePort.list", listActivePortRequestDTO{Token: token, Scope: toScopeDTO(scope)}, &activePorts)
 	if err != nil {
 		return nil, err
 	}
@@ -136,7 +158,7 @@ func (a *Adapter) RenewLease(ctx context.Context, renewal controlbackend.LeaseRe
 	}
 
 	var lease leaseDTO
-	err = a.mutate(ctx, "convex.renewLease", "lease.renew", leaseRenewRequestDTO{Token: token, OrgID: identity.OrgID, Renewal: toLeaseRenewalDTO(renewal)}, &lease)
+	err = a.mutate(ctx, a.options.Timeouts.Mutation, "convex.renewLease", "lease.renew", leaseRenewRequestDTO{Token: token, OrgID: identity.OrgID, Renewal: toLeaseRenewalDTO(renewal)}, &lease)
 	if err != nil {
 		return controlbackend.Lease{}, err
 	}
@@ -157,10 +179,14 @@ func (a *Adapter) Subscribe(ctx context.Context, scope controlbackend.Subscripti
 		return nil, err
 	}
 
+	a.emitSubscription(SubscriptionTelemetry{State: "connecting"})
 	subscription, err := a.openSubscription(ctx, token, toScopeDTO(scope), "")
 	if err != nil {
-		return nil, translateConvexError("convex.subscribe", err)
+		wrapped := translateConvexError("convex.subscribe", err)
+		a.emitSubscription(SubscriptionTelemetry{State: "connect_failed", Code: backendCodeFromError(wrapped)})
+		return nil, wrapped
 	}
+	a.emitSubscription(SubscriptionTelemetry{State: "connected"})
 
 	out := make(chan controlbackend.Event, 16)
 	go a.forwardWithReconnect(ctx, token, toScopeDTO(scope), subscription, out)
@@ -174,13 +200,27 @@ func (a *Adapter) requireControlToken() (string, error) {
 	return a.controlToken, nil
 }
 
-func (a *Adapter) query(ctx context.Context, op, name string, request any, out any) error {
+func (a *Adapter) query(ctx context.Context, timeout time.Duration, op, name string, request any, out any) (err error) {
+	start := time.Now()
+	defer func() {
+		a.emitOperation(OperationTelemetry{
+			Operation: op,
+			Kind:      "query",
+			Duration:  time.Since(start),
+			Outcome:   telemetryOutcome(err),
+			Code:      backendCodeFromError(err),
+		})
+	}()
+
 	args, err := toArgs(request)
 	if err != nil {
 		return controlbackend.NewBackendError(op, controlbackend.ErrorUnknown, "invalid request payload", err)
 	}
 
-	result, err := a.client.Query(ctx, name, args)
+	callCtx, cancel := withTimeout(ctx, timeout)
+	defer cancel()
+
+	result, err := a.client.Query(callCtx, name, args)
 	if err != nil {
 		return translateConvexError(op, err)
 	}
@@ -197,13 +237,27 @@ func (a *Adapter) query(ctx context.Context, op, name string, request any, out a
 	return nil
 }
 
-func (a *Adapter) mutate(ctx context.Context, op, name string, request any, out any) error {
+func (a *Adapter) mutate(ctx context.Context, timeout time.Duration, op, name string, request any, out any) (err error) {
+	start := time.Now()
+	defer func() {
+		a.emitOperation(OperationTelemetry{
+			Operation: op,
+			Kind:      "mutation",
+			Duration:  time.Since(start),
+			Outcome:   telemetryOutcome(err),
+			Code:      backendCodeFromError(err),
+		})
+	}()
+
 	args, err := toArgs(request)
 	if err != nil {
 		return controlbackend.NewBackendError(op, controlbackend.ErrorUnknown, "invalid mutation payload", err)
 	}
 
-	result, err := a.client.Mutation(ctx, name, args)
+	callCtx, cancel := withTimeout(ctx, timeout)
+	defer cancel()
+
+	result, err := a.client.Mutation(callCtx, name, args)
 	if err != nil {
 		return translateConvexError(op, err)
 	}
@@ -229,7 +283,11 @@ func (a *Adapter) openSubscription(ctx context.Context, token string, scope subs
 	if err != nil {
 		return nil, err
 	}
-	return a.client.Subscribe(ctx, "events.subscribe", args)
+
+	callCtx, cancel := withTimeout(ctx, a.options.Timeouts.SubscriptionOpen)
+	defer cancel()
+
+	return a.client.Subscribe(callCtx, "events.subscribe", args)
 }
 
 func (a *Adapter) forwardWithReconnect(ctx context.Context, token string, scope subscriptionScopeDTO, sub *convexgo.QuerySubscription, out chan<- controlbackend.Event) {
@@ -242,11 +300,14 @@ func (a *Adapter) forwardWithReconnect(ctx context.Context, token string, scope 
 		for {
 			select {
 			case <-ctx.Done():
+				a.emitSubscription(SubscriptionTelemetry{State: "closed", Cursor: cursor})
 				current.Close()
 				return
 			case update, ok := <-current.Updates():
 				if !ok {
 					closed = true
+					a.emitSubscription(SubscriptionTelemetry{State: "disconnected", Cursor: cursor})
+					current.Close()
 					break
 				}
 				event, ok := decodeEvent(update)
@@ -270,20 +331,23 @@ func (a *Adapter) forwardWithReconnect(ctx context.Context, token string, scope 
 		}
 
 		if ctx.Err() != nil {
+			a.emitSubscription(SubscriptionTelemetry{State: "closed", Cursor: cursor})
 			current.Close()
 			return
 		}
 
 		next, err := a.reconnectSubscription(ctx, token, scope, cursor)
 		if err != nil {
+			a.emitSubscription(SubscriptionTelemetry{State: "closed", Cursor: cursor, Code: backendCodeFromError(err)})
 			return
 		}
 		current = next
+		a.emitSubscription(SubscriptionTelemetry{State: "reconnected", Cursor: cursor})
 	}
 }
 
 func (a *Adapter) reconnectSubscription(ctx context.Context, token string, scope subscriptionScopeDTO, cursor string) (*convexgo.QuerySubscription, error) {
-	for {
+	for attempt := 1; attempt <= a.options.Reconnect.MaxAttempts; attempt++ {
 		if ctx.Err() != nil {
 			return nil, ctx.Err()
 		}
@@ -293,11 +357,69 @@ func (a *Adapter) reconnectSubscription(ctx context.Context, token string, scope
 			return next, nil
 		}
 
-		select {
-		case <-ctx.Done():
-			return nil, ctx.Err()
-		case <-time.After(50 * time.Millisecond):
+		wrapped := translateConvexError("convex.subscribe", err)
+		if attempt >= a.options.Reconnect.MaxAttempts {
+			return nil, controlbackend.NewBackendError("convex.subscribe", controlbackend.ErrorUnavailable, "subscription reconnect retries exhausted", wrapped)
 		}
+
+		delay := backoffDelay(a.options.Reconnect, attempt, a.options.randFloat64)
+		a.emitRetry(RetryTelemetry{Operation: "convex.subscribe", Attempt: attempt, Delay: delay, Code: backendCodeFromError(wrapped)})
+		a.emitSubscription(SubscriptionTelemetry{State: "reconnecting", Cursor: cursor, Attempt: attempt, Code: backendCodeFromError(wrapped)})
+
+		if err := a.options.sleep(ctx, delay); err != nil {
+			return nil, err
+		}
+	}
+
+	return nil, controlbackend.NewBackendError("convex.subscribe", controlbackend.ErrorUnavailable, "subscription reconnect retries exhausted", nil)
+}
+
+type authValidatorFunc func(ctx context.Context, token string) (controlbackend.Identity, error)
+
+func (f authValidatorFunc) ValidateSession(ctx context.Context, token string) (controlbackend.Identity, error) {
+	return f(ctx, token)
+}
+
+func withTimeout(ctx context.Context, timeout time.Duration) (context.Context, context.CancelFunc) {
+	if timeout <= 0 {
+		return ctx, func() {}
+	}
+	return context.WithTimeout(ctx, timeout)
+}
+
+func backendCodeFromError(err error) controlbackend.ErrorCode {
+	if err == nil {
+		return ""
+	}
+	var backendErr *controlbackend.BackendError
+	if errors.As(err, &backendErr) {
+		return backendErr.Code
+	}
+	return controlbackend.ErrorUnknown
+}
+
+func telemetryOutcome(err error) string {
+	if err == nil {
+		return "success"
+	}
+	return "error"
+}
+
+func (a *Adapter) emitOperation(event OperationTelemetry) {
+	if a.options.Telemetry.Operation != nil {
+		a.options.Telemetry.Operation(event)
+	}
+}
+
+func (a *Adapter) emitRetry(event RetryTelemetry) {
+	if a.options.Telemetry.Retry != nil {
+		a.options.Telemetry.Retry(event)
+	}
+}
+
+func (a *Adapter) emitSubscription(event SubscriptionTelemetry) {
+	if a.options.Telemetry.Subscription != nil {
+		a.options.Telemetry.Subscription(event)
 	}
 }
 

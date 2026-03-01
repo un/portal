@@ -9,9 +9,20 @@ import (
 )
 
 func TestConvexAdapterContractSuite(t *testing.T) {
-	contract.RunSuite(t, func(t *testing.T) controlbackend.ControlBackend {
-		t.Helper()
-		return adapterFromSeed(t, testfixtures.HappyPathControlBackendSeed())
+	t.Run("mode=mock", func(t *testing.T) {
+		contract.RunSuite(t, func(t *testing.T) controlbackend.ControlBackend {
+			t.Helper()
+			return adapterFromSeed(t, testfixtures.HappyPathControlBackendSeed())
+		})
+	})
+
+	t.Run("mode=live", func(t *testing.T) {
+		harness := requireLiveHarness(t, true)
+		fixture := harness.contractFixture()
+		contract.RunSuiteWithFixture(t, func(t *testing.T) controlbackend.ControlBackend {
+			t.Helper()
+			return harness.Adapter
+		}, fixture)
 	})
 }
 
