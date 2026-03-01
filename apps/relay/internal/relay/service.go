@@ -38,6 +38,7 @@ type Service struct {
 	warmIdle      *WarmIdleCache
 	cleanup       *CleanupScheduler
 	observer      *InMemoryObserver
+	auditEmitter  *InMemoryAuditEmitter
 
 	streamMu      sync.Mutex
 	activeStreams map[string]*activeRelayStream
@@ -116,6 +117,7 @@ func NewServiceWithDeps(config Config, hooks LifecycleHooks, deps ServiceDeps) (
 		forwarder:        NewDataForwarder(),
 		warmIdle:         NewWarmIdleCache(config.WarmIdleTimeout),
 		observer:         NewInMemoryObserver(),
+		auditEmitter:     NewInMemoryAuditEmitter(),
 		activeStreams:    map[string]*activeRelayStream{},
 		denyReasonCounts: map[string]int64{},
 	}
@@ -171,6 +173,8 @@ func (s *Service) RecordOpenStreamAudit(event OpenStreamAuditEvent) {
 		s.denyReasonCounts[reason]++
 	}
 	s.auditMu.Unlock()
+
+	s.emitAudit("open", event.Outcome, event.Reason, event.SessionID, "", event.TenantID, event.RouteKey)
 }
 
 func (s *Service) OpenStreamAudits() []OpenStreamAuditEvent {
@@ -189,6 +193,13 @@ func (s *Service) denyMetricsSnapshot() map[string]int64 {
 		out[reason] = count
 	}
 	return out
+}
+
+func (s *Service) AuditEvents() []RelayAuditEvent {
+	if s.auditEmitter == nil {
+		return nil
+	}
+	return s.auditEmitter.Snapshot()
 }
 
 func (s *Service) Run(ctx context.Context) error {
@@ -399,6 +410,59 @@ func promLabelEscape(value string) string {
 	return value
 }
 
+func (s *Service) emitAudit(action, outcome, reason, sessionID, streamID, tenantID string, routeKey controlbackend.RouteKey) {
+	if s.auditEmitter == nil {
+		return
+	}
+	if outcome == "" {
+		outcome = "info"
+	}
+	if reason == "" {
+		reason = "none"
+	}
+
+	ctx := TenantSafeContext(tenantID, routeKey)
+	s.auditEmitter.Emit(RelayAuditEvent{
+		Action:     action,
+		Outcome:    outcome,
+		Reason:     reason,
+		SessionID:  sessionID,
+		StreamID:   streamID,
+		TenantHash: ctx["tenant_hash"],
+		NetworkID:  ctx["network_id"],
+		NodeID:     ctx["node_id"],
+		RemotePort: ctx["remote_port"],
+	})
+}
+
+func auditReasonFromError(err error) string {
+	if err == nil {
+		return "none"
+	}
+
+	var backendErr *controlbackend.BackendError
+	if errors.As(err, &backendErr) {
+		if backendErr.Code != "" {
+			return strings.ToLower(string(backendErr.Code))
+		}
+	}
+
+	switch {
+	case errors.Is(err, ErrOpenInvalidDirection):
+		return "invalid_direction"
+	case errors.Is(err, ErrOpenSessionNotFound):
+		return "session_not_found"
+	case errors.Is(err, ErrOpenRouteNotFound):
+		return "route_not_found"
+	case errors.Is(err, ErrOpenTargetNotFound):
+		return "target_session_not_found"
+	case errors.Is(err, ErrOpenTenantMismatch):
+		return "route_tenant_mismatch"
+	default:
+		return "error"
+	}
+}
+
 type sessionOpenRequestJSON struct {
 	RequestedOrgID  string `json:"requested_org_id"`
 	RequestedNodeID string `json:"requested_node_id"`
@@ -513,6 +577,7 @@ func (s *Service) closeStreamsForSession(sessionID string) {
 		if !ok {
 			continue
 		}
+		s.emitAudit("revoke", "allow", "session_evicted", sessionID, streamID, stream.result.RequesterTenant, stream.result.ResolvedRoute.Key)
 		_ = s.closeActiveStream(streamID, stream, "session_evicted")
 	}
 }
@@ -533,6 +598,7 @@ func (s *Service) handleSessionOpen(w http.ResponseWriter, req *http.Request) {
 
 	token, err := bearerToken(req.Header.Get("Authorization"))
 	if err != nil {
+		s.emitAudit("session_open", "deny", auditReasonFromError(err), "", "", "", controlbackend.RouteKey{})
 		writeBackendError(w, http.StatusUnauthorized, controlbackend.WrapError("relay.sessionOpen", err), nil)
 		return
 	}
@@ -548,6 +614,7 @@ func (s *Service) handleSessionOpen(w http.ResponseWriter, req *http.Request) {
 		if errors.Is(err, ErrTenantScopeMismatch) || errors.Is(err, ErrNodeScopeMismatch) {
 			status = http.StatusForbidden
 		}
+		s.emitAudit("session_open", "deny", auditReasonFromError(wrapped), "", "", "", controlbackend.RouteKey{})
 		writeBackendError(w, status, wrapped, nil)
 		return
 	}
@@ -563,6 +630,7 @@ func (s *Service) handleSessionOpen(w http.ResponseWriter, req *http.Request) {
 		leaseTTL = time.Duration(body.LeaseTTLSeconds) * time.Second
 	}
 	session := s.sessions.Add(authSession, leaseTTL)
+	s.emitAudit("session_open", "allow", "authenticated", session.SessionID, "", session.TenantID, controlbackend.RouteKey{OrgID: session.TenantID})
 
 	writeJSON(w, http.StatusOK, sessionOpenResponseJSON{
 		SessionID:       session.SessionID,
@@ -720,6 +788,12 @@ func (s *Service) handleOpenStream(w http.ResponseWriter, req *http.Request) {
 		if errors.As(err, &backendErr) && backendErr.Code == controlbackend.ErrorPolicyDenied {
 			status = http.StatusForbidden
 		}
+		s.emitAudit("open", "deny", auditReasonFromError(err), body.SessionID, "", "", controlbackend.RouteKey{
+			OrgID:        body.RouteKey.OrgID,
+			NetworkID:    body.RouteKey.NetworkID,
+			ServerNodeID: body.RouteKey.ServerNodeID,
+			RemotePort:   body.RouteKey.RemotePort,
+		})
 		writeBackendError(w, status, controlbackend.WrapError("relay.openStream", err), nil)
 		return
 	}
@@ -767,6 +841,7 @@ func (s *Service) handleOpenStream(w http.ResponseWriter, req *http.Request) {
 		if session, ok := s.sessions.Get(body.SessionID); ok {
 			tenantID = session.TenantID
 		}
+		s.emitAudit("open", "deny", auditReasonFromError(wrapped), body.SessionID, "", tenantID, openRequest.RouteKey)
 		s.observer.RecordError(tenantID, openRequest.RouteKey, wrapped)
 		writeBackendError(w, status, wrapped, nil)
 		return
@@ -775,6 +850,7 @@ func (s *Service) handleOpenStream(w http.ResponseWriter, req *http.Request) {
 	_, _ = s.warmIdle.Put(result.ResolvedRoute.Key, result.ToSessionID)
 
 	if err := s.startStreamForwarder(result); err != nil {
+		s.emitAudit("open", "deny", "forward_start_failed", result.FromSessionID, result.StreamID, result.RequesterTenant, result.ResolvedRoute.Key)
 		s.observer.RecordError(result.RequesterTenant, result.ResolvedRoute.Key, err)
 		writeBackendError(w, http.StatusInternalServerError, controlbackend.NewBackendError("relay.openStream", controlbackend.ErrorUnavailable, "start stream forwarding failed", err), nil)
 		return
@@ -1024,6 +1100,7 @@ func (s *Service) closeActiveStream(streamID string, stream *activeRelayStream, 
 	}
 
 	s.streams.MarkClosed(streamID)
+	s.emitAudit("close", "allow", reason, stream.result.FromSessionID, streamID, stream.result.RequesterTenant, stream.result.ResolvedRoute.Key)
 	s.observer.RecordClose(stream.result.RequesterTenant, streamID, stream.result.ResolvedRoute.Key)
 	s.recordForwardClose()
 
