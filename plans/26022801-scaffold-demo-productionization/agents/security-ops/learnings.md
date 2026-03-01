@@ -4,6 +4,14 @@ Track scope: secret handling, redaction, audit schema alignment, dashboards, ale
 
 Prepend new entries at the top.
 
+## 2026-03-01 - M7 handoff quality improves with completion-diff proof and deterministic command evidence
+
+- Context: Final M7 handoff audit for steps 70-79.
+- Learning: Verifying step completion toggles against `main` and pairing that with explicit redaction/probe/chaos command evidence prevents ambiguous "done" claims and catches scope drift early.
+- Action taken: Added `m7-handoff.md` with objective-by-objective pass/fail audit, command outputs (including safe-skip live lanes), and explicit security/ops evidence mapping.
+- Needs cross-track share: yes
+- Follow-up: Require this handoff format for M8 gates, especially CI lane additions and final sign-off.
+
 ## 2026-03-01 - Threat model updates are most useful when tied to concrete tests and runbooks
 
 - Context: M7 step 79 threat model addendum publication.

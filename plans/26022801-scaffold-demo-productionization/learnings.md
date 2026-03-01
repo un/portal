@@ -8,6 +8,14 @@ Use this shared file for learnings that impact more than one track.
 
 Template:
 
+## 2026-03-01 - Security/ops milestones are integration-ready faster when handoff includes both scope-diff proof and runnable ops evidence
+
+- Agent/Track: security-ops
+- Context: M7 final handoff verification for steps 70-79.
+- Learning: A handoff that combines `steps.json` completion-diff proof (`main` vs branch) with deterministic redaction/probe/chaos command outcomes gives clearer integration confidence than prose-only milestone notes.
+- Action taken: Published `plans/26022801-scaffold-demo-productionization/m7-handoff.md` with objective pass/fail audit, safe-skip live-lane evidence, and explicit risk carry-forward for M8.
+- Follow-up: Apply the same structure to M8 sign-off, including explicit artifact checks and live-lane gating evidence.
+
 ## 2026-03-01 - M7 security hardening is strongest when outage behavior and threat docs share the same evidence map
 
 - Agent/Track: security-ops
