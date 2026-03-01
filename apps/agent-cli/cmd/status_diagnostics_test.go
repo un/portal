@@ -10,6 +10,7 @@ import (
 	"github.com/un/portal/apps/agent-cli/internal/auth"
 	"github.com/un/portal/apps/agent-cli/internal/credentials"
 	"github.com/un/portal/apps/agent-cli/internal/enroll"
+	runtimepkg "github.com/un/portal/apps/agent-cli/internal/runtime"
 	controlbackend "github.com/un/portal/packages/control-backend"
 	backendruntime "github.com/un/portal/packages/control-backend/runtime"
 )
@@ -43,6 +44,19 @@ func newStatusDeps(t *testing.T) Deps {
 	}
 	if err := enroll.SaveIdentity(context.Background(), store, enroll.NodeIdentity{NodeID: "node-1", OrgID: "org-1", NetworkID: "net-1"}); err != nil {
 		t.Fatalf("seed identity: %v", err)
+	}
+	health := runtimepkg.DefaultRuntimeHealth("client")
+	health.ConnectionState = string(controlbackend.StateActive)
+	health.Backend.Ready = true
+	health.Backend.Degraded = false
+	health.Binds.Ready = true
+	health.Binds.Degraded = true
+	health.Binds.ConflictCount = 1
+	health.Subscription.Ready = true
+	health.Subscription.Degraded = false
+	health.LastCursor = "11"
+	if err := runtimepkg.SaveRuntimeHealth(context.Background(), store, health); err != nil {
+		t.Fatalf("seed runtime health: %v", err)
 	}
 
 	return Deps{
@@ -82,6 +96,12 @@ func TestStatusJSONSchema(t *testing.T) {
 	}
 	if decoded.Mappings.ActivePorts != 1 {
 		t.Fatalf("expected active mapping count 1, got %d", decoded.Mappings.ActivePorts)
+	}
+	if decoded.Runtime.ConnectionState != string(controlbackend.StateActive) {
+		t.Fatalf("expected runtime connection state ACTIVE, got %q", decoded.Runtime.ConnectionState)
+	}
+	if decoded.Mappings.Conflicts != 1 {
+		t.Fatalf("expected mapping conflicts from runtime health, got %d", decoded.Mappings.Conflicts)
 	}
 }
 

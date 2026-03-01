@@ -8,6 +8,8 @@ import (
 	"time"
 
 	"github.com/un/portal/apps/agent-cli/internal/auth"
+	"github.com/un/portal/apps/agent-cli/internal/credentials"
+	controlbackend "github.com/un/portal/packages/control-backend"
 )
 
 type Mapping struct {
@@ -38,6 +40,7 @@ type ClientRuntime struct {
 	CursorStore  SubscriptionCursorStore
 	Drainer      *DrainController
 	Auditor      RevocationAuditor
+	HealthStore  credentials.Store
 }
 
 func (r *ClientRuntime) Run(ctx context.Context, session auth.Session) error {
@@ -62,6 +65,12 @@ func (r *ClientRuntime) Run(ctx context.Context, session auth.Session) error {
 	if r.Drainer == nil {
 		r.Drainer = NewDrainController()
 	}
+	r.writeHealth(ctx, "client", func(model *RuntimeHealthModel) {
+		model.ConnectionState = string(controlbackend.StateConnecting)
+		model.Subscription = ComponentHealth{Ready: false, Degraded: true, Message: "connecting"}
+		model.Backend = ComponentHealth{Ready: true, Degraded: false, Message: "preflight passed"}
+		model.Streams = RuntimeStreamsHealth{Active: 0, Draining: 0}
+	})
 	if closer, ok := r.BindManager.(interface{ Close() error }); ok {
 		defer func() {
 			_ = closer.Close()
@@ -87,10 +96,19 @@ func (r *ClientRuntime) Run(ctx context.Context, session auth.Session) error {
 	if err := r.syncSnapshot(ctx); err != nil && !errors.Is(err, context.Canceled) {
 		// keep loop alive
 	}
+	r.writeHealth(ctx, "client", func(model *RuntimeHealthModel) {
+		model.ConnectionState = string(controlbackend.StateActive)
+		model.Subscription = ComponentHealth{Ready: true, Degraded: false, Message: "connected"}
+	})
 
 	for {
 		select {
 		case <-ctx.Done():
+			r.writeHealth(context.Background(), "client", func(model *RuntimeHealthModel) {
+				model.ConnectionState = string(controlbackend.StateDisconnected)
+				model.Subscription = ComponentHealth{Ready: false, Degraded: false, Message: "stopped"}
+				model.Streams = RuntimeStreamsHealth{Active: 0, Draining: 0}
+			})
 			return nil
 		case <-ticker.C:
 			if err := r.syncSnapshot(ctx); err != nil && !errors.Is(err, context.Canceled) {
@@ -114,17 +132,30 @@ func (r *ClientRuntime) Run(ctx context.Context, session auth.Session) error {
 				if nextCursor != cursor {
 					if saveErr := r.CursorStore.Save(ctx, nextCursor); saveErr == nil {
 						cursor = nextCursor
+						r.writeHealth(ctx, "client", func(model *RuntimeHealthModel) {
+							model.LastCursor = nextCursor
+						})
 					}
 				}
 			}
 			if update.Drain {
 				r.Drainer.StartDrain()
+				r.writeHealth(ctx, "client", func(model *RuntimeHealthModel) {
+					model.ConnectionState = string(controlbackend.StateDraining)
+					model.Subscription = ComponentHealth{Ready: false, Degraded: true, Message: "revocation drain"}
+					model.Streams = RuntimeStreamsHealth{Active: 0, Draining: 1}
+					model.DrainReason = update.Topic
+				})
 				if r.Auditor != nil {
 					r.Auditor.RecordRevocation(RevocationAuditEvent{Topic: update.Topic, Action: "start_drain"})
 				}
 				if err := r.Drainer.Wait(ctx); err != nil && !errors.Is(err, context.Canceled) {
 					return err
 				}
+				r.writeHealth(context.Background(), "client", func(model *RuntimeHealthModel) {
+					model.ConnectionState = string(controlbackend.StateDisconnected)
+					model.Streams = RuntimeStreamsHealth{Active: 0, Draining: 0}
+				})
 				return nil
 			}
 			snapshot, changed := r.Applier.ApplyUpdate(update)
@@ -133,6 +164,17 @@ func (r *ClientRuntime) Run(ctx context.Context, session auth.Session) error {
 			}
 			if err := r.BindManager.ApplyMappings(ctx, snapshot); err != nil && !errors.Is(err, context.Canceled) {
 				// keep loop alive
+				r.writeHealth(ctx, "client", func(model *RuntimeHealthModel) {
+					model.Binds = RuntimeBindHealth{ComponentHealth: ComponentHealth{Ready: false, Degraded: true, Message: err.Error()}, ConflictCount: model.Binds.ConflictCount}
+				})
+			} else {
+				r.writeHealth(ctx, "client", func(model *RuntimeHealthModel) {
+					conflicts := 0
+					if reporter, ok := r.BindManager.(interface{ LastConflicts() []PortConflict }); ok {
+						conflicts = len(reporter.LastConflicts())
+					}
+					model.Binds = RuntimeBindHealth{ComponentHealth: ComponentHealth{Ready: true, Degraded: conflicts > 0, Message: "bindings applied"}, ConflictCount: conflicts}
+				})
 			}
 		}
 	}
@@ -177,6 +219,22 @@ func (r *ClientRuntime) syncSnapshot(ctx context.Context) error {
 		return fmt.Errorf("apply mappings: %w", err)
 	}
 	return nil
+}
+
+func (r *ClientRuntime) writeHealth(ctx context.Context, mode string, mutate func(*RuntimeHealthModel)) {
+	if r == nil || r.HealthStore == nil {
+		return
+	}
+
+	model, ok, err := LoadRuntimeHealth(ctx, r.HealthStore)
+	if err != nil || !ok {
+		model = DefaultRuntimeHealth(mode)
+	}
+	model.Mode = mode
+	if mutate != nil {
+		mutate(&model)
+	}
+	_ = SaveRuntimeHealth(ctx, r.HealthStore, model)
 }
 
 type StaticControlPlane struct {

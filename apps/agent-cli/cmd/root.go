@@ -101,6 +101,10 @@ func DefaultDeps() Deps {
 	if clientRuntime, ok := deps.ClientRuntime.(*runtimepkg.ClientRuntime); ok {
 		clientRuntime.ControlPlane = runtimepkg.NewBackendControlPlane(backend, scope)
 		clientRuntime.CursorStore = runtimepkg.NewCredentialCursorStore(deps.CredentialStore)
+		clientRuntime.HealthStore = deps.CredentialStore
+	}
+	if serverRuntime, ok := deps.ServerRuntime.(*runtimepkg.ServerRuntime); ok {
+		serverRuntime.HealthStore = deps.CredentialStore
 	}
 
 	if config.Mode == backendruntime.ModeLive {

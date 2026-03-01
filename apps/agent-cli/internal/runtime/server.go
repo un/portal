@@ -7,6 +7,7 @@ import (
 	"sync"
 	"time"
 
+	"github.com/un/portal/apps/agent-cli/internal/credentials"
 	"github.com/un/portal/apps/agent-cli/internal/enroll"
 	controlbackend "github.com/un/portal/packages/control-backend"
 )
@@ -45,6 +46,7 @@ type ServerRuntime struct {
 	RevocationEvents  <-chan controlbackend.Event
 	Drainer           *DrainController
 	Auditor           RevocationAuditor
+	HealthStore       credentials.Store
 }
 
 func (r *ServerRuntime) Run(ctx context.Context, identity enroll.NodeIdentity) error {
@@ -60,13 +62,26 @@ func (r *ServerRuntime) Run(ctx context.Context, identity enroll.NodeIdentity) e
 	if r.Drainer == nil {
 		r.Drainer = NewDrainController()
 	}
+	r.writeHealth(ctx, func(model *RuntimeHealthModel) {
+		model.ConnectionState = string(controlbackend.StateConnecting)
+		model.Backend = ComponentHealth{Ready: true, Degraded: false, Message: "preflight passed"}
+		model.Subscription = ComponentHealth{Ready: true, Degraded: false, Message: "server loop ready"}
+	})
 
 	session, err := r.Registry.RegisterServerSession(ctx, identity)
 	if err != nil {
 		return fmt.Errorf("register server session: %w", err)
 	}
+	r.writeHealth(ctx, func(model *RuntimeHealthModel) {
+		model.ConnectionState = string(controlbackend.StateActive)
+		model.Streams = RuntimeStreamsHealth{Active: 0, Draining: 0}
+	})
 	defer func() {
 		_ = session.Close(context.Background())
+		r.writeHealth(context.Background(), func(model *RuntimeHealthModel) {
+			model.ConnectionState = string(controlbackend.StateDisconnected)
+			model.Streams = RuntimeStreamsHealth{Active: 0, Draining: 0}
+		})
 	}()
 
 	heartbeatErr := make(chan error, 1)
@@ -95,6 +110,11 @@ func (r *ServerRuntime) Run(ctx context.Context, identity enroll.NodeIdentity) e
 		case <-r.DrainSignals:
 			cancelAccept()
 			r.Drainer.StartDrain()
+			r.writeHealth(ctx, func(model *RuntimeHealthModel) {
+				model.ConnectionState = string(controlbackend.StateDraining)
+				model.Streams = RuntimeStreamsHealth{Active: 0, Draining: 1}
+				model.DrainReason = "drain.signal"
+			})
 			if r.Auditor != nil {
 				r.Auditor.RecordRevocation(RevocationAuditEvent{Topic: "drain.signal", Action: "start_drain"})
 			}
@@ -112,6 +132,11 @@ func (r *ServerRuntime) Run(ctx context.Context, identity enroll.NodeIdentity) e
 				continue
 			}
 			r.Drainer.StartDrain()
+			r.writeHealth(ctx, func(model *RuntimeHealthModel) {
+				model.ConnectionState = string(controlbackend.StateDraining)
+				model.Streams = RuntimeStreamsHealth{Active: 0, Draining: 1}
+				model.DrainReason = event.Topic
+			})
 			if r.Auditor != nil {
 				r.Auditor.RecordRevocation(RevocationAuditEvent{Topic: event.Topic, Action: "start_drain"})
 			}
@@ -138,15 +163,37 @@ func (r *ServerRuntime) Run(ctx context.Context, identity enroll.NodeIdentity) e
 			if err := r.Drainer.BeginStream(); err != nil {
 				continue
 			}
+			r.writeHealth(ctx, func(model *RuntimeHealthModel) {
+				model.Streams = RuntimeStreamsHealth{Active: 1, Draining: 0}
+			})
 
 			wg.Add(1)
 			go func(stream ServerStream) {
 				defer wg.Done()
 				defer r.Drainer.EndStream()
+				defer r.writeHealth(context.Background(), func(model *RuntimeHealthModel) {
+					model.Streams = RuntimeStreamsHealth{Active: 0, Draining: 0}
+				})
 				_ = r.Handler.HandleServerStream(ctx, stream)
 			}(result.stream)
 		}
 	}
+}
+
+func (r *ServerRuntime) writeHealth(ctx context.Context, mutate func(*RuntimeHealthModel)) {
+	if r == nil || r.HealthStore == nil {
+		return
+	}
+
+	model, ok, err := LoadRuntimeHealth(ctx, r.HealthStore)
+	if err != nil || !ok {
+		model = DefaultRuntimeHealth("server")
+	}
+	model.Mode = "server"
+	if mutate != nil {
+		mutate(&model)
+	}
+	_ = SaveRuntimeHealth(ctx, r.HealthStore, model)
 }
 
 func (r *ServerRuntime) runHeartbeat(ctx context.Context, session ServerSession, out chan<- error) {

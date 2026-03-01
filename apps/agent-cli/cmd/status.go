@@ -15,6 +15,7 @@ import (
 	"github.com/un/portal/apps/agent-cli/internal/auth"
 	"github.com/un/portal/apps/agent-cli/internal/credentials"
 	"github.com/un/portal/apps/agent-cli/internal/enroll"
+	runtimepkg "github.com/un/portal/apps/agent-cli/internal/runtime"
 	controlbackend "github.com/un/portal/packages/control-backend"
 	backendruntime "github.com/un/portal/packages/control-backend/runtime"
 )
@@ -58,10 +59,30 @@ type statusControlBackend struct {
 }
 
 type statusRuntime struct {
-	Mode            string          `json:"mode"`
-	ConnectionState string          `json:"connection_state"`
-	Reconnect       statusReconnect `json:"reconnect"`
-	Streams         statusStreams   `json:"streams"`
+	Mode            string              `json:"mode"`
+	ConnectionState string              `json:"connection_state"`
+	Reconnect       statusReconnect     `json:"reconnect"`
+	Streams         statusStreams       `json:"streams"`
+	Health          statusRuntimeHealth `json:"health,omitempty"`
+}
+
+type statusRuntimeHealth struct {
+	Backend      statusRuntimeComponent `json:"backend"`
+	Binds        statusRuntimeBind      `json:"binds"`
+	Subscription statusRuntimeComponent `json:"subscription"`
+	LastCursor   string                 `json:"last_cursor,omitempty"`
+	DrainReason  string                 `json:"drain_reason,omitempty"`
+}
+
+type statusRuntimeComponent struct {
+	Ready    bool   `json:"ready"`
+	Degraded bool   `json:"degraded"`
+	Message  string `json:"message,omitempty"`
+}
+
+type statusRuntimeBind struct {
+	statusRuntimeComponent
+	ConflictCount int `json:"conflict_count"`
 }
 
 type statusReconnect struct {
@@ -143,6 +164,35 @@ func collectStatus(ctx context.Context, deps Deps) (statusOutput, error) {
 
 	if deps.InitError != nil {
 		output.Checks = append(output.Checks, statusCheck{Name: "init", Status: "fail", Message: deps.InitError.Error()})
+	}
+
+	runtimeHealth, healthFound, healthErr := runtimepkg.LoadRuntimeHealth(ctx, deps.CredentialStore)
+	if healthErr != nil {
+		output.Checks = append(output.Checks, statusCheck{Name: "runtime-health", Status: "warn", Message: healthErr.Error()})
+	}
+	if healthFound {
+		output.Runtime.Mode = runtimeHealth.Mode
+		output.Runtime.ConnectionState = runtimeHealth.ConnectionState
+		output.Runtime.Reconnect = statusReconnect{
+			AttemptsTotal: runtimeHealth.Reconnect.AttemptsTotal,
+			LastReason:    runtimeHealth.Reconnect.LastReason,
+			LastAttemptAt: runtimeHealth.Reconnect.LastAttemptAt,
+		}
+		output.Runtime.Streams = statusStreams{Active: runtimeHealth.Streams.Active, Draining: runtimeHealth.Streams.Draining}
+		output.Runtime.Health = statusRuntimeHealth{
+			Backend:      statusRuntimeComponent{Ready: runtimeHealth.Backend.Ready, Degraded: runtimeHealth.Backend.Degraded, Message: runtimeHealth.Backend.Message},
+			Binds:        statusRuntimeBind{statusRuntimeComponent: statusRuntimeComponent{Ready: runtimeHealth.Binds.Ready, Degraded: runtimeHealth.Binds.Degraded, Message: runtimeHealth.Binds.Message}, ConflictCount: runtimeHealth.Binds.ConflictCount},
+			Subscription: statusRuntimeComponent{Ready: runtimeHealth.Subscription.Ready, Degraded: runtimeHealth.Subscription.Degraded, Message: runtimeHealth.Subscription.Message},
+			LastCursor:   runtimeHealth.LastCursor,
+			DrainReason:  runtimeHealth.DrainReason,
+		}
+		output.Mappings.Conflicts = runtimeHealth.Binds.ConflictCount
+
+		output.Checks = append(output.Checks,
+			statusCheck{Name: "runtime-backend", Status: componentCheckStatus(runtimeHealth.Backend.Ready, runtimeHealth.Backend.Degraded), Message: componentCheckMessage(runtimeHealth.Backend.Message, "runtime backend")},
+			statusCheck{Name: "runtime-binds", Status: componentCheckStatus(runtimeHealth.Binds.Ready, runtimeHealth.Binds.Degraded), Message: componentCheckMessage(runtimeHealth.Binds.Message, "runtime binds")},
+			statusCheck{Name: "runtime-subscription", Status: componentCheckStatus(runtimeHealth.Subscription.Ready, runtimeHealth.Subscription.Degraded), Message: componentCheckMessage(runtimeHealth.Subscription.Message, "runtime subscription")},
+		)
 	}
 
 	session, sessionErr := auth.LoadSession(ctx, deps.CredentialStore)
@@ -353,4 +403,22 @@ func formatTimeOrDash(value time.Time) string {
 		return "-"
 	}
 	return value.UTC().Format(time.RFC3339)
+}
+
+func componentCheckStatus(ready bool, degraded bool) string {
+	if ready && !degraded {
+		return "ok"
+	}
+	if degraded {
+		return "warn"
+	}
+	return "fail"
+}
+
+func componentCheckMessage(message string, fallback string) string {
+	message = strings.TrimSpace(message)
+	if message != "" {
+		return message
+	}
+	return fallback
 }
