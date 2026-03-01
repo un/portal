@@ -10,6 +10,8 @@ Status: `READY WITH CANARY GUARDRAILS`
   - Evidence: relay/runtime revocation tests and control-plane revocation tests in `packages/control-backend/convex`.
 - [x] Policy deny reason codes remain explicit for operations.
   - Evidence: relay audit-deny tests and observability deny reason contract.
+- [x] Threat model addendum covers auth, enrollment, diagnostics, and web API surfaces with residual risks.
+  - Evidence: `infra/ops/readiness/threat-model-addendum.md`.
 
 ## Reliability and Performance
 

@@ -956,7 +956,7 @@
         "Residual risk list is documented",
         "Security sign-off is recorded"
       ],
-      "completed": false
+      "completed": true
     },
     {
       "serial": 80,

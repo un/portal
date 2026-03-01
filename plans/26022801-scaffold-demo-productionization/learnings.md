@@ -8,6 +8,14 @@ Use this shared file for learnings that impact more than one track.
 
 Template:
 
+## 2026-03-01 - M7 security hardening is strongest when outage behavior and threat docs share the same evidence map
+
+- Agent/Track: security-ops
+- Context: Milestone M7 completion for steps 70-79.
+- Learning: Pairing deterministic control-plane outage tests (runtime fail-closed + relay readiness degrade + web typed failure/recovery) with a threat-model addendum that links each threat to concrete tests/runbooks gives faster and safer release decisions than narrative docs alone.
+- Action taken: Added `scripts/control-plane-chaos-tests.sh` and `infra/ops/readiness/control-plane-chaos-runbook.md`, published `infra/ops/readiness/threat-model-addendum.md`, and linked threat evidence in readiness docs.
+- Follow-up: M8 should add the chaos wrapper as an env-gated CI/release check and require threat-table evidence links for any new attack surface.
+
 ## 2026-03-01 - M6 handoff confirms scope-diff plus focused operator-flow tests is the best web readiness signal
 
 - Agent/Track: web-surfaces
