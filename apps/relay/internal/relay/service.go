@@ -49,6 +49,9 @@ type Service struct {
 	runtimeCtx    context.Context
 	runtimeCancel context.CancelFunc
 	backgroundWG  sync.WaitGroup
+	revocationMu  sync.Mutex
+	revokedTenant map[string]string
+	revokeCancel  map[string]context.CancelFunc
 
 	relayServer   *http.Server
 	metricsServer *http.Server
@@ -129,6 +132,8 @@ func NewServiceWithDeps(config Config, hooks LifecycleHooks, deps ServiceDeps) (
 		tlsReloader:      tlsReloader,
 		activeStreams:    map[string]*activeRelayStream{},
 		denyReasonCounts: map[string]int64{},
+		revokedTenant:    map[string]string{},
+		revokeCancel:     map[string]context.CancelFunc{},
 	}
 	service.cleanup = NewCleanupScheduler(CleanupSchedulerConfig{
 		Interval:           config.CleanupInterval,
@@ -560,6 +565,8 @@ func (s *Service) startBackgroundLoops() {
 }
 
 func (s *Service) stopBackgroundLoops() {
+	s.stopRevocationSubscriptions()
+
 	s.runtimeMu.Lock()
 	cancel := s.runtimeCancel
 	s.runtimeCancel = nil
@@ -615,6 +622,87 @@ func (s *Service) runTLSReload(ctx context.Context) {
 			}
 		}
 	}
+}
+
+func (s *Service) ensureRevocationSubscription(tenantID string) {
+	tenantID = strings.TrimSpace(strings.ToLower(tenantID))
+	if tenantID == "" {
+		return
+	}
+
+	s.revocationMu.Lock()
+	if _, exists := s.revokeCancel[tenantID]; exists {
+		s.revocationMu.Unlock()
+		return
+	}
+
+	s.runtimeMu.Lock()
+	parentCtx := s.runtimeCtx
+	s.runtimeMu.Unlock()
+	if parentCtx == nil {
+		parentCtx = context.Background()
+	}
+	subscribeCtx, cancel := context.WithCancel(parentCtx)
+	s.revokeCancel[tenantID] = cancel
+	s.revocationMu.Unlock()
+
+	stream, err := s.backend.Subscribe(subscribeCtx, controlbackend.SubscriptionScope{OrgID: tenantID})
+	if err != nil {
+		cancel()
+		s.revocationMu.Lock()
+		delete(s.revokeCancel, tenantID)
+		s.revocationMu.Unlock()
+		s.observer.RecordError(tenantID, controlbackend.RouteKey{OrgID: tenantID}, err)
+		return
+	}
+
+	s.backgroundWG.Add(1)
+	go func() {
+		defer s.backgroundWG.Done()
+		for {
+			select {
+			case <-subscribeCtx.Done():
+				return
+			case event, ok := <-stream:
+				if !ok {
+					return
+				}
+				if !isRevokeTopic(event.Topic) {
+					continue
+				}
+				s.revocationMu.Lock()
+				s.revokedTenant[tenantID] = event.Topic
+				s.revocationMu.Unlock()
+				s.emitAudit("revoke", "allow", event.Topic, "", "", tenantID, controlbackend.RouteKey{OrgID: tenantID})
+			}
+		}
+	}()
+}
+
+func (s *Service) stopRevocationSubscriptions() {
+	s.revocationMu.Lock()
+	cancels := make([]context.CancelFunc, 0, len(s.revokeCancel))
+	for tenantID, cancel := range s.revokeCancel {
+		cancels = append(cancels, cancel)
+		delete(s.revokeCancel, tenantID)
+	}
+	s.revocationMu.Unlock()
+
+	for _, cancel := range cancels {
+		cancel()
+	}
+}
+
+func (s *Service) revocationReason(tenantID string) (string, bool) {
+	s.revocationMu.Lock()
+	defer s.revocationMu.Unlock()
+	reason, ok := s.revokedTenant[strings.ToLower(strings.TrimSpace(tenantID))]
+	return reason, ok
+}
+
+func isRevokeTopic(topic string) bool {
+	topic = strings.TrimSpace(strings.ToLower(topic))
+	return topic == "token.revoke" || topic == "policy.change"
 }
 
 func (s *Service) closeStreamsForSession(sessionID string) {
@@ -687,6 +775,7 @@ func (s *Service) handleSessionOpen(w http.ResponseWriter, req *http.Request) {
 		leaseTTL = time.Duration(body.LeaseTTLSeconds) * time.Second
 	}
 	session := s.sessions.Add(authSession, leaseTTL)
+	s.ensureRevocationSubscription(session.TenantID)
 	s.emitAudit("session_open", "allow", "authenticated", session.SessionID, "", session.TenantID, controlbackend.RouteKey{OrgID: session.TenantID})
 
 	writeJSON(w, http.StatusOK, sessionOpenResponseJSON{
@@ -853,6 +942,21 @@ func (s *Service) handleOpenStream(w http.ResponseWriter, req *http.Request) {
 		})
 		writeBackendError(w, status, controlbackend.WrapError("relay.openStream", err), nil)
 		return
+	}
+
+	if session, ok := s.sessions.Get(body.SessionID); ok {
+		if reason, revoked := s.revocationReason(session.TenantID); revoked {
+			deny := controlbackend.NewBackendError("relay.openStream", controlbackend.ErrorPolicyDenied, "tenant revoked", nil)
+			s.emitAudit("open", "deny", reason, body.SessionID, "", session.TenantID, controlbackend.RouteKey{
+				OrgID:        body.RouteKey.OrgID,
+				NetworkID:    body.RouteKey.NetworkID,
+				ServerNodeID: body.RouteKey.ServerNodeID,
+				RemotePort:   body.RouteKey.RemotePort,
+			})
+			s.observer.RecordError(session.TenantID, controlbackend.RouteKey{OrgID: body.RouteKey.OrgID, NetworkID: body.RouteKey.NetworkID, ServerNodeID: body.RouteKey.ServerNodeID, RemotePort: body.RouteKey.RemotePort}, deny)
+			writeBackendError(w, http.StatusForbidden, deny, nil)
+			return
+		}
 	}
 
 	openRequest := OpenStreamRequest{
