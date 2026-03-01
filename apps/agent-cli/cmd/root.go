@@ -50,13 +50,9 @@ func DefaultDeps() Deps {
 			Handler:           &runtimepkg.DiscardStreamHandler{},
 			HeartbeatInterval: 15 * time.Second,
 		},
-		ClientRuntime: &runtimepkg.ClientRuntime{
-			ControlPlane: &runtimepkg.StaticControlPlane{},
-			BindManager:  runtimepkg.NewLocalBindManager(),
-			SyncInterval: 15 * time.Second,
-		},
-		AgentMode: strings.ToLower(strings.TrimSpace(os.Getenv("AGENT_MODE"))),
-		RelayURL:  strings.TrimSpace(os.Getenv("RELAY_URL")),
+		ClientRuntime: &runtimepkg.ClientRuntime{BindManager: runtimepkg.NewLocalBindManager(), SyncInterval: 15 * time.Second},
+		AgentMode:     strings.ToLower(strings.TrimSpace(os.Getenv("AGENT_MODE"))),
+		RelayURL:      strings.TrimSpace(os.Getenv("RELAY_URL")),
 	}
 	if deps.AgentMode == "" {
 		deps.AgentMode = "client"
@@ -96,6 +92,15 @@ func DefaultDeps() Deps {
 	}
 	deps.BackendConfig = config
 	deps.ControlBackend = backend
+
+	scope := controlbackend.SubscriptionScope{
+		OrgID:     strings.ToLower(strings.TrimSpace(os.Getenv("AGENT_ORG_ID"))),
+		NetworkID: strings.ToLower(strings.TrimSpace(os.Getenv("AGENT_NETWORK_ID"))),
+		NodeID:    strings.ToLower(strings.TrimSpace(os.Getenv("AGENT_NODE_ID"))),
+	}
+	if clientRuntime, ok := deps.ClientRuntime.(*runtimepkg.ClientRuntime); ok {
+		clientRuntime.ControlPlane = runtimepkg.NewBackendControlPlane(backend, scope)
+	}
 
 	if config.Mode == backendruntime.ModeLive {
 		liveAuth, authErr := auth.NewLiveProvider(config.Endpoint, auth.LiveProviderOptions{})

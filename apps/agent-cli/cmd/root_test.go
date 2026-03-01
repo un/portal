@@ -129,3 +129,18 @@ func TestExecuteUnknownCommand(t *testing.T) {
 		t.Fatalf("expected unknown command error, got %q", errOut.String())
 	}
 }
+
+func TestDefaultDepsUsesBackendControlPlaneByDefault(t *testing.T) {
+	t.Setenv("CONTROL_BACKEND_MODE", "mock")
+	t.Setenv("CONTROL_BACKEND_ENDPOINT", "http://localhost:3210")
+	t.Setenv("CONTROL_BACKEND_TOKEN", "mock-control-token")
+
+	deps := DefaultDeps()
+	clientRuntime, ok := deps.ClientRuntime.(*runtimepkg.ClientRuntime)
+	if !ok {
+		t.Fatalf("expected default client runtime type, got %T", deps.ClientRuntime)
+	}
+	if _, ok := clientRuntime.ControlPlane.(*runtimepkg.BackendControlPlane); !ok {
+		t.Fatalf("expected backend control plane, got %T", clientRuntime.ControlPlane)
+	}
+}
