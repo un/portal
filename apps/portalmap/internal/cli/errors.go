@@ -14,6 +14,7 @@ const (
 	CodeStateCorrupt        = "STATE_CORRUPT"
 	CodePrefixPoolExhausted = "PREFIX_POOL_EXHAUSTED"
 	CodeChildBindFailed     = "CHILD_BIND_FAILED"
+	CodeEnvNameCollision    = "ENV_NAME_COLLISION"
 	CodeUsage               = "USAGE"
 )
 

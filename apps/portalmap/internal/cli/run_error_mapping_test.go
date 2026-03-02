@@ -141,6 +141,23 @@ func TestRunMapsChildBindFailed(t *testing.T) {
 	}
 }
 
+func TestRunMapsEnvNameCollision(t *testing.T) {
+	t.Setenv("PORTALMAP_TEST_HELPER_PROCESS", "1")
+	fixture := newRunFixture(t)
+	if err := os.WriteFile(filepath.Join(fixture.repoRoot, "portalmap.config.json"), []byte(`{"schema_version":1,"services":{"@portal/web":{"suffix":7},"portal-web":{"suffix":8}}}`), 0o644); err != nil {
+		t.Fatalf("write root config: %v", err)
+	}
+
+	args := []string{"--state-file", fixture.stateFile, "-s", "07", "--", helperCommandBinary(), "-test.run=TestRunHelperProcess", "--", "sleep", "5"}
+	code, _, stderr := runWithDepsInDir(t, fixture.appDir, args, defaultRunDeps())
+	if code == 0 {
+		t.Fatalf("expected non-zero exit, stderr=%s", stderr)
+	}
+	if !strings.Contains(stderr, CodeEnvNameCollision) {
+		t.Fatalf("expected %s in stderr, got %s", CodeEnvNameCollision, stderr)
+	}
+}
+
 func seedExhaustedSnapshot(t *testing.T, stateFile string) {
 	t.Helper()
 	paths, err := state.ResolvePaths(stateFile)

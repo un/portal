@@ -15,6 +15,7 @@ import (
 
 	"github.com/un/portal/apps/portalmap/internal/allocator"
 	"github.com/un/portal/apps/portalmap/internal/config"
+	"github.com/un/portal/apps/portalmap/internal/envmap"
 	"github.com/un/portal/apps/portalmap/internal/identity"
 	"github.com/un/portal/apps/portalmap/internal/state"
 )
@@ -50,8 +51,11 @@ type runResolvedContext struct {
 	repoID             string
 	worktreeID         string
 	servicePackageName string
+	serviceSuffixes    map[string]int
 	suffix             int
 	suffixSource       string
+	injectURLs         bool
+	injectServicesJSON bool
 	statePaths         state.Paths
 	startRequest       allocator.StartRequest
 	stopRequest        allocator.StopRequest
@@ -147,9 +151,22 @@ func runChildAttempt(ctx runResolvedContext, deps runDeps, manager leaseManager,
 	stopReq := ctx.stopRequest
 	stopReq.ServiceKey = startResult.ServiceKey
 
+	payload, err := envmap.BuildPayload(ctx.serviceSuffixes, envmap.BuildOptions{
+		Prefix:             startResult.Prefix,
+		CurrentPackageName: ctx.servicePackageName,
+		RepoID:             ctx.repoID,
+		WorktreeID:         ctx.worktreeID,
+		InjectURLs:         ctx.injectURLs,
+		InjectServicesJSON: ctx.injectServicesJSON,
+	})
+	if err != nil {
+		_ = stopLease(manager, stopReq, deps)
+		return 1, mapRunError("failed to build run environment", err), false
+	}
+
 	child := deps.commandFactory(ctx.childCommand[0], ctx.childCommand[1:]...)
 	child.Dir = ctx.runtimeWorkingDir
-	child.Env = injectRunEnv(deps.environ(), startResult.Prefix, ctx.suffix, startResult.Port)
+	child.Env = injectRunEnv(deps.environ(), payload.Overrides)
 	child.Stdin = os.Stdin
 	child.Stdout = stdout
 
@@ -275,6 +292,25 @@ func resolveRunContext(invocation Invocation, deps runDeps) (runResolvedContext,
 	if err != nil {
 		return runResolvedContext{}, mapRunError("failed to resolve suffix", err)
 	}
+	if strings.TrimSpace(suffixResolution.PackageName) == "" {
+		suffixResolution.PackageName = packageCtx.ServicePackage.Name
+		suffixResolution.RepoRoot = repoCtx.RepoRoot
+	}
+
+	serviceSuffixMap, err := config.BuildServiceSuffixMap(repoCtx.RepoRoot, packageCtx, suffixResolution)
+	if err != nil {
+		return runResolvedContext{}, mapRunError("failed to build sibling suffix map", err)
+	}
+
+	currentService, ok := serviceSuffixMap.Services[packageCtx.ServicePackage.Name]
+	if !ok {
+		return runResolvedContext{}, NewCodedError(CodeUsage, fmt.Sprintf("service %q is missing from resolved suffix map", packageCtx.ServicePackage.Name), nil)
+	}
+
+	serviceSuffixes := make(map[string]int, len(serviceSuffixMap.Services))
+	for packageName, service := range serviceSuffixMap.Services {
+		serviceSuffixes[packageName] = service.Suffix
+	}
 
 	statePaths, err := state.ResolvePaths(invocation.Options.StateFile)
 	if err != nil {
@@ -303,8 +339,11 @@ func resolveRunContext(invocation Invocation, deps runDeps) (runResolvedContext,
 		repoID:             repoID,
 		worktreeID:         worktreeID,
 		servicePackageName: servicePackageName,
-		suffix:             suffixResolution.Suffix,
-		suffixSource:       suffixResolution.Source,
+		serviceSuffixes:    serviceSuffixes,
+		suffix:             currentService.Suffix,
+		suffixSource:       currentService.Source,
+		injectURLs:         serviceSuffixMap.InjectURLs,
+		injectServicesJSON: serviceSuffixMap.InjectServicesJSON,
 		statePaths:         statePaths,
 		startRequest: allocator.StartRequest{
 			RepoID:             repoID,
@@ -315,7 +354,7 @@ func resolveRunContext(invocation Invocation, deps runDeps) (runResolvedContext,
 			WorktreeBranch:     repoCtx.Branch,
 			ServicePackageName: servicePackageName,
 			ServiceKey:         serviceKey,
-			Suffix:             suffixResolution.Suffix,
+			Suffix:             currentService.Suffix,
 		},
 		stopRequest: allocator.StopRequest{
 			RepoID:             repoID,
@@ -380,6 +419,11 @@ func mapRunError(message string, err error) error {
 		return coded
 	}
 
+	var envCollision *envmap.CollisionError
+	if errors.As(err, &envCollision) {
+		return NewCodedError(CodeEnvNameCollision, "normalized env variable names collide between services", err)
+	}
+
 	switch {
 	case errors.Is(err, config.ErrSuffixUnresolved):
 		return NewCodedError(CodeSuffixUnresolved, "suffix is required via --suffix, package.json, or portalmap.config.json", err)
@@ -412,13 +456,7 @@ func mapRunError(message string, err error) error {
 	return NewCodedError(CodeUsage, message, err)
 }
 
-func injectRunEnv(base []string, prefix int, suffix int, port int) []string {
-	overrides := map[string]string{
-		"PORT":             strconv.Itoa(port),
-		"PORTALMAP_PREFIX": strconv.Itoa(prefix),
-		"PORTALMAP_SUFFIX": fmt.Sprintf("%02d", suffix),
-	}
-
+func injectRunEnv(base []string, overrides map[string]string) []string {
 	env := make([]string, 0, len(base)+len(overrides))
 	for _, entry := range base {
 		key, _, ok := strings.Cut(entry, "=")

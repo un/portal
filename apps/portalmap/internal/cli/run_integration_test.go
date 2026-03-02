@@ -2,6 +2,7 @@ package cli
 
 import (
 	"bytes"
+	"encoding/json"
 	"fmt"
 	"os"
 	"os/exec"
@@ -216,6 +217,85 @@ func TestRunWrapperCooldownReclaim(t *testing.T) {
 	}
 }
 
+func TestRunWrapperInjectsEnvContract(t *testing.T) {
+	t.Setenv("PORTALMAP_TEST_HELPER_PROCESS", "1")
+	fixture := newRunFixture(t)
+
+	if err := os.WriteFile(filepath.Join(fixture.repoRoot, "package.json"), []byte(`{"name":"@portal/root","workspaces":["apps/*"]}`), 0o644); err != nil {
+		t.Fatalf("rewrite root package: %v", err)
+	}
+	if err := os.WriteFile(filepath.Join(fixture.repoRoot, "portalmap.config.json"), []byte(`{"schema_version":1,"services":{"@portal/web":{"suffix":7},"@portal/api":{"suffix":1}},"env":{"inject_urls":true,"inject_services_json":true}}`), 0o644); err != nil {
+		t.Fatalf("rewrite root config: %v", err)
+	}
+	apiDir := filepath.Join(fixture.repoRoot, "apps", "api")
+	if err := os.MkdirAll(apiDir, 0o755); err != nil {
+		t.Fatalf("mkdir api app: %v", err)
+	}
+	if err := os.WriteFile(filepath.Join(apiDir, "package.json"), []byte(`{"name":"@portal/api","portalmap":{"suffix":1}}`), 0o644); err != nil {
+		t.Fatalf("write api package: %v", err)
+	}
+
+	envFile := filepath.Join(t.TempDir(), "env.json")
+	keys := []string{
+		"PORT",
+		"PORTALMAP_PREFIX",
+		"PORTALMAP_SUFFIX",
+		"PORTALMAP_REPO_ID",
+		"PORTALMAP_WORKTREE_ID",
+		"PORT_PORTAL_WEB",
+		"PORT_PORTAL_API",
+		"URL_PORTAL_WEB",
+		"URL_PORTAL_API",
+		"PORTALMAP_SERVICES_JSON",
+	}
+
+	args := []string{"--state-file", fixture.stateFile, "-s", "07", "--", helperCommandBinary(), "-test.run=TestRunHelperProcess", "--", "dump-env", envFile}
+	args = append(args, keys...)
+	code, _, stderr := runWithDepsInDir(t, fixture.appDir, args, defaultRunDeps())
+	if code != 0 {
+		t.Fatalf("expected exit code 0, got %d stderr=%s", code, stderr)
+	}
+
+	rawEnv, err := os.ReadFile(envFile)
+	if err != nil {
+		t.Fatalf("read env file: %v", err)
+	}
+	values := map[string]string{}
+	if err := json.Unmarshal(rawEnv, &values); err != nil {
+		t.Fatalf("parse env payload: %v", err)
+	}
+
+	if values["PORT"] != "3107" {
+		t.Fatalf("expected PORT=3107, got %q", values["PORT"])
+	}
+	if values["PORTALMAP_PREFIX"] != "31" || values["PORTALMAP_SUFFIX"] != "07" {
+		t.Fatalf("expected prefix/suffix metadata, got prefix=%q suffix=%q", values["PORTALMAP_PREFIX"], values["PORTALMAP_SUFFIX"])
+	}
+	if values["PORTALMAP_REPO_ID"] == "" || values["PORTALMAP_WORKTREE_ID"] == "" {
+		t.Fatalf("expected repo/worktree ids, got repo=%q worktree=%q", values["PORTALMAP_REPO_ID"], values["PORTALMAP_WORKTREE_ID"])
+	}
+	if values["PORT_PORTAL_WEB"] != values["PORT"] {
+		t.Fatalf("expected PORT_PORTAL_WEB to match PORT, got web=%q port=%q", values["PORT_PORTAL_WEB"], values["PORT"])
+	}
+	if values["PORT_PORTAL_API"] != "3101" {
+		t.Fatalf("expected PORT_PORTAL_API=3101, got %q", values["PORT_PORTAL_API"])
+	}
+	if values["URL_PORTAL_API"] != "http://127.0.0.1:3101" {
+		t.Fatalf("expected URL_PORTAL_API for sibling, got %q", values["URL_PORTAL_API"])
+	}
+
+	var services map[string]map[string]any
+	if err := json.Unmarshal([]byte(values["PORTALMAP_SERVICES_JSON"]), &services); err != nil {
+		t.Fatalf("parse services blob: %v", err)
+	}
+	if services["@portal/web"]["port"] != float64(3107) || services["@portal/api"]["port"] != float64(3101) {
+		t.Fatalf("expected services blob ports to match, got %v", services)
+	}
+	if services["@portal/api"]["url"] != values["URL_PORTAL_API"] {
+		t.Fatalf("expected services blob URL for api to match URL var, got blob=%v var=%q", services["@portal/api"]["url"], values["URL_PORTAL_API"])
+	}
+}
+
 func TestRunHelperProcess(t *testing.T) {
 	if os.Getenv("PORTALMAP_TEST_HELPER_PROCESS") != "1" {
 		return
@@ -287,6 +367,26 @@ func TestRunHelperProcess(t *testing.T) {
 			os.Exit(2)
 		}
 		time.Sleep(time.Duration(sleepMS) * time.Millisecond)
+		os.Exit(0)
+	case "dump-env":
+		if len(rest) < 2 {
+			os.Exit(2)
+		}
+		outPath := rest[0]
+		keys := rest[1:]
+		payload := make(map[string]string, len(keys))
+		for _, key := range keys {
+			payload[key] = os.Getenv(key)
+		}
+		encoded, err := json.Marshal(payload)
+		if err != nil {
+			fmt.Fprintf(os.Stderr, "marshal env payload: %v\n", err)
+			os.Exit(2)
+		}
+		if err := os.WriteFile(outPath, encoded, 0o644); err != nil {
+			fmt.Fprintf(os.Stderr, "write env payload: %v\n", err)
+			os.Exit(2)
+		}
 		os.Exit(0)
 	default:
 		os.Exit(2)
