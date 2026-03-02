@@ -112,6 +112,25 @@ func TestParseArgsSubcommands(t *testing.T) {
 	}
 }
 
+func TestParseArgsNavWithScanInterval(t *testing.T) {
+	invocation, err := ParseArgs([]string{"nav", "--scan-interval", "150ms", "--state-file", "/tmp/nav-state.json"})
+	if err != nil {
+		t.Fatalf("parse: %v", err)
+	}
+	if invocation.Command != CommandNav {
+		t.Fatalf("expected nav command, got %q", invocation.Command)
+	}
+	if invocation.Nav == nil {
+		t.Fatal("expected nav invocation payload")
+	}
+	if invocation.Nav.ScanInterval != "150ms" {
+		t.Fatalf("unexpected scan interval %q", invocation.Nav.ScanInterval)
+	}
+	if invocation.Options.StateFile != "/tmp/nav-state.json" {
+		t.Fatalf("unexpected state file %q", invocation.Options.StateFile)
+	}
+}
+
 func TestParseArgsStatusWithJSONAndStateFile(t *testing.T) {
 	invocation, err := ParseArgs([]string{"status", "--json", "--state-file", "/tmp/custom-state.json"})
 	if err != nil {

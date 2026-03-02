@@ -15,6 +15,7 @@ type Invocation struct {
 	Command CommandKind
 	Options CommonOptions
 	Run     *RunInvocation
+	Nav     *NavInvocation
 	Status  *StatusInvocation
 	GC      *GCInvocation
 }
@@ -33,6 +34,10 @@ type RunInvocation struct {
 }
 
 type StatusInvocation struct{}
+
+type NavInvocation struct {
+	ScanInterval string
+}
 
 type GCInvocation struct {
 	Repair bool

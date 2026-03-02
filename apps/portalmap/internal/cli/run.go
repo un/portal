@@ -60,8 +60,7 @@ func Run(args []string, stdout io.Writer, stderr io.Writer) int {
 		fmt.Fprintln(stdout, "portalmap doctor scaffold ready")
 		return 0
 	case CommandNav:
-		fmt.Fprintln(stdout, "portalmap nav scaffold ready")
-		return 0
+		return executeNav(invocation, stdout, stderr, defaultNavDeps())
 	case CommandGC:
 		paths, err := state.ResolvePaths(invocation.Options.StateFile)
 		if err != nil {
@@ -114,6 +113,6 @@ func printHelp(w io.Writer) {
 	fmt.Fprintln(w, "  portalmap run -s 00 -- <command ...>")
 	fmt.Fprintln(w, "  portalmap status")
 	fmt.Fprintln(w, "  portalmap doctor")
-	fmt.Fprintln(w, "  portalmap nav")
+	fmt.Fprintln(w, "  portalmap nav [--scan-interval 2s]")
 	fmt.Fprintln(w, "  portalmap gc")
 }

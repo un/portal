@@ -511,7 +511,7 @@
         "Initial state load is validated",
         "Lifecycle logging is present"
       ],
-      "completed": false
+      "completed": true
     },
     {
       "serial": 38,
@@ -522,7 +522,7 @@
         "Inactive suffixes are removed",
         "Scan interval is configurable"
       ],
-      "completed": false
+      "completed": true
     },
     {
       "serial": 39,
@@ -533,7 +533,7 @@
         "Close operations are graceful",
         "Port conflict errors are isolated"
       ],
-      "completed": false
+      "completed": true
     },
     {
       "serial": 40,
@@ -544,7 +544,7 @@
         "Invalid ports are rejected",
         "Extraction code is unit tested"
       ],
-      "completed": false
+      "completed": true
     },
     {
       "serial": 41,
@@ -555,7 +555,7 @@
         "Metadata is complete",
         "Ordering is deterministic"
       ],
-      "completed": false
+      "completed": true
     },
     {
       "serial": 42,
@@ -566,7 +566,7 @@
         "All targets are represented",
         "No unsafe HTML injection is possible"
       ],
-      "completed": false
+      "completed": true
     },
     {
       "serial": 43,
@@ -577,7 +577,7 @@
         "Query parameters are preserved",
         "Encoded URL segments remain valid"
       ],
-      "completed": false
+      "completed": true
     },
     {
       "serial": 44,
@@ -588,7 +588,7 @@
         "Unknown targets are dropped",
         "Safety checks are test-covered"
       ],
-      "completed": false
+      "completed": true
     },
     {
       "serial": 45,
@@ -599,7 +599,7 @@
         "Listener add/remove tests pass",
         "No-target state renders cleanly"
       ],
-      "completed": false
+      "completed": true
     },
     {
       "serial": 46,

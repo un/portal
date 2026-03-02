@@ -19,7 +19,7 @@ func ParseArgs(args []string) (Invocation, error) {
 	case "doctor":
 		return parseSingleton(CommandDoctor, args[1:])
 	case "nav":
-		return parseSingleton(CommandNav, args[1:])
+		return parseNavArgs(args[1:])
 	case "gc":
 		return parseGCArgs(args[1:])
 	case "run":
@@ -124,6 +124,45 @@ func parseStatusArgs(args []string) (Invocation, error) {
 		Command: CommandStatus,
 		Options: options,
 		Status:  &StatusInvocation{},
+	}, nil
+}
+
+func parseNavArgs(args []string) (Invocation, error) {
+	options := CommonOptions{}
+	nav := &NavInvocation{}
+
+	for i := 0; i < len(args); i++ {
+		token := args[i]
+		switch {
+		case token == "--json":
+			options.JSON = true
+		case token == "--verbose":
+			options.Verbose = true
+		case token == "--state-file":
+			if i+1 >= len(args) {
+				return Invocation{}, NewCodedError(CodeUsage, "--state-file requires a value", nil)
+			}
+			options.StateFile = args[i+1]
+			i++
+		case strings.HasPrefix(token, "--state-file="):
+			options.StateFile = strings.TrimPrefix(token, "--state-file=")
+		case token == "--scan-interval":
+			if i+1 >= len(args) {
+				return Invocation{}, NewCodedError(CodeUsage, "--scan-interval requires a value", nil)
+			}
+			nav.ScanInterval = args[i+1]
+			i++
+		case strings.HasPrefix(token, "--scan-interval="):
+			nav.ScanInterval = strings.TrimPrefix(token, "--scan-interval=")
+		default:
+			return Invocation{}, NewCodedError(CodeUsage, fmt.Sprintf("unknown flag %q", token), nil)
+		}
+	}
+
+	return Invocation{
+		Command: CommandNav,
+		Options: options,
+		Nav:     nav,
 	}, nil
 }
 
