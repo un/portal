@@ -8,6 +8,14 @@ Use this shared file for learnings that impact more than one track.
 
 Template:
 
+## 2026-03-02 - Env injection must resolve a repository-wide service suffix contract before child launch
+
+- Agent/Track: env-integration
+- Context: M6 introduced sibling `PORT_*`, optional `URL_*`, and `PORTALMAP_SERVICES_JSON` injection for monorepo service discovery.
+- Learning: compute a single service suffix map before process launch (CLI/app/root precedence, duplicate suffix rejection, missing suffix diagnostics) and run env-token collision checks against that full map; this keeps runtime env and JSON blob consistent and fails safely with `ENV_NAME_COLLISION` before the child process starts.
+- Action taken: added workspace graph + suffix map resolvers in `apps/portalmap/internal/config/workspace_graph.go` and `apps/portalmap/internal/config/service_suffix_map.go`, payload builder in `apps/portalmap/internal/envmap/payload.go`, and run wrapper integration/error mapping in `apps/portalmap/internal/cli/run_wrapper.go`.
+- Follow-up: M7 should surface the same map diagnostics in `doctor`/`status` output so operators can detect missing suffixes and env collisions without running a wrapped process.
+
 ## 2026-03-02 - Run wrapper must own lease lifecycle across retries and signals
 
 - Agent/Track: cli-runtime

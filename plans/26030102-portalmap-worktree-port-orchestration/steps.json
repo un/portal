@@ -610,7 +610,7 @@
         "Package names are validated",
         "Discovery handles root and app invocation"
       ],
-      "completed": false
+      "completed": true
     },
     {
       "serial": 47,
@@ -621,7 +621,7 @@
         "Duplicate suffixes are rejected",
         "Missing suffixes report clear remediation"
       ],
-      "completed": false
+      "completed": true
     },
     {
       "serial": 48,
@@ -632,7 +632,7 @@
         "Collision detection catches edge cases",
         "Error output lists conflicting packages"
       ],
-      "completed": false
+      "completed": true
     },
     {
       "serial": 49,
@@ -643,7 +643,7 @@
         "Values match allocated prefix and suffix",
         "Vars do not leak into parent shell"
       ],
-      "completed": false
+      "completed": true
     },
     {
       "serial": 50,
@@ -654,7 +654,7 @@
         "Port math is consistent",
         "Unused services still receive deterministic values"
       ],
-      "completed": false
+      "completed": true
     },
     {
       "serial": 51,
@@ -665,7 +665,7 @@
         "Feature can be toggled by config",
         "URL format remains stable"
       ],
-      "completed": false
+      "completed": true
     },
     {
       "serial": 52,
@@ -676,7 +676,7 @@
         "JSON is valid and parseable",
         "Blob matches sibling vars"
       ],
-      "completed": false
+      "completed": true
     },
     {
       "serial": 53,
@@ -687,7 +687,7 @@
         "Payload tests verify all keys",
         "Tests include URL and JSON toggles"
       ],
-      "completed": false
+      "completed": true
     },
     {
       "serial": 54,
@@ -698,7 +698,7 @@
         "Examples use preferred command syntax",
         "Examples include sibling env usage"
       ],
-      "completed": false
+      "completed": true
     },
     {
       "serial": 55,
