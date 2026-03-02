@@ -5,6 +5,14 @@ Code-write scope: plan files only for this track. Do not edit product code.
 
 Prepend new entries at the top.
 
+## 2026-03-01 - Integration handoff requires reproducible evidence set
+
+- Context: integrator handoff for M1 needs commit list, changed-file inventory, and explicit validation output.
+- Learning: using required commands (`go test`, `go run --help`, `git diff`, `git log`) as the source of truth keeps handoff docs deterministic for cherry-pick and merge workflows.
+- Action taken: authored `plans/26030102-portalmap-worktree-port-orchestration/m1-integration-handoff.md` with command outputs, M1 step completion mapping, and risk notes for M2.
+- Needs cross-track share: yes
+- Follow-up: M2 and later tracks should append validation evidence to integration handoff docs before release gate reviews.
+
 ## 2026-03-01 - Contract lock now has executable anchors
 
 - Context: M1 exception allowed real Go implementation instead of docs-only output.
