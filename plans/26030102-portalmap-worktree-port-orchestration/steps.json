@@ -313,7 +313,7 @@
         "Cross-repo uniqueness rule is documented",
         "Exhaustion behavior is defined"
       ],
-      "completed": false
+      "completed": true
     },
     {
       "serial": 20,
@@ -324,7 +324,7 @@
         "Expired entries are removed predictably",
         "Cleanup does not remove active entries"
       ],
-      "completed": false
+      "completed": true
     },
     {
       "serial": 21,
@@ -335,7 +335,7 @@
         "Service additions do not reassign prefix",
         "Port calculations remain deterministic"
       ],
-      "completed": false
+      "completed": true
     },
     {
       "serial": 22,
@@ -346,7 +346,7 @@
         "Reclaimed port map matches prior run",
         "Foreign worktree cannot reclaim"
       ],
-      "completed": false
+      "completed": true
     },
     {
       "serial": 23,
@@ -357,7 +357,7 @@
         "Allocator skips blocked prefixes",
         "Exhaustion emits stable error"
       ],
-      "completed": false
+      "completed": true
     },
     {
       "serial": 24,
@@ -368,7 +368,7 @@
         "Port math is correct",
         "Lease uniqueness key is stable"
       ],
-      "completed": false
+      "completed": true
     },
     {
       "serial": 25,
@@ -379,7 +379,7 @@
         "Expired leases are detected",
         "No runaway writer contention occurs"
       ],
-      "completed": false
+      "completed": true
     },
     {
       "serial": 26,
@@ -390,7 +390,7 @@
         "Hold-until timestamp is accurate",
         "Status output reflects cooldown state"
       ],
-      "completed": false
+      "completed": true
     },
     {
       "serial": 27,
@@ -401,7 +401,7 @@
         "Tests are repeatable",
         "Failure output pinpoints violated invariant"
       ],
-      "completed": false
+      "completed": true
     },
     {
       "serial": 28,

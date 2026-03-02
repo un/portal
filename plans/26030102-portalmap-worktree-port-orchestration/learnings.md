@@ -8,6 +8,14 @@ Use this shared file for learnings that impact more than one track.
 
 Template:
 
+## 2026-03-02 - Lease lifecycle relies on writer-driven cleanup with injected clock
+
+- Agent/Track: allocator-leases
+- Context: M3 introduced real prefix allocation, cooldown reclaim/expiry, and stale lease transitions on top of M2 lock-safe mutation APIs.
+- Learning: keep cleanup colocated with every allocator writer mutation (`StartLease`, `Heartbeat`, `StopLease`) and inject both clock and PID liveness so deterministic tests can validate 5-minute cooldown and 30-second stale expiry without sleeps.
+- Action taken: added allocator manager and typed errors in `apps/portalmap/internal/allocator/*.go` plus invariant tests in `apps/portalmap/internal/allocator/manager_test.go`; validated with `go test ./...` and targeted allocator runs from `apps/portalmap`.
+- Follow-up: M4 runtime wrapper should schedule heartbeat ticks at `HeartbeatInterval` and always execute `StopLease` on shutdown paths.
+
 ## 2026-03-02 - Stale-lock stealing must not treat fresh parse errors as stale
 
 - Agent/Track: state-locking
