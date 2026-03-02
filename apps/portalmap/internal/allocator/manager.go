@@ -4,6 +4,7 @@ import (
 	"fmt"
 	"time"
 
+	"github.com/un/portal/apps/portalmap/internal/identity"
 	"github.com/un/portal/apps/portalmap/internal/state"
 )
 
@@ -17,6 +18,34 @@ type CleanupResult struct {
 	ExpiredLeases          int
 	ExpiredCooldowns       int
 	TransitionedToCooldown int
+}
+
+type AllocationSource string
+
+const (
+	AllocationSourceActiveReuse AllocationSource = "active_reuse"
+	AllocationSourceFresh       AllocationSource = "fresh"
+)
+
+type StartRequest struct {
+	RepoID             string
+	GitCommonDir       string
+	RepoPackageName    string
+	WorktreeID         string
+	WorktreePath       string
+	WorktreeBranch     string
+	ServicePackageName string
+	ServiceKey         string
+	Suffix             int
+	PID                int
+	PIDStartHint       time.Time
+}
+
+type StartResult struct {
+	ServiceKey string
+	Prefix     int
+	Port       int
+	Source     AllocationSource
 }
 
 func NewManager(store *state.Store) *Manager {
@@ -42,6 +71,88 @@ func (m *Manager) Cleanup() (CleanupResult, error) {
 	})
 	if err != nil {
 		return CleanupResult{}, err
+	}
+	return result, nil
+}
+
+func (m *Manager) StartLease(req StartRequest) (StartResult, error) {
+	if m == nil || m.Store == nil {
+		return StartResult{}, fmt.Errorf("allocator manager is not configured")
+	}
+	if req.RepoID == "" || req.WorktreeID == "" || req.ServicePackageName == "" {
+		return StartResult{}, fmt.Errorf("repo_id, worktree_id, and service package name are required")
+	}
+	if req.Suffix < 0 || req.Suffix > 99 {
+		return StartResult{}, fmt.Errorf("suffix %d is outside 00..99", req.Suffix)
+	}
+
+	now := m.now().UTC()
+	serviceKey := req.ServiceKey
+	if serviceKey == "" {
+		serviceKey = identity.ServiceKey(req.WorktreeID, req.ServicePackageName)
+	}
+
+	result := StartResult{}
+	_, err := m.Store.Mutate(func(snapshot state.Snapshot) (state.Snapshot, error) {
+		cleaned, _ := cleanupSnapshot(snapshot, now, m.pidAlive())
+		snapshot = cleaned
+
+		repo := snapshot.Repos[req.RepoID]
+		if repo.RepoID == "" {
+			repo = state.RepoState{
+				RepoID:       req.RepoID,
+				GitCommonDir: req.GitCommonDir,
+				PackageName:  req.RepoPackageName,
+				Worktrees:    map[string]state.WorktreeState{},
+				Services:     map[string]state.ServiceLease{},
+			}
+		}
+		if repo.Worktrees == nil {
+			repo.Worktrees = map[string]state.WorktreeState{}
+		}
+		if repo.Services == nil {
+			repo.Services = map[string]state.ServiceLease{}
+		}
+
+		prefix, source := choosePrefixForStart(snapshot, req.RepoID, req.WorktreeID)
+		port := prefix*100 + req.Suffix
+
+		worktree := repo.Worktrees[req.WorktreeID]
+		worktree.WorktreeID = req.WorktreeID
+		worktree.Path = req.WorktreePath
+		worktree.Branch = req.WorktreeBranch
+		worktree.Prefix = prefix
+		worktree.Status = WorktreeStatusActive
+		worktree.HoldUntil = nil
+		worktree.UpdatedAt = now
+		repo.Worktrees[req.WorktreeID] = worktree
+
+		repo.Services[serviceKey] = state.ServiceLease{
+			ServiceKey:      serviceKey,
+			WorktreeID:      req.WorktreeID,
+			PackageName:     req.ServicePackageName,
+			Suffix:          req.Suffix,
+			Port:            port,
+			PID:             req.PID,
+			PIDStartHint:    req.PIDStartHint.UTC(),
+			LeaseStatus:     LeaseStatusActive,
+			LastHeartbeatAt: now,
+			LeaseExpiresAt:  now.Add(LeaseExpiryThreshold),
+		}
+
+		snapshot.Repos[req.RepoID] = repo
+		snapshot.UpdatedAt = now
+
+		result = StartResult{
+			ServiceKey: serviceKey,
+			Prefix:     prefix,
+			Port:       port,
+			Source:     source,
+		}
+		return snapshot, nil
+	})
+	if err != nil {
+		return StartResult{}, err
 	}
 	return result, nil
 }
@@ -130,6 +241,35 @@ func leaseIsStale(lease state.ServiceLease, now time.Time, pidAlive func(int, ti
 
 func alwaysAlive(int, time.Time) bool {
 	return true
+}
+
+func choosePrefixForStart(snapshot state.Snapshot, repoID string, worktreeID string) (int, AllocationSource) {
+	repo := snapshot.Repos[repoID]
+	if worktree, ok := repo.Worktrees[worktreeID]; ok && worktree.Status == WorktreeStatusActive && worktree.Prefix >= PrefixPoolMin && worktree.Prefix <= PrefixPoolMax {
+		return worktree.Prefix, AllocationSourceActiveReuse
+	}
+
+	blocked := map[int]struct{}{}
+	for _, candidateRepo := range snapshot.Repos {
+		for _, worktree := range candidateRepo.Worktrees {
+			if worktree.Status != WorktreeStatusActive {
+				continue
+			}
+			if worktree.Prefix < PrefixPoolMin || worktree.Prefix > PrefixPoolMax {
+				continue
+			}
+			blocked[worktree.Prefix] = struct{}{}
+		}
+	}
+
+	for prefix := PrefixPoolMin; prefix <= PrefixPoolMax; prefix++ {
+		if _, used := blocked[prefix]; used {
+			continue
+		}
+		return prefix, AllocationSourceFresh
+	}
+
+	return PrefixPoolMax, AllocationSourceFresh
 }
 
 func (m *Manager) now() time.Time {
