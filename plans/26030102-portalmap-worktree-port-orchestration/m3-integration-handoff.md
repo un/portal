@@ -50,6 +50,41 @@ Completed steps:
 4. If no candidate exists, return typed `PREFIX_POOL_EXHAUSTED`.
 5. Upsert lease with deterministic `service_key`, suffix, derived port (`prefix*100 + suffix`), pid metadata, and heartbeat expiry fields.
 
+## Allocator lifecycle summary
+
+- Prefix pool contract: `apps/portalmap/internal/allocator/contracts.go` fixes alias reserve at `30xx` and allocatable range to `31..99` with `5m` cooldown and `10s/30s` heartbeat-expiry contract values.
+- Cleanup transitions: `apps/portalmap/internal/allocator/manager.go` runs `cleanupSnapshot` before allocation/heartbeat/stop mutations, expiring stale leases and expired cooldown reservations while keeping active leases untouched.
+- Active-prefix reuse: `choosePrefixForStart` reuses an active worktree prefix for additional services in same worktree.
+- Cooldown reclaim and expiry: same worktree reclaims held prefix when `hold_until > now`; expired cooldown transitions to `free` and releases prefix (`prefix=0`).
+- Next-available allocation: allocator selects smallest globally free prefix in `31..99` not blocked by active or valid cooldown holders.
+- Exhaustion handling: typed `PREFIX_POOL_EXHAUSTED` is returned from allocator when no candidate remains.
+
+## Lease lifecycle summary
+
+- Creation/upsert: `StartLease` writes or updates lease entries with repo/worktree/service identity, suffix, derived port, pid, and timestamps.
+- Heartbeat: `Heartbeat` refreshes `last_heartbeat_at` and `lease_expires_at` and keeps worktree status active.
+- Stale detection: stale when `lease_expires_at <= now`, heartbeat age exceeds `30s`, or PID liveness check fails.
+- Cooldown transition on last-service stop: `StopLease` marks lease inactive and sets worktree `hold_until = now + 5m` when no active leases remain for that worktree.
+
+## Invariant tests and outcomes
+
+- Coverage file: `apps/portalmap/internal/allocator/manager_test.go`.
+- Covered invariants:
+  - global uniqueness across repos/worktrees (`TestGlobalPrefixUniquenessAcrossRepos`)
+  - active-prefix reuse (`TestActiveWorktreeReusesPrefixForAdditionalServices`)
+  - cooldown reclaim and post-expiry reuse (`TestCooldownReclaimAndExpiry`)
+  - deterministic exhaustion code (`TestPrefixPoolExhaustionReturnsStableCode`)
+  - stale cleanup correctness with cooldown transition (`TestStaleLeaseCleanupTransitionsToCooldown`)
+  - heartbeat extension before expiry (`TestHeartbeatExtendsLeaseBeforeExpiry`)
+- Outcomes: all pass under `go test ./...`, `go test -race ./...`, and targeted `go test ./internal/... -run 'Alloc|Lease|Cooldown|Exhaust'`.
+
+## Path-scope compliance
+
+- Compliance status: PASS.
+- `git diff --name-only origin/main...HEAD` includes only allowed paths:
+  - `apps/portalmap/internal/allocator/*`
+  - `plans/26030102-portalmap-worktree-port-orchestration/*`
+
 ## Integrator residual risks addressed
 
 1. Allocator/lease lifecycle pending
