@@ -44,6 +44,49 @@ func TestParseArgsRunWithLongSuffixFlag(t *testing.T) {
 	}
 }
 
+func TestParseArgsRunCommandAlias(t *testing.T) {
+	invocation, err := ParseArgs([]string{"run", "-s", "12", "--", "npm", "run", "dev"})
+	if err != nil {
+		t.Fatalf("parse: %v", err)
+	}
+	if invocation.Command != CommandRun {
+		t.Fatalf("expected run command, got %q", invocation.Command)
+	}
+	if invocation.Run == nil || invocation.Run.SuffixFlag == nil || *invocation.Run.SuffixFlag != "12" {
+		t.Fatalf("unexpected run payload: %#v", invocation.Run)
+	}
+}
+
+func TestParseArgsRunFlagsAndChildTokenPreservation(t *testing.T) {
+	invocation, err := ParseArgs([]string{"--suffix=01", "--repo-root", "/tmp/repo", "--no-retry", "--verbose", "--", "cmd", "--flag", "value", "--"})
+	if err != nil {
+		t.Fatalf("parse: %v", err)
+	}
+	if invocation.Run == nil {
+		t.Fatal("expected run payload")
+	}
+	if invocation.Run.RepoRoot != "/tmp/repo" {
+		t.Fatalf("unexpected repo root: %q", invocation.Run.RepoRoot)
+	}
+	if !invocation.Run.NoRetry {
+		t.Fatal("expected --no-retry to be set")
+	}
+	if !invocation.Options.Verbose {
+		t.Fatal("expected --verbose to be set")
+	}
+	expected := []string{"cmd", "--flag", "value", "--"}
+	if !reflect.DeepEqual(invocation.Run.Child, expected) {
+		t.Fatalf("expected child args %v, got %v", expected, invocation.Run.Child)
+	}
+}
+
+func TestParseArgsRunRejectsConflictingSuffixFlags(t *testing.T) {
+	_, err := ParseArgs([]string{"-s", "01", "--suffix", "02", "--", "npm", "run", "dev"})
+	if err == nil {
+		t.Fatal("expected parse error")
+	}
+}
+
 func TestParseArgsSubcommands(t *testing.T) {
 	tests := []struct {
 		name     string

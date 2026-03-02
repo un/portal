@@ -21,11 +21,14 @@ type Invocation struct {
 
 type CommonOptions struct {
 	JSON      bool
+	Verbose   bool
 	StateFile string
 }
 
 type RunInvocation struct {
 	SuffixFlag *string
+	RepoRoot   string
+	NoRetry    bool
 	Child      []string
 }
 

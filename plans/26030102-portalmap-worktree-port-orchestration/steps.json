@@ -412,7 +412,7 @@
         "Malformed invocations fail with help",
         "Child args preserve original tokens"
       ],
-      "completed": false
+      "completed": true
     },
     {
       "serial": 29,
@@ -423,7 +423,7 @@
         "Worktree support is validated",
         "Non-git errors are actionable"
       ],
-      "completed": false
+      "completed": true
     },
     {
       "serial": 30,
@@ -434,7 +434,7 @@
         "Root package context is captured",
         "Missing package name fails fast"
       ],
-      "completed": false
+      "completed": true
     },
     {
       "serial": 31,
@@ -445,7 +445,7 @@
         "Conflicts are clearly reported",
         "Unresolved suffix returns stable code"
       ],
-      "completed": false
+      "completed": true
     },
     {
       "serial": 32,
@@ -456,7 +456,7 @@
         "Lease includes prelaunch metadata",
         "Concurrent starts stay consistent"
       ],
-      "completed": false
+      "completed": true
     },
     {
       "serial": 33,
@@ -467,7 +467,7 @@
         "Signal forwarding is correct",
         "Exit codes remain transparent"
       ],
-      "completed": false
+      "completed": true
     },
     {
       "serial": 34,
@@ -478,7 +478,7 @@
         "Retry count is bounded",
         "Final failure includes attempt diagnostics"
       ],
-      "completed": false
+      "completed": true
     },
     {
       "serial": 35,
@@ -489,7 +489,7 @@
         "Lease closes on signal exit",
         "Cooldown transition occurs when appropriate"
       ],
-      "completed": false
+      "completed": true
     },
     {
       "serial": 36,
@@ -500,7 +500,7 @@
         "Failure path test passes",
         "Cooldown reclaim path passes"
       ],
-      "completed": false
+      "completed": true
     },
     {
       "serial": 37,

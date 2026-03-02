@@ -2,12 +2,9 @@ package cli
 
 import (
 	"encoding/json"
-	"errors"
 	"fmt"
 	"io"
-	"os"
 
-	"github.com/un/portal/apps/portalmap/internal/config"
 	"github.com/un/portal/apps/portalmap/internal/state"
 )
 
@@ -24,27 +21,7 @@ func Run(args []string, stdout io.Writer, stderr io.Writer) int {
 		printHelp(stdout)
 		return 0
 	case CommandRun:
-		cwd, err := os.Getwd()
-		if err != nil {
-			WriteError(stderr, NewCodedError(CodeUsage, "failed to resolve working directory", err))
-			return 1
-		}
-
-		resolution, err := config.ResolveSuffix(cwd, invocation.Run.SuffixFlag)
-		if err != nil {
-			switch {
-			case errors.Is(err, config.ErrSuffixUnresolved):
-				WriteError(stderr, NewCodedError(CodeSuffixUnresolved, "suffix is required via --suffix, package.json, or portalmap.config.json", err))
-			case errors.Is(err, config.ErrConfigNotFound):
-				WriteError(stderr, NewCodedError(CodeConfigNotFound, "portalmap.config.json was not found at repository root", err))
-			default:
-				WriteError(stderr, NewCodedError(CodeUsage, "failed to resolve suffix", err))
-			}
-			return 1
-		}
-
-		fmt.Fprintf(stdout, "portalmap run scaffold ready (suffix=%02d source=%s child=%v)\n", resolution.Suffix, resolution.Source, invocation.Run.Child)
-		return 0
+		return executeRun(invocation, stdout, stderr, defaultRunDeps())
 	case CommandStatus:
 		paths, err := state.ResolvePaths(invocation.Options.StateFile)
 		if err != nil {
@@ -134,6 +111,7 @@ func printHelp(w io.Writer) {
 	fmt.Fprintln(w, "Usage:")
 	fmt.Fprintln(w, "  portalmap -s 00 -- <command ...>")
 	fmt.Fprintln(w, "  portalmap --suffix 00 -- <command ...>")
+	fmt.Fprintln(w, "  portalmap run -s 00 -- <command ...>")
 	fmt.Fprintln(w, "  portalmap status")
 	fmt.Fprintln(w, "  portalmap doctor")
 	fmt.Fprintln(w, "  portalmap nav")

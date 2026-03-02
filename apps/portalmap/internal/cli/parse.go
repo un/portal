@@ -22,6 +22,8 @@ func ParseArgs(args []string) (Invocation, error) {
 		return parseSingleton(CommandNav, args[1:])
 	case "gc":
 		return parseGCArgs(args[1:])
+	case "run":
+		return parseRunArgs(args[1:])
 	default:
 		return parseRunArgs(args)
 	}
@@ -38,6 +40,7 @@ func parseSingleton(command CommandKind, args []string) (Invocation, error) {
 func parseRunArgs(args []string) (Invocation, error) {
 	var suffixFlag *string
 	options := CommonOptions{}
+	run := &RunInvocation{}
 	separator := -1
 
 	for i := 0; i < len(args); i++ {
@@ -54,13 +57,31 @@ func parseRunArgs(args []string) (Invocation, error) {
 				return Invocation{}, NewCodedError(CodeUsage, "suffix flag requires a value", nil)
 			}
 			value := args[i+1]
+			if suffixFlag != nil && *suffixFlag != value {
+				return Invocation{}, NewCodedError(CodeUsage, "multiple conflicting suffix flags were provided", nil)
+			}
 			suffixFlag = &value
 			i++
 		case strings.HasPrefix(token, "--suffix="):
 			value := strings.TrimPrefix(token, "--suffix=")
+			if suffixFlag != nil && *suffixFlag != value {
+				return Invocation{}, NewCodedError(CodeUsage, "multiple conflicting suffix flags were provided", nil)
+			}
 			suffixFlag = &value
 		case token == "--json":
 			options.JSON = true
+		case token == "--verbose":
+			options.Verbose = true
+		case token == "--repo-root":
+			if i+1 >= len(args) {
+				return Invocation{}, NewCodedError(CodeUsage, "--repo-root requires a value", nil)
+			}
+			run.RepoRoot = args[i+1]
+			i++
+		case strings.HasPrefix(token, "--repo-root="):
+			run.RepoRoot = strings.TrimPrefix(token, "--repo-root=")
+		case token == "--no-retry":
+			run.NoRetry = true
 		case token == "--state-file":
 			if i+1 >= len(args) {
 				return Invocation{}, NewCodedError(CodeUsage, "--state-file requires a value", nil)
@@ -84,14 +105,13 @@ func parseRunArgs(args []string) (Invocation, error) {
 	if len(child) == 0 {
 		return Invocation{}, NewCodedError(CodeUsage, "missing child command after --", nil)
 	}
+	run.SuffixFlag = suffixFlag
+	run.Child = child
 
 	return Invocation{
 		Command: CommandRun,
 		Options: options,
-		Run: &RunInvocation{
-			SuffixFlag: suffixFlag,
-			Child:      child,
-		},
+		Run:     run,
 	}, nil
 }
 
@@ -116,6 +136,8 @@ func parseGCArgs(args []string) (Invocation, error) {
 		switch {
 		case token == "--json":
 			options.JSON = true
+		case token == "--verbose":
+			options.Verbose = true
 		case token == "--repair":
 			gc.Repair = true
 		case token == "--dry-run":
@@ -147,6 +169,8 @@ func parseCommonOptions(args []string) (CommonOptions, error) {
 		switch {
 		case token == "--json":
 			options.JSON = true
+		case token == "--verbose":
+			options.Verbose = true
 		case token == "--state-file":
 			if i+1 >= len(args) {
 				return CommonOptions{}, NewCodedError(CodeUsage, "--state-file requires a value", nil)

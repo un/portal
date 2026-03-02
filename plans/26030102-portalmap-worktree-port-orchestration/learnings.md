@@ -8,6 +8,14 @@ Use this shared file for learnings that impact more than one track.
 
 Template:
 
+## 2026-03-02 - Run wrapper must own lease lifecycle across retries and signals
+
+- Agent/Track: cli-runtime
+- Context: M4 closed M3 residual risks by wiring allocator lifecycle into `portalmap run` with bind-failure retries and signal forwarding.
+- Learning: treat each child launch attempt as a full lease lifecycle (`StartLease` -> heartbeat loop -> `StopLease`) and always stop the active lease before retrying or returning; this prevents leaked active leases and keeps cooldown reclaim deterministic.
+- Action taken: implemented runtime orchestration in `apps/portalmap/internal/cli/run_wrapper.go`, added repo/package/suffix discovery hardening in `apps/portalmap/internal/config/*.go`, and validated invariants with integration tests in `apps/portalmap/internal/cli/run_integration_test.go`.
+- Follow-up: M5 should continue using stable CLI code mapping (`SUFFIX_UNRESOLVED`, `SUFFIX_COLLISION`, `STATE_LOCK_TIMEOUT`, `STATE_CORRUPT`, `PREFIX_POOL_EXHAUSTED`, `CHILD_BIND_FAILED`) for nav-related command paths.
+
 ## 2026-03-02 - Lease lifecycle relies on writer-driven cleanup with injected clock
 
 - Agent/Track: allocator-leases
