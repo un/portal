@@ -1,6 +1,7 @@
 # Local Learnings: cli-runtime
 
 Track scope: command parsing, process launch model, retries, and child lifecycle handling.
+Code-write scope: only `apps/portalmap/**`, optional `packages/portalmap-npm/**`, and this plan folder.
 
 Prepend new entries at the top.
 

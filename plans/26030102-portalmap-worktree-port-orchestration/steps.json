@@ -1,5 +1,21 @@
 {
   "plan": "26030102-portalmap-worktree-port-orchestration",
+  "execution_constraints": {
+    "runtime_language": "go",
+    "allowed_write_paths": [
+      "apps/portalmap/**",
+      "packages/portalmap-npm/**",
+      "plans/26030102-portalmap-worktree-port-orchestration/**"
+    ],
+    "disallowed_write_paths": [
+      "apps/agent-cli/**",
+      "apps/relay/**",
+      "apps/web/**",
+      "packages/control-backend/**",
+      "packages/protocol/**"
+    ],
+    "exception_policy": "Require explicit owner sign-off before touching disallowed paths"
+  },
   "milestones": [
     {
       "id": "M1",
@@ -92,9 +108,10 @@
     {
       "serial": 1,
       "name": "Lock product decisions",
-      "description": "Record final decisions from stakeholder discussion including command name, config filename, state storage strategy, navigator behavior, and cooldown duration.",
+      "description": "Record final decisions from stakeholder discussion including Go as runtime language, command name, config filename, state storage strategy, navigator behavior, and cooldown duration.",
       "success_factors": [
         "Decision list is complete",
+        "Language and repo-boundary constraints are explicit",
         "No unresolved behavior questions remain",
         "Main plan references locked decisions"
       ],
@@ -785,20 +802,20 @@
     {
       "serial": 64,
       "name": "Create package scaffold",
-      "description": "Create publishable package directory, package.json metadata, and CLI bin wiring for portalmap.",
+      "description": "Create standalone Go module scaffold for portalmap CLI under apps/portalmap and optional npm wrapper scaffold under packages/portalmap-npm.",
       "success_factors": [
-        "Package metadata is complete",
-        "Bin points to executable entry",
-        "Workspace wiring is valid"
+        "Go module metadata is complete",
+        "CLI entrypoint compiles as Go binary",
+        "Optional npm wrapper layout is valid"
       ],
       "completed": false
     },
     {
       "serial": 65,
       "name": "Add build and test scripts",
-      "description": "Add package scripts for typecheck, unit tests, integration tests, and build artifacts required for npm publish.",
+      "description": "Add Go build and test scripts for unit and integration suites and add wrapper packaging scripts required for npm distribution.",
       "success_factors": [
-        "Scripts run on clean checkout",
+        "Go build and test scripts run on clean checkout",
         "CI-friendly command set exists",
         "Build outputs are deterministic"
       ],
@@ -862,8 +879,9 @@
     {
       "serial": 71,
       "name": "Perform publish dry run",
-      "description": "Run npm pack and local install smoke test to validate package integrity and bin usability before release.",
+      "description": "Run Go binary build plus npm pack and local install smoke test to validate package integrity and bin usability before release.",
       "success_factors": [
+        "Go binary build succeeds",
         "Package tarball installs cleanly",
         "Bin command works after install",
         "No missing files in publish artifact"

@@ -4,6 +4,16 @@
 
 This file translates milestones into concrete engineering slices and ownership expectations for parallel sub-agent work.
 
+Global implementation constraints:
+
+- Core runtime code must be written in Go.
+- Product code changes are isolated to new portalmap surfaces only.
+- Allowed code-write paths:
+  - `apps/portalmap/**`
+  - `packages/portalmap-npm/**` (distribution wrapper only)
+  - `plans/26030102-portalmap-worktree-port-orchestration/**`
+- Existing repo code outside those paths is read-only for this project unless explicit owner approval is recorded.
+
 ## Phase 1: Contract Lock (`M1`)
 
 Owner track: `architecture-contracts`
@@ -29,6 +39,7 @@ Outputs:
 - deterministic state reader/writer
 - schema validation and migration stub
 - backup and repair command skeleton
+- all outputs implemented as Go packages
 
 Gate:
 
@@ -59,6 +70,7 @@ Outputs:
 - identity and suffix resolution
 - child launch, signal forwarding, exit code mirroring
 - bind-failure retry logic
+- all command and process lifecycle logic implemented in Go
 
 Gate:
 
@@ -113,6 +125,7 @@ Owner track: `testing-release`
 Outputs:
 
 - npm packaging readiness
+- Go module release readiness
 - API docs and migration docs
 - release checklist and acceptance evidence
 

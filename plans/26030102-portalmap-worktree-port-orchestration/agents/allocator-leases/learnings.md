@@ -1,6 +1,7 @@
 # Local Learnings: allocator-leases
 
 Track scope: prefix allocation, active lease lifecycle, stale cleanup, and cooldown behavior.
+Code-write scope: only `apps/portalmap/**`, optional `packages/portalmap-npm/**`, and this plan folder.
 
 Prepend new entries at the top.
 

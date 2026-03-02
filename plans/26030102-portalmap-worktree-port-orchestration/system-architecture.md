@@ -4,6 +4,13 @@
 
 Define the end-to-end architecture for `@un/portalmap` so each implementation track can build in parallel without contract drift.
 
+## Language and Repository Boundaries
+
+- All runtime implementation code is written in Go.
+- Go module target path: `apps/portalmap`.
+- Optional npm distribution wrapper path: `packages/portalmap-npm`.
+- For this initiative, existing non-portalmap product code is not modified.
+
 ## Component Map
 
 - `cli/`:

@@ -2,6 +2,10 @@
 
 ## Test Layers
 
+Implementation-language expectation:
+
+- Runtime tests execute against Go packages in `apps/portalmap/**`.
+
 ## 1) Unit
 
 - suffix parsing and validation
@@ -68,10 +72,12 @@
 - deterministic test fixtures in temporary directories
 - use process orchestration harness for spawn/kill/restart scenarios
 - collect logs for every failed concurrency test
+- include `go test` command set as authoritative runtime validation
 
 ## Release Evidence Checklist
 
 - all milestone steps marked complete in `steps.json`
 - docs updated with final CLI and config examples
+- successful `go test ./...` in `apps/portalmap`
 - successful local pack and install in clean sample repo
 - final regression suite pass transcript attached

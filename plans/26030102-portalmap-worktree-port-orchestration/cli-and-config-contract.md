@@ -2,6 +2,11 @@
 
 ## CLI Command Surface
 
+Implementation note:
+
+- CLI is implemented in Go and compiled to `portalmap` binary.
+- npm package `@un/portalmap` distributes this binary and exposes the same command surface.
+
 - `portalmap -s <suffix> -- <command ...>`
 - `portalmap --suffix <suffix> -- <command ...>`
 - `portalmap status`

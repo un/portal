@@ -2,6 +2,16 @@
 
 Use this folder to run sub-agents in parallel for this plan.
 
+Execution constraints for all tracks:
+
+- Runtime implementation language is Go.
+- Do not modify existing app/package code elsewhere in the repo.
+- Allowed code-write paths only:
+  - `apps/portalmap/**` (new Go CLI module)
+  - `packages/portalmap-npm/**` (optional npm distribution wrapper)
+  - `plans/26030102-portalmap-worktree-port-orchestration/**` (plan docs and artifacts)
+- If a step appears to require touching any other path, stop and record a blocker in shared learnings before proceeding.
+
 Before starting work, each agent should read:
 
 - Shared learnings: `../learnings.md`

@@ -1,6 +1,7 @@
 # Local Learnings: testing-release
 
 Track scope: test matrix execution, packaging validation, docs quality gates, and release readiness evidence.
+Code-write scope: only `apps/portalmap/**`, optional `packages/portalmap-npm/**`, and this plan folder.
 
 Prepend new entries at the top.
 

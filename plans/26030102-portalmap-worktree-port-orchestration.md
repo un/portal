@@ -2,7 +2,7 @@
 
 ## Objective
 
-Design and implement a publishable npm package named `@un/portalmap` that gives deterministic, worktree-safe local ports for monorepo development.
+Design and implement a Go-based `portalmap` CLI that gives deterministic, worktree-safe local ports for monorepo development, and publish it to npm as `@un/portalmap` distribution.
 
 The package must prevent accidental cross-worktree service wiring while remaining simple to adopt in app scripts.
 
@@ -25,6 +25,9 @@ We need deterministic, per-worktree prefixes with stable per-service suffixes.
 - CLI and package name:
   - npm package: `@un/portalmap`
   - binary command: `portalmap`
+- Implementation language and packaging:
+  - runtime and core logic are written in Go
+  - npm package distributes and launches the Go binary
 - Root config file name: `portalmap.config.json` in monorepo root.
 - Per-app config is also allowed in app `package.json`.
 - No database. Runtime registry is file-based JSON with lock-safe writes.
@@ -53,7 +56,8 @@ We need deterministic, per-worktree prefixes with stable per-service suffixes.
 
 ### In Scope
 
-- New standalone package under monorepo packages.
+- New standalone Go module under `apps/portalmap`.
+- Optional npm wrapper package used only for distribution and bin entrypoint.
 - CLI runtime wrapper for dev commands.
 - Global state and locking subsystem.
 - Prefix allocator, service lease handling, stale cleanup, cooldown handling.
@@ -70,6 +74,12 @@ We need deterministic, per-worktree prefixes with stable per-service suffixes.
 - IDE plugins.
 
 ## High-Level Architecture
+
+- Go core:
+  - compile `portalmap` as a standalone Go CLI
+  - keep parser, allocator, state engine, navigator, and env injection in Go packages
+- npm distribution:
+  - package wraps Go binary for npm install and `portalmap` bin execution
 
 - `portalmap run` path:
   - discover repo/worktree/service identity
@@ -96,6 +106,7 @@ Detailed contracts are split into discussion files in this plan folder:
 - `navigator-alias-http-contract.md`
 - `env-injection-contract.md`
 - `failure-modes-and-recovery.md`
+- `language-and-repo-boundaries.md`
 - `implementation-phasing-and-ownership.md`
 - `test-matrix-and-acceptance.md`
 
@@ -130,10 +141,18 @@ Detailed contracts are split into discussion files in this plan folder:
   - copy cross-track learnings to shared learnings
 - Do not change locked product decisions without explicit owner sign-off.
 - If a step discovers a contract gap, document it in a new discussion file and link it from shared learnings.
+- Code language rule:
+  - implement product runtime code in Go only
+- Repository isolation rule:
+  - do not modify existing product surfaces outside portalmap scope
+  - allowed code paths are limited to new portalmap directories and this plan folder
+  - if a tooling exception is needed (for example wiring a workspace entry), document and request explicit owner approval first
 
 ## Deliverables
 
 - Publishable package source and npm metadata.
+- Go CLI source code for all runtime features.
+- npm distribution wrapper for Go binary packaging.
 - Locked config and state contracts.
 - Implemented `portalmap` CLI subcommands and runtime wrapper.
 - Implemented dynamic navigator alias server.
