@@ -2,6 +2,7 @@ package allocator
 
 import (
 	"fmt"
+	"syscall"
 	"time"
 
 	"github.com/un/portal/apps/portalmap/internal/identity"
@@ -49,11 +50,25 @@ type StartResult struct {
 	Source     AllocationSource
 }
 
+type HeartbeatRequest struct {
+	RepoID             string
+	WorktreeID         string
+	ServicePackageName string
+	ServiceKey         string
+	PID                int
+	PIDStartHint       time.Time
+}
+
+type HeartbeatResult struct {
+	ServiceKey     string
+	LeaseExpiresAt time.Time
+}
+
 func NewManager(store *state.Store) *Manager {
 	return &Manager{
 		Store:    store,
 		Now:      time.Now,
-		PIDAlive: alwaysAlive,
+		PIDAlive: processAlive,
 	}
 }
 
@@ -171,6 +186,68 @@ func (m *Manager) StartLease(req StartRequest) (StartResult, error) {
 	return result, nil
 }
 
+func (m *Manager) Heartbeat(req HeartbeatRequest) (HeartbeatResult, error) {
+	if m == nil || m.Store == nil {
+		return HeartbeatResult{}, fmt.Errorf("allocator manager is not configured")
+	}
+	if req.RepoID == "" {
+		return HeartbeatResult{}, fmt.Errorf("repo_id is required")
+	}
+	serviceKey := req.ServiceKey
+	if serviceKey == "" {
+		if req.WorktreeID == "" || req.ServicePackageName == "" {
+			return HeartbeatResult{}, fmt.Errorf("service_key or worktree_id + service package name is required")
+		}
+		serviceKey = identity.ServiceKey(req.WorktreeID, req.ServicePackageName)
+	}
+
+	now := m.now().UTC()
+	result := HeartbeatResult{}
+	_, err := m.Store.Mutate(func(snapshot state.Snapshot) (state.Snapshot, error) {
+		cleaned, _ := cleanupSnapshot(snapshot, now, m.pidAlive())
+		snapshot = cleaned
+
+		repo, ok := snapshot.Repos[req.RepoID]
+		if !ok {
+			return snapshot, NewCodedError(CodeInvariantViolation, fmt.Sprintf("repo %q not found for heartbeat", req.RepoID), nil)
+		}
+		lease, ok := repo.Services[serviceKey]
+		if !ok || lease.LeaseStatus != LeaseStatusActive {
+			return snapshot, NewCodedError(CodeInvariantViolation, fmt.Sprintf("active lease %q not found for heartbeat", serviceKey), nil)
+		}
+
+		lease.LastHeartbeatAt = now
+		lease.LeaseExpiresAt = now.Add(LeaseExpiryThreshold)
+		if req.PID > 0 {
+			lease.PID = req.PID
+		}
+		if !req.PIDStartHint.IsZero() {
+			lease.PIDStartHint = req.PIDStartHint.UTC()
+		}
+		repo.Services[serviceKey] = lease
+
+		if worktree, exists := repo.Worktrees[lease.WorktreeID]; exists {
+			worktree.Status = WorktreeStatusActive
+			worktree.HoldUntil = nil
+			worktree.UpdatedAt = now
+			repo.Worktrees[lease.WorktreeID] = worktree
+		}
+
+		snapshot.Repos[req.RepoID] = repo
+		snapshot.UpdatedAt = now
+
+		result = HeartbeatResult{
+			ServiceKey:     serviceKey,
+			LeaseExpiresAt: lease.LeaseExpiresAt,
+		}
+		return snapshot, nil
+	})
+	if err != nil {
+		return HeartbeatResult{}, err
+	}
+	return result, nil
+}
+
 func cleanupSnapshot(snapshot state.Snapshot, now time.Time, pidAlive func(int, time.Time) bool) (state.Snapshot, CleanupResult) {
 	if snapshot.Repos == nil {
 		snapshot.Repos = map[string]state.RepoState{}
@@ -255,6 +332,17 @@ func leaseIsStale(lease state.ServiceLease, now time.Time, pidAlive func(int, ti
 
 func alwaysAlive(int, time.Time) bool {
 	return true
+}
+
+func processAlive(pid int, _ time.Time) bool {
+	if pid <= 0 {
+		return false
+	}
+	err := syscall.Kill(pid, 0)
+	if err == nil {
+		return true
+	}
+	return err == syscall.EPERM
 }
 
 func choosePrefixForStart(snapshot state.Snapshot, repoID string, worktreeID string, now time.Time) (int, AllocationSource, error) {
