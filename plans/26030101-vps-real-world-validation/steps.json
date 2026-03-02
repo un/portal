@@ -1,0 +1,890 @@
+{
+  "plan": "26030101-vps-real-world-validation",
+  "milestones": [
+    {
+      "id": "M1",
+      "name": "Topology and validation charter",
+      "step_range": [1, 9],
+      "depends_on": []
+    },
+    {
+      "id": "M2",
+      "name": "VPS provisioning and hardening",
+      "step_range": [10, 18],
+      "depends_on": ["M1"]
+    },
+    {
+      "id": "M3",
+      "name": "Code sync and deployment workflow",
+      "step_range": [19, 27],
+      "depends_on": ["M1", "M2"]
+    },
+    {
+      "id": "M4",
+      "name": "Remote workload stack",
+      "step_range": [28, 36],
+      "depends_on": ["M2", "M3"]
+    },
+    {
+      "id": "M5",
+      "name": "Relay host production-like wiring",
+      "step_range": [37, 45],
+      "depends_on": ["M2", "M3", "M4"]
+    },
+    {
+      "id": "M6",
+      "name": "End-to-end functional and soak validation",
+      "step_range": [46, 54],
+      "depends_on": ["M4", "M5"]
+    },
+    {
+      "id": "M7",
+      "name": "Observability and operations hardening",
+      "step_range": [55, 63],
+      "depends_on": ["M5", "M6"]
+    },
+    {
+      "id": "M8",
+      "name": "Bug loop and release sign-off",
+      "step_range": [64, 72],
+      "depends_on": ["M7"]
+    }
+  ],
+  "agent_tracks": [
+    {
+      "id": "topology-security",
+      "milestones": ["M1"],
+      "local_learnings": "plans/26030101-vps-real-world-validation/agents/topology-security/learnings.md"
+    },
+    {
+      "id": "provisioning-automation",
+      "milestones": ["M2"],
+      "local_learnings": "plans/26030101-vps-real-world-validation/agents/provisioning-automation/learnings.md"
+    },
+    {
+      "id": "deployment-sync",
+      "milestones": ["M3"],
+      "local_learnings": "plans/26030101-vps-real-world-validation/agents/deployment-sync/learnings.md"
+    },
+    {
+      "id": "remote-workload",
+      "milestones": ["M4"],
+      "local_learnings": "plans/26030101-vps-real-world-validation/agents/remote-workload/learnings.md"
+    },
+    {
+      "id": "relay-runtime",
+      "milestones": ["M5"],
+      "local_learnings": "plans/26030101-vps-real-world-validation/agents/relay-runtime/learnings.md"
+    },
+    {
+      "id": "e2e-qa",
+      "milestones": ["M6"],
+      "local_learnings": "plans/26030101-vps-real-world-validation/agents/e2e-qa/learnings.md"
+    },
+    {
+      "id": "observability-ops",
+      "milestones": ["M7"],
+      "local_learnings": "plans/26030101-vps-real-world-validation/agents/observability-ops/learnings.md"
+    },
+    {
+      "id": "bug-triage",
+      "milestones": ["M8"],
+      "local_learnings": "plans/26030101-vps-real-world-validation/agents/bug-triage/learnings.md"
+    }
+  ],
+  "shared_learnings": "plans/26030101-vps-real-world-validation/learnings.md",
+  "steps": [
+    {
+      "serial": 1,
+      "name": "Lock validation objectives",
+      "description": "Write measurable success criteria for tunnel, app site, and database validation in VPS topology.",
+      "success_factors": [
+        "Objectives are measurable",
+        "Criteria cover tunnel app and db paths",
+        "Pass and fail conditions are explicit"
+      ],
+      "completed": false
+    },
+    {
+      "serial": 2,
+      "name": "Define host role boundaries",
+      "description": "Document exact responsibilities for local client, relay VPS, and remote VPS so ownership stays clear during testing.",
+      "success_factors": [
+        "Each host has non-overlapping role",
+        "Ownership per role is assigned",
+        "Boundary document is shared"
+      ],
+      "completed": false
+    },
+    {
+      "serial": 3,
+      "name": "Define network and DNS map",
+      "description": "Create a network map with hostnames, IPs, and expected traffic directions for relay, remote apps, and local client.",
+      "success_factors": [
+        "All endpoints are listed",
+        "Traffic paths are documented",
+        "DNS or static host mapping is clear"
+      ],
+      "completed": false
+    },
+    {
+      "serial": 4,
+      "name": "Define firewall policy",
+      "description": "Specify ingress and egress rules for both VPS hosts including SSH, relay, metrics, and restricted internal services.",
+      "success_factors": [
+        "Least-privilege rules are applied",
+        "Public ports are intentionally limited",
+        "Policy can be audited quickly"
+      ],
+      "completed": false
+    },
+    {
+      "serial": 5,
+      "name": "Define secret handling model",
+      "description": "Document where secrets live, how they are injected, and how rotation and redaction are handled across hosts.",
+      "success_factors": [
+        "Secret sources are identified",
+        "Rotation path is defined",
+        "Log redaction policy is explicit"
+      ],
+      "completed": false
+    },
+    {
+      "serial": 6,
+      "name": "Create environment variable matrix",
+      "description": "Compile required and optional environment variables per host and per service with example templates.",
+      "success_factors": [
+        "Matrix includes all services",
+        "Required vs optional variables are separated",
+        "Template files are referenced"
+      ],
+      "completed": false
+    },
+    {
+      "serial": 7,
+      "name": "Define end-to-end test matrix",
+      "description": "List tests by layer (functional reliability perf security) and map each test to host responsibilities.",
+      "success_factors": [
+        "Matrix covers all key layers",
+        "Each test has owner and command",
+        "Entry and exit criteria are defined"
+      ],
+      "completed": false
+    },
+    {
+      "serial": 8,
+      "name": "Define evidence retention standard",
+      "description": "Specify artifact structure, naming, and retention window for logs metrics traces and test outputs.",
+      "success_factors": [
+        "Artifact naming is deterministic",
+        "Retention policy is explicit",
+        "Evidence can be linked to run id"
+      ],
+      "completed": false
+    },
+    {
+      "serial": 9,
+      "name": "Freeze milestone dependency map",
+      "description": "Lock milestone sequencing and ownership for sub-agent execution so no critical dependency is skipped.",
+      "success_factors": [
+        "Dependency edges are clear",
+        "Owners are assigned",
+        "Parallelism boundaries are documented"
+      ],
+      "completed": false
+    },
+    {
+      "serial": 10,
+      "name": "Select VPS sizing and regions",
+      "description": "Pick provider regions and machine sizes that support realistic testing load for relay and remote workloads.",
+      "success_factors": [
+        "Sizing supports target load",
+        "Region selection is justified",
+        "Cost constraints are captured"
+      ],
+      "completed": false
+    },
+    {
+      "serial": 11,
+      "name": "Provision relay VPS",
+      "description": "Create relay host with baseline OS image and register host metadata for automation scripts.",
+      "success_factors": [
+        "Relay host is reachable",
+        "Host metadata is stored",
+        "OS baseline is consistent"
+      ],
+      "completed": false
+    },
+    {
+      "serial": 12,
+      "name": "Provision remote workload VPS",
+      "description": "Create remote host with baseline OS image and prepare it for multi-app and database workloads.",
+      "success_factors": [
+        "Remote host is reachable",
+        "Host metadata is stored",
+        "Capacity matches app and db needs"
+      ],
+      "completed": false
+    },
+    {
+      "serial": 13,
+      "name": "Harden SSH and user model",
+      "description": "Apply SSH key auth only, disable password login, and configure least-privilege service users.",
+      "success_factors": [
+        "Password auth is disabled",
+        "Service users are non-root",
+        "Admin access remains recoverable"
+      ],
+      "completed": false
+    },
+    {
+      "serial": 14,
+      "name": "Apply host firewall rules",
+      "description": "Implement firewall rules per host role and validate expected open and blocked ports.",
+      "success_factors": [
+        "Only required ports are open",
+        "Blocked ports fail as expected",
+        "Rules survive reboot"
+      ],
+      "completed": false
+    },
+    {
+      "serial": 15,
+      "name": "Install runtime dependencies",
+      "description": "Install and pin required tooling (Go Node pnpm Docker system tools) with reproducible version checks.",
+      "success_factors": [
+        "Tool versions are pinned",
+        "Install scripts are repeatable",
+        "Version check command passes"
+      ],
+      "completed": false
+    },
+    {
+      "serial": 16,
+      "name": "Configure clock and NTP health",
+      "description": "Enable time sync on both hosts and add drift checks to avoid replay and cert timing issues.",
+      "success_factors": [
+        "NTP is enabled on both hosts",
+        "Drift checks are scripted",
+        "Alert threshold is defined"
+      ],
+      "completed": false
+    },
+    {
+      "serial": 17,
+      "name": "Create idempotent bootstrap scripts",
+      "description": "Add bootstrap scripts for both VPSs that can run repeatedly without corrupting setup state.",
+      "success_factors": [
+        "Scripts are idempotent",
+        "Partial reruns recover safely",
+        "Bootstrap logs are captured"
+      ],
+      "completed": false
+    },
+    {
+      "serial": 18,
+      "name": "Validate bootstrap from clean images",
+      "description": "Run bootstrap on fresh hosts and prove both VPSs reach expected baseline without manual edits.",
+      "success_factors": [
+        "Fresh host setup succeeds",
+        "Manual steps are eliminated",
+        "Baseline checklist passes"
+      ],
+      "completed": false
+    },
+    {
+      "serial": 19,
+      "name": "Lock code sync strategy",
+      "description": "Define primary git-based sync and secondary rsync hotfix path with security and audit controls.",
+      "success_factors": [
+        "Primary and fallback paths are clear",
+        "Access model is least-privilege",
+        "Sync choice is documented"
+      ],
+      "completed": false
+    },
+    {
+      "serial": 20,
+      "name": "Configure deploy key access",
+      "description": "Set up read-only deploy keys and repository access controls for relay and remote host pull operations.",
+      "success_factors": [
+        "Hosts can pull required repos",
+        "Keys are scoped and auditable",
+        "No write access is granted"
+      ],
+      "completed": false
+    },
+    {
+      "serial": 21,
+      "name": "Implement relay sync script",
+      "description": "Create relay host sync script to clone update and checkout pinned commit refs reliably.",
+      "success_factors": [
+        "Script supports fresh and update mode",
+        "Pinned commit checkout works",
+        "Failures are actionable"
+      ],
+      "completed": false
+    },
+    {
+      "serial": 22,
+      "name": "Implement remote sync script",
+      "description": "Create remote host sync script to clone update and checkout pinned commit refs for workload repository.",
+      "success_factors": [
+        "Script supports fresh and update mode",
+        "Pinned commit checkout works",
+        "Failures are actionable"
+      ],
+      "completed": false
+    },
+    {
+      "serial": 23,
+      "name": "Build deploy script with commit pin",
+      "description": "Add deployment script that builds artifacts from a specified commit and records build metadata.",
+      "success_factors": [
+        "Deploy accepts explicit commit sha",
+        "Build metadata is recorded",
+        "Re-deploying same commit is deterministic"
+      ],
+      "completed": false
+    },
+    {
+      "serial": 24,
+      "name": "Create release manifest format",
+      "description": "Define machine-readable release manifest containing host commit config fingerprint and artifact versions.",
+      "success_factors": [
+        "Manifest schema is versioned",
+        "Manifest generated every deploy",
+        "Manifest links to evidence artifacts"
+      ],
+      "completed": false
+    },
+    {
+      "serial": 25,
+      "name": "Implement rollback script",
+      "description": "Create rollback script that restores previous release manifest and restarts impacted services safely.",
+      "success_factors": [
+        "Rollback target selection is explicit",
+        "Rollback can be executed quickly",
+        "Post-rollback verification is scripted"
+      ],
+      "completed": false
+    },
+    {
+      "serial": 26,
+      "name": "Add local hotfix sync path",
+      "description": "Implement controlled rsync hotfix path from local machine for emergency debugging without replacing release process.",
+      "success_factors": [
+        "Hotfix path is permission-scoped",
+        "Hotfix actions are logged",
+        "Return-to-git-state workflow exists"
+      ],
+      "completed": false
+    },
+    {
+      "serial": 27,
+      "name": "Validate sync deploy rollback roundtrip",
+      "description": "Exercise full sync deploy verify rollback verify cycle on both hosts and store evidence artifacts.",
+      "success_factors": [
+        "Roundtrip passes on both hosts",
+        "Evidence includes before after states",
+        "Failure recovery path is documented"
+      ],
+      "completed": false
+    },
+    {
+      "serial": 28,
+      "name": "Scaffold remote workload workspace",
+      "description": "Create or import a monorepo workspace on remote host for four Next.js apps and shared tooling.",
+      "success_factors": [
+        "Workspace structure is consistent",
+        "Shared scripts run from root",
+        "Local and remote commands match"
+      ],
+      "completed": false
+    },
+    {
+      "serial": 29,
+      "name": "Create four Next.js app instances",
+      "description": "Scaffold four app services with minimal routes and health endpoints to emulate multi-service remote workloads.",
+      "success_factors": [
+        "All four services start",
+        "Each has a health endpoint",
+        "Services are independently addressable"
+      ],
+      "completed": false
+    },
+    {
+      "serial": 30,
+      "name": "Standardize ports and env",
+      "description": "Assign deterministic ports and per-service env templates with no cross-service collisions.",
+      "success_factors": [
+        "Port map is documented",
+        "Env templates exist per app",
+        "Conflicting binds are prevented"
+      ],
+      "completed": false
+    },
+    {
+      "serial": 31,
+      "name": "Provision Postgres service",
+      "description": "Deploy Postgres on remote host in development mode with persistent volume and controlled credentials.",
+      "success_factors": [
+        "Postgres starts reliably",
+        "Data persists across restart",
+        "Credentials are not hard-coded"
+      ],
+      "completed": false
+    },
+    {
+      "serial": 32,
+      "name": "Add migration and seed workflow",
+      "description": "Add scripts to initialize schema and seed test data required for app and db tunnel validations.",
+      "success_factors": [
+        "Migrations are repeatable",
+        "Seed data is deterministic",
+        "Reset workflow is documented"
+      ],
+      "completed": false
+    },
+    {
+      "serial": 33,
+      "name": "Add synthetic app and db checks",
+      "description": "Create routes and checks that validate app responses and database queries for each service instance.",
+      "success_factors": [
+        "Checks cover all four apps",
+        "Checks include db read and write",
+        "Failure output identifies target service"
+      ],
+      "completed": false
+    },
+    {
+      "serial": 34,
+      "name": "Configure service supervision",
+      "description": "Configure process supervision for app services and helper tasks so restarts and logs are consistent.",
+      "success_factors": [
+        "Services restart automatically",
+        "Crash loops are detectable",
+        "Supervisor logs are accessible"
+      ],
+      "completed": false
+    },
+    {
+      "serial": 35,
+      "name": "Run remote host smoke suite",
+      "description": "Run health and restart smoke checks to validate remote app and db baseline before relay integration.",
+      "success_factors": [
+        "Smoke suite passes after fresh boot",
+        "Restart behavior is stable",
+        "Baseline report is saved"
+      ],
+      "completed": false
+    },
+    {
+      "serial": 36,
+      "name": "Publish remote host runbook",
+      "description": "Document remote host startup shutdown troubleshooting and recovery commands for operator and agent use.",
+      "success_factors": [
+        "Runbook covers common failures",
+        "Commands are copy-ready",
+        "Recovery steps are validated"
+      ],
+      "completed": false
+    },
+    {
+      "serial": 37,
+      "name": "Install relay service wrapper",
+      "description": "Set up relay binary path and service unit with consistent start stop restart controls.",
+      "success_factors": [
+        "Service starts on boot",
+        "Controlled restart works",
+        "Service status is observable"
+      ],
+      "completed": false
+    },
+    {
+      "serial": 38,
+      "name": "Configure relay environment",
+      "description": "Create relay env templates and secure secret loading flow for dev-mode production-like operation.",
+      "success_factors": [
+        "Env template is complete",
+        "Secrets are loaded securely",
+        "Startup validation catches missing vars"
+      ],
+      "completed": false
+    },
+    {
+      "serial": 39,
+      "name": "Wire relay control backend mode",
+      "description": "Connect relay to intended control-backend mode and verify health checks for auth and connectivity.",
+      "success_factors": [
+        "Mode selection is explicit",
+        "Health checks pass",
+        "Failure codes are actionable"
+      ],
+      "completed": false
+    },
+    {
+      "serial": 40,
+      "name": "Enable TLS and renewal path",
+      "description": "Configure TLS certificates for relay endpoints and validate certificate rotation or renewal procedures.",
+      "success_factors": [
+        "TLS handshake succeeds",
+        "Invalid cert path fails safely",
+        "Renewal procedure is documented"
+      ],
+      "completed": false
+    },
+    {
+      "serial": 41,
+      "name": "Enable optional mTLS policy",
+      "description": "Add mTLS toggle and validate trusted vs untrusted client certificate behavior.",
+      "success_factors": [
+        "mTLS can be enabled and disabled",
+        "Trusted cert succeeds",
+        "Untrusted cert is denied"
+      ],
+      "completed": false
+    },
+    {
+      "serial": 42,
+      "name": "Expose relay metrics path",
+      "description": "Expose relay metrics endpoint and verify expected series for opens closes errors and latency.",
+      "success_factors": [
+        "Metrics endpoint is reachable",
+        "Expected key metrics are present",
+        "Scrape guidance is documented"
+      ],
+      "completed": false
+    },
+    {
+      "serial": 43,
+      "name": "Wire structured relay audit logs",
+      "description": "Emit structured audit events with reason codes for allow deny revoke and close paths.",
+      "success_factors": [
+        "Audit fields are consistent",
+        "Reason codes match contracts",
+        "No secret data appears in logs"
+      ],
+      "completed": false
+    },
+    {
+      "serial": 44,
+      "name": "Run relay functional smoke",
+      "description": "Run initial relay open and forward checks from local and remote paths before full e2e matrix.",
+      "success_factors": [
+        "Smoke checks pass",
+        "Failure mode output is actionable",
+        "Smoke artifacts are captured"
+      ],
+      "completed": false
+    },
+    {
+      "serial": 45,
+      "name": "Validate deny and revoke semantics",
+      "description": "Validate policy deny cross-tenant deny and revocation behavior in the two-VPS topology.",
+      "success_factors": [
+        "Deny scenarios are enforced",
+        "Revocation triggers immediate effect",
+        "Audit evidence is captured"
+      ],
+      "completed": false
+    },
+    {
+      "serial": 46,
+      "name": "Prepare local client runtime profile",
+      "description": "Configure local client agent profile for VPS testing with explicit env and credential handling.",
+      "success_factors": [
+        "Local profile setup is repeatable",
+        "Credentials are loaded securely",
+        "Profile validation command passes"
+      ],
+      "completed": false
+    },
+    {
+      "serial": 47,
+      "name": "Map tunnels for four app ports",
+      "description": "Create and validate mappings from local client to all four remote Next.js app ports through relay.",
+      "success_factors": [
+        "All four mappings establish",
+        "Each mapping reaches correct app",
+        "Mapping status is observable"
+      ],
+      "completed": false
+    },
+    {
+      "serial": 48,
+      "name": "Map tunnel for Postgres",
+      "description": "Create and validate a mapping for remote Postgres access through the same relay and policy model.",
+      "success_factors": [
+        "Database tunnel establishes",
+        "Connection auth works",
+        "Policy controls are enforced"
+      ],
+      "completed": false
+    },
+    {
+      "serial": 49,
+      "name": "Validate app site workflows",
+      "description": "Run browser and API checks through local tunnel endpoints for each Next.js app to verify site behavior.",
+      "success_factors": [
+        "Pages load through tunnel",
+        "API routes return expected responses",
+        "Latency and failures are logged"
+      ],
+      "completed": false
+    },
+    {
+      "serial": 50,
+      "name": "Validate database operations",
+      "description": "Run read write and migration-like operations against tunneled Postgres to verify functional and transactional behavior.",
+      "success_factors": [
+        "Read and write succeed",
+        "Transactions behave correctly",
+        "Operation logs are captured"
+      ],
+      "completed": false
+    },
+    {
+      "serial": 51,
+      "name": "Run concurrent tunnel load",
+      "description": "Run concurrent requests across all app tunnels and db tunnel to validate throughput and isolation.",
+      "success_factors": [
+        "No cross-service contamination",
+        "Error rates stay within threshold",
+        "Concurrency metrics are recorded"
+      ],
+      "completed": false
+    },
+    {
+      "serial": 52,
+      "name": "Run reconnect and restart scenarios",
+      "description": "Test relay restarts and transient network drops to validate reconnect and replay behavior.",
+      "success_factors": [
+        "Sessions recover predictably",
+        "No stale replay corruption",
+        "Recovery timing is measured"
+      ],
+      "completed": false
+    },
+    {
+      "serial": 53,
+      "name": "Run revoke and policy-change scenarios",
+      "description": "Apply revocations and policy changes during active traffic and verify drain and deny semantics.",
+      "success_factors": [
+        "New streams are denied after revoke",
+        "In-flight drain behavior is deterministic",
+        "Audit and status outputs align"
+      ],
+      "completed": false
+    },
+    {
+      "serial": 54,
+      "name": "Execute soak run and report",
+      "description": "Run extended-duration validation and publish report covering stability memory and reconnect behavior.",
+      "success_factors": [
+        "Soak run duration meets target",
+        "No critical stability regressions",
+        "Report includes actionable findings"
+      ],
+      "completed": false
+    },
+    {
+      "serial": 55,
+      "name": "Implement log collection scripts",
+      "description": "Add scripts to fetch relay remote and local agent logs into a single run-id artifact bundle.",
+      "success_factors": [
+        "All host logs are collected",
+        "Bundles are run-id tagged",
+        "Collection is repeatable"
+      ],
+      "completed": false
+    },
+    {
+      "serial": 56,
+      "name": "Standardize log schema",
+      "description": "Define structured log keys and correlation id strategy to trace one test across all hosts.",
+      "success_factors": [
+        "Common keys are used everywhere",
+        "Correlation id links cross-host events",
+        "Schema is documented"
+      ],
+      "completed": false
+    },
+    {
+      "serial": 57,
+      "name": "Capture metrics snapshots",
+      "description": "Implement metrics snapshot collection at pre-test mid-test and post-test checkpoints.",
+      "success_factors": [
+        "Snapshots are timestamped",
+        "Key metrics are included",
+        "Snapshots are linked to run id"
+      ],
+      "completed": false
+    },
+    {
+      "serial": 58,
+      "name": "Build validation dashboards",
+      "description": "Create dashboard panels for tunnel latency errors reconnect events app health and db health.",
+      "success_factors": [
+        "Panels cover critical signals",
+        "Queries map to metric contract",
+        "Dashboards support triage"
+      ],
+      "completed": false
+    },
+    {
+      "serial": 59,
+      "name": "Configure alert policies",
+      "description": "Configure alerts for tunnel failures reconnect storms latency regressions and db tunnel errors.",
+      "success_factors": [
+        "Alert thresholds are actionable",
+        "Alert routing is defined",
+        "Alert tests are documented"
+      ],
+      "completed": false
+    },
+    {
+      "serial": 60,
+      "name": "Write incident runbooks",
+      "description": "Write runbooks for common incidents including relay down remote app down db down and cert failures.",
+      "success_factors": [
+        "Runbooks include diagnosis steps",
+        "Runbooks include recovery commands",
+        "Escalation paths are clear"
+      ],
+      "completed": false
+    },
+    {
+      "serial": 61,
+      "name": "Automate evidence packaging",
+      "description": "Automate bundling logs metrics configs and summaries into an artifact package for each test run.",
+      "success_factors": [
+        "Package is generated per run",
+        "Package includes full context",
+        "Package structure is deterministic"
+      ],
+      "completed": false
+    },
+    {
+      "serial": 62,
+      "name": "Create release evidence checklist",
+      "description": "Define mandatory evidence items required before approving environment changes or candidate releases.",
+      "success_factors": [
+        "Checklist is complete and concise",
+        "Each item maps to artifact",
+        "Checklist is used in sign-off"
+      ],
+      "completed": false
+    },
+    {
+      "serial": 63,
+      "name": "Validate observability with failure drills",
+      "description": "Run induced failures and verify logs metrics alerts and runbook steps are sufficient for diagnosis.",
+      "success_factors": [
+        "Failure drills trigger expected alerts",
+        "Runbook guidance resolves incidents",
+        "Gaps are documented"
+      ],
+      "completed": false
+    },
+    {
+      "serial": 64,
+      "name": "Define bug intake template",
+      "description": "Create bug template requiring repro expected actual severity owner and linked evidence artifacts.",
+      "success_factors": [
+        "Template enforces complete reports",
+        "Severity field is mandatory",
+        "Evidence link is required"
+      ],
+      "completed": false
+    },
+    {
+      "serial": 65,
+      "name": "Define triage labels and SLA",
+      "description": "Establish issue labels priorities and response SLAs for relay runtime web db and ops defects.",
+      "success_factors": [
+        "Label taxonomy is consistent",
+        "SLA targets are explicit",
+        "Ownership routing is clear"
+      ],
+      "completed": false
+    },
+    {
+      "serial": 66,
+      "name": "Require reproduce package",
+      "description": "Require each high-severity bug to include reproducible commands data and failing test or assertion.",
+      "success_factors": [
+        "High-severity bugs are reproducible",
+        "Failing condition is documented",
+        "Repro package is stored with issue"
+      ],
+      "completed": false
+    },
+    {
+      "serial": 67,
+      "name": "Define patch deploy checklist",
+      "description": "Define checklist for patch branch deploy verify rollback readiness and evidence update.",
+      "success_factors": [
+        "Checklist is executable",
+        "Verification steps are concrete",
+        "Rollback checkpoint is mandatory"
+      ],
+      "completed": false
+    },
+    {
+      "serial": 68,
+      "name": "Run post-fix regression pack",
+      "description": "Run standard regression pack after each bug fix batch to catch related regressions early.",
+      "success_factors": [
+        "Regression pack is repeatable",
+        "Results are compared to baseline",
+        "Failures auto-open follow-up issues"
+      ],
+      "completed": false
+    },
+    {
+      "serial": 69,
+      "name": "Execute rollback drill",
+      "description": "Intentionally deploy a bad candidate and execute rollback script to prove recovery and evidence capture.",
+      "success_factors": [
+        "Rollback completes within target time",
+        "Service health is restored",
+        "Drill report is published"
+      ],
+      "completed": false
+    },
+    {
+      "serial": 70,
+      "name": "Publish go no-go decision document",
+      "description": "Create go or no-go document referencing objective evidence and unresolved risk acceptances.",
+      "success_factors": [
+        "Decision criteria are explicit",
+        "Evidence links are complete",
+        "Risk owners sign off"
+      ],
+      "completed": false
+    },
+    {
+      "serial": 71,
+      "name": "Publish operator migration notes",
+      "description": "Publish operator notes for running the two-VPS environment with known issues and mitigations.",
+      "success_factors": [
+        "Notes are clear for operators",
+        "Known issues list is current",
+        "Mitigations are actionable"
+      ],
+      "completed": false
+    },
+    {
+      "serial": 72,
+      "name": "Finalize milestone closeout",
+      "description": "Close plan with final summary backlog carryover items and next-iteration recommendations.",
+      "success_factors": [
+        "Final summary is complete",
+        "Carryover backlog is prioritized",
+        "Next iteration actions are clear"
+      ],
+      "completed": false
+    }
+  ]
+}
