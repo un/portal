@@ -88,6 +88,10 @@ func (m *Manager) StartLease(req StartRequest) (StartResult, error) {
 	}
 
 	now := m.now().UTC()
+	pidStartHint := req.PIDStartHint.UTC()
+	if pidStartHint.IsZero() {
+		pidStartHint = now
+	}
 	serviceKey := req.ServiceKey
 	if serviceKey == "" {
 		serviceKey = identity.ServiceKey(req.WorktreeID, req.ServicePackageName)
@@ -107,6 +111,12 @@ func (m *Manager) StartLease(req StartRequest) (StartResult, error) {
 				Worktrees:    map[string]state.WorktreeState{},
 				Services:     map[string]state.ServiceLease{},
 			}
+		}
+		if req.GitCommonDir != "" {
+			repo.GitCommonDir = req.GitCommonDir
+		}
+		if req.RepoPackageName != "" {
+			repo.PackageName = req.RepoPackageName
 		}
 		if repo.Worktrees == nil {
 			repo.Worktrees = map[string]state.WorktreeState{}
@@ -138,7 +148,7 @@ func (m *Manager) StartLease(req StartRequest) (StartResult, error) {
 			Suffix:          req.Suffix,
 			Port:            port,
 			PID:             req.PID,
-			PIDStartHint:    req.PIDStartHint.UTC(),
+			PIDStartHint:    pidStartHint,
 			LeaseStatus:     LeaseStatusActive,
 			LastHeartbeatAt: now,
 			LeaseExpiresAt:  now.Add(LeaseExpiryThreshold),
