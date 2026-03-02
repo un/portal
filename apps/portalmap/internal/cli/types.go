@@ -13,10 +13,25 @@ const (
 
 type Invocation struct {
 	Command CommandKind
+	Options CommonOptions
 	Run     *RunInvocation
+	Status  *StatusInvocation
+	GC      *GCInvocation
+}
+
+type CommonOptions struct {
+	JSON      bool
+	StateFile string
 }
 
 type RunInvocation struct {
 	SuffixFlag *string
 	Child      []string
+}
+
+type StatusInvocation struct{}
+
+type GCInvocation struct {
+	Repair bool
+	DryRun bool
 }

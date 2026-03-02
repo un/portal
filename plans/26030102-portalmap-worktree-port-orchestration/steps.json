@@ -214,7 +214,7 @@
         "Version field is mandatory",
         "Schema supports forward migration"
       ],
-      "completed": false
+      "completed": true
     },
     {
       "serial": 11,
@@ -225,7 +225,7 @@
         "Override path works in tests",
         "Directory creation is safe and idempotent"
       ],
-      "completed": false
+      "completed": true
     },
     {
       "serial": 12,
@@ -236,7 +236,7 @@
         "Retries are bounded",
         "Timeout errors are actionable"
       ],
-      "completed": false
+      "completed": true
     },
     {
       "serial": 13,
@@ -247,7 +247,7 @@
         "Live lock is never stolen",
         "Steal events are logged"
       ],
-      "completed": false
+      "completed": true
     },
     {
       "serial": 14,
@@ -258,7 +258,7 @@
         "Rename is atomic on supported systems",
         "Durability steps are documented"
       ],
-      "completed": false
+      "completed": true
     },
     {
       "serial": 15,
@@ -269,7 +269,7 @@
         "Corrupt JSON is surfaced cleanly",
         "Retry behavior is deterministic"
       ],
-      "completed": false
+      "completed": true
     },
     {
       "serial": 16,
@@ -280,7 +280,7 @@
         "Backup restoration procedure is documented",
         "Backup does not lag unexpectedly"
       ],
-      "completed": false
+      "completed": true
     },
     {
       "serial": 17,
@@ -291,7 +291,7 @@
         "Repair mode has safety prompts or dry-run output",
         "Command output is machine-readable"
       ],
-      "completed": false
+      "completed": true
     },
     {
       "serial": 18,
@@ -302,7 +302,7 @@
         "No corruption appears",
         "Metrics capture lock wait distribution"
       ],
-      "completed": false
+      "completed": true
     },
     {
       "serial": 19,

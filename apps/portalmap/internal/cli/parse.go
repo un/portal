@@ -15,27 +15,29 @@ func ParseArgs(args []string) (Invocation, error) {
 	case "help", "-h", "--help":
 		return Invocation{Command: CommandHelp}, nil
 	case "status":
-		return parseSingleton(CommandStatus, args)
+		return parseStatusArgs(args[1:])
 	case "doctor":
-		return parseSingleton(CommandDoctor, args)
+		return parseSingleton(CommandDoctor, args[1:])
 	case "nav":
-		return parseSingleton(CommandNav, args)
+		return parseSingleton(CommandNav, args[1:])
 	case "gc":
-		return parseSingleton(CommandGC, args)
+		return parseGCArgs(args[1:])
 	default:
 		return parseRunArgs(args)
 	}
 }
 
 func parseSingleton(command CommandKind, args []string) (Invocation, error) {
-	if len(args) > 1 {
-		return Invocation{}, NewCodedError(CodeUsage, fmt.Sprintf("unexpected extra args for %s", command), nil)
+	options, err := parseCommonOptions(args)
+	if err != nil {
+		return Invocation{}, err
 	}
-	return Invocation{Command: command}, nil
+	return Invocation{Command: command, Options: options}, nil
 }
 
 func parseRunArgs(args []string) (Invocation, error) {
 	var suffixFlag *string
+	options := CommonOptions{}
 	separator := -1
 
 	for i := 0; i < len(args); i++ {
@@ -57,6 +59,16 @@ func parseRunArgs(args []string) (Invocation, error) {
 		case strings.HasPrefix(token, "--suffix="):
 			value := strings.TrimPrefix(token, "--suffix=")
 			suffixFlag = &value
+		case token == "--json":
+			options.JSON = true
+		case token == "--state-file":
+			if i+1 >= len(args) {
+				return Invocation{}, NewCodedError(CodeUsage, "--state-file requires a value", nil)
+			}
+			options.StateFile = args[i+1]
+			i++
+		case strings.HasPrefix(token, "--state-file="):
+			options.StateFile = strings.TrimPrefix(token, "--state-file=")
 		case strings.HasPrefix(token, "-"):
 			return Invocation{}, NewCodedError(CodeUsage, fmt.Sprintf("unknown flag %q", token), nil)
 		default:
@@ -75,9 +87,77 @@ func parseRunArgs(args []string) (Invocation, error) {
 
 	return Invocation{
 		Command: CommandRun,
+		Options: options,
 		Run: &RunInvocation{
 			SuffixFlag: suffixFlag,
 			Child:      child,
 		},
 	}, nil
+}
+
+func parseStatusArgs(args []string) (Invocation, error) {
+	options, err := parseCommonOptions(args)
+	if err != nil {
+		return Invocation{}, err
+	}
+	return Invocation{
+		Command: CommandStatus,
+		Options: options,
+		Status:  &StatusInvocation{},
+	}, nil
+}
+
+func parseGCArgs(args []string) (Invocation, error) {
+	options := CommonOptions{}
+	gc := &GCInvocation{}
+
+	for i := 0; i < len(args); i++ {
+		token := args[i]
+		switch {
+		case token == "--json":
+			options.JSON = true
+		case token == "--repair":
+			gc.Repair = true
+		case token == "--dry-run":
+			gc.DryRun = true
+		case token == "--state-file":
+			if i+1 >= len(args) {
+				return Invocation{}, NewCodedError(CodeUsage, "--state-file requires a value", nil)
+			}
+			options.StateFile = args[i+1]
+			i++
+		case strings.HasPrefix(token, "--state-file="):
+			options.StateFile = strings.TrimPrefix(token, "--state-file=")
+		default:
+			return Invocation{}, NewCodedError(CodeUsage, fmt.Sprintf("unknown flag %q", token), nil)
+		}
+	}
+
+	return Invocation{
+		Command: CommandGC,
+		Options: options,
+		GC:      gc,
+	}, nil
+}
+
+func parseCommonOptions(args []string) (CommonOptions, error) {
+	options := CommonOptions{}
+	for i := 0; i < len(args); i++ {
+		token := args[i]
+		switch {
+		case token == "--json":
+			options.JSON = true
+		case token == "--state-file":
+			if i+1 >= len(args) {
+				return CommonOptions{}, NewCodedError(CodeUsage, "--state-file requires a value", nil)
+			}
+			options.StateFile = args[i+1]
+			i++
+		case strings.HasPrefix(token, "--state-file="):
+			options.StateFile = strings.TrimPrefix(token, "--state-file=")
+		default:
+			return CommonOptions{}, NewCodedError(CodeUsage, fmt.Sprintf("unexpected extra args for command: %q", token), nil)
+		}
+	}
+	return options, nil
 }

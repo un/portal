@@ -80,3 +80,42 @@ func TestSnapshotRejectsUnsupportedSchemaVersion(t *testing.T) {
 		t.Fatal("expected unsupported schema_version error")
 	}
 }
+
+func TestSnapshotBackwardCompatibleV1Shape(t *testing.T) {
+	raw := []byte(`{
+		"schema_version":1,
+		"updated_at":"2026-03-01T00:00:00Z",
+		"repos":{
+			"repo":{
+				"repo_id":"repo",
+				"git_common_dir":"/tmp/repo/.git",
+				"package_name":"portal",
+				"worktrees":{},
+				"services":{
+					"svc":{
+						"service_key":"wt|svc",
+						"worktree_id":"wt",
+						"package_name":"svc",
+						"suffix":0,
+						"port":3100,
+						"pid":12345,
+						"lease_status":"active",
+						"last_heartbeat_at":"2026-03-01T00:00:10Z",
+						"lease_expires_at":"2026-03-01T00:00:40Z"
+					}
+				}
+			}
+		}
+	}`)
+
+	snapshot, err := ParseSnapshot(raw)
+	if err != nil {
+		t.Fatalf("parse v1 snapshot: %v", err)
+	}
+
+	repo := snapshot.Repos["repo"]
+	svc := repo.Services["svc"]
+	if svc.ServiceKey != "wt|svc" {
+		t.Fatalf("unexpected service key %q", svc.ServiceKey)
+	}
+}

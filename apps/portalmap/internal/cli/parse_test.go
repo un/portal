@@ -69,6 +69,38 @@ func TestParseArgsSubcommands(t *testing.T) {
 	}
 }
 
+func TestParseArgsStatusWithJSONAndStateFile(t *testing.T) {
+	invocation, err := ParseArgs([]string{"status", "--json", "--state-file", "/tmp/custom-state.json"})
+	if err != nil {
+		t.Fatalf("parse: %v", err)
+	}
+	if invocation.Command != CommandStatus {
+		t.Fatalf("expected status command, got %q", invocation.Command)
+	}
+	if !invocation.Options.JSON {
+		t.Fatal("expected --json to be set")
+	}
+	if invocation.Options.StateFile != "/tmp/custom-state.json" {
+		t.Fatalf("unexpected state file override %q", invocation.Options.StateFile)
+	}
+}
+
+func TestParseArgsGCRepairFlags(t *testing.T) {
+	invocation, err := ParseArgs([]string{"gc", "--repair", "--dry-run", "--json"})
+	if err != nil {
+		t.Fatalf("parse: %v", err)
+	}
+	if invocation.Command != CommandGC {
+		t.Fatalf("expected gc command, got %q", invocation.Command)
+	}
+	if invocation.GC == nil || !invocation.GC.Repair || !invocation.GC.DryRun {
+		t.Fatalf("unexpected gc invocation payload: %#v", invocation.GC)
+	}
+	if !invocation.Options.JSON {
+		t.Fatal("expected json option for gc command")
+	}
+}
+
 func TestParseArgsHelp(t *testing.T) {
 	invocation, err := ParseArgs([]string{"--help"})
 	if err != nil {
