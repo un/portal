@@ -115,7 +115,10 @@ func (m *Manager) StartLease(req StartRequest) (StartResult, error) {
 			repo.Services = map[string]state.ServiceLease{}
 		}
 
-		prefix, source := choosePrefixForStart(snapshot, req.RepoID, req.WorktreeID, now)
+		prefix, source, allocErr := choosePrefixForStart(snapshot, req.RepoID, req.WorktreeID, now)
+		if allocErr != nil {
+			return snapshot, allocErr
+		}
 		port := prefix*100 + req.Suffix
 
 		worktree := repo.Worktrees[req.WorktreeID]
@@ -244,27 +247,41 @@ func alwaysAlive(int, time.Time) bool {
 	return true
 }
 
-func choosePrefixForStart(snapshot state.Snapshot, repoID string, worktreeID string, now time.Time) (int, AllocationSource) {
+func choosePrefixForStart(snapshot state.Snapshot, repoID string, worktreeID string, now time.Time) (int, AllocationSource, error) {
 	repo := snapshot.Repos[repoID]
-	if worktree, ok := repo.Worktrees[worktreeID]; ok && worktree.Status == WorktreeStatusActive && worktree.Prefix >= PrefixPoolMin && worktree.Prefix <= PrefixPoolMax {
-		return worktree.Prefix, AllocationSourceActiveReuse
+	if worktree, ok := repo.Worktrees[worktreeID]; ok && worktree.Status == WorktreeStatusActive {
+		if worktree.Prefix < PrefixPoolMin || worktree.Prefix > PrefixPoolMax {
+			return 0, "", NewCodedError(CodeInvariantViolation, fmt.Sprintf("active worktree %q has invalid prefix %d", worktreeID, worktree.Prefix), nil)
+		}
+		return worktree.Prefix, AllocationSourceActiveReuse, nil
 	}
-	if worktree, ok := repo.Worktrees[worktreeID]; ok && worktree.Status == WorktreeStatusCooldown && worktree.Prefix >= PrefixPoolMin && worktree.Prefix <= PrefixPoolMax {
+	if worktree, ok := repo.Worktrees[worktreeID]; ok && worktree.Status == WorktreeStatusCooldown {
+		if worktree.Prefix < PrefixPoolMin || worktree.Prefix > PrefixPoolMax {
+			return 0, "", NewCodedError(CodeInvariantViolation, fmt.Sprintf("cooldown worktree %q has invalid prefix %d", worktreeID, worktree.Prefix), nil)
+		}
 		if worktree.HoldUntil != nil && worktree.HoldUntil.After(now) {
-			return worktree.Prefix, AllocationSourceCooldown
+			return worktree.Prefix, AllocationSourceCooldown, nil
 		}
 	}
 
-	blocked := map[int]struct{}{}
-	for _, candidateRepo := range snapshot.Repos {
-		for _, worktree := range candidateRepo.Worktrees {
-			if worktree.Status != WorktreeStatusActive {
+	blocked := map[int]string{}
+	for candidateRepoID, candidateRepo := range snapshot.Repos {
+		for candidateWorktreeID, worktree := range candidateRepo.Worktrees {
+			isBlocked := worktree.Status == WorktreeStatusActive
+			if worktree.Status == WorktreeStatusCooldown {
+				isBlocked = worktree.HoldUntil != nil && worktree.HoldUntil.After(now)
+			}
+			if !isBlocked {
 				continue
 			}
 			if worktree.Prefix < PrefixPoolMin || worktree.Prefix > PrefixPoolMax {
-				continue
+				return 0, "", NewCodedError(CodeInvariantViolation, fmt.Sprintf("worktree %q has blocked out-of-range prefix %d", candidateWorktreeID, worktree.Prefix), nil)
 			}
-			blocked[worktree.Prefix] = struct{}{}
+			owner := candidateRepoID + "/" + candidateWorktreeID
+			if existingOwner, exists := blocked[worktree.Prefix]; exists && existingOwner != owner {
+				return 0, "", NewCodedError(CodeInvariantViolation, fmt.Sprintf("prefix %d is blocked by multiple worktrees (%s and %s)", worktree.Prefix, existingOwner, owner), nil)
+			}
+			blocked[worktree.Prefix] = owner
 		}
 	}
 
@@ -272,10 +289,10 @@ func choosePrefixForStart(snapshot state.Snapshot, repoID string, worktreeID str
 		if _, used := blocked[prefix]; used {
 			continue
 		}
-		return prefix, AllocationSourceFresh
+		return prefix, AllocationSourceFresh, nil
 	}
 
-	return PrefixPoolMax, AllocationSourceFresh
+	return 0, "", NewCodedError(CodePrefixPoolExhausted, fmt.Sprintf("no prefixes available in %d..%d (blocked=%d)", PrefixPoolMin, PrefixPoolMax, len(blocked)), nil)
 }
 
 func (m *Manager) now() time.Time {
