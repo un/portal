@@ -24,6 +24,7 @@ type AllocationSource string
 
 const (
 	AllocationSourceActiveReuse AllocationSource = "active_reuse"
+	AllocationSourceCooldown    AllocationSource = "cooldown_reclaim"
 	AllocationSourceFresh       AllocationSource = "fresh"
 )
 
@@ -114,7 +115,7 @@ func (m *Manager) StartLease(req StartRequest) (StartResult, error) {
 			repo.Services = map[string]state.ServiceLease{}
 		}
 
-		prefix, source := choosePrefixForStart(snapshot, req.RepoID, req.WorktreeID)
+		prefix, source := choosePrefixForStart(snapshot, req.RepoID, req.WorktreeID, now)
 		port := prefix*100 + req.Suffix
 
 		worktree := repo.Worktrees[req.WorktreeID]
@@ -243,10 +244,15 @@ func alwaysAlive(int, time.Time) bool {
 	return true
 }
 
-func choosePrefixForStart(snapshot state.Snapshot, repoID string, worktreeID string) (int, AllocationSource) {
+func choosePrefixForStart(snapshot state.Snapshot, repoID string, worktreeID string, now time.Time) (int, AllocationSource) {
 	repo := snapshot.Repos[repoID]
 	if worktree, ok := repo.Worktrees[worktreeID]; ok && worktree.Status == WorktreeStatusActive && worktree.Prefix >= PrefixPoolMin && worktree.Prefix <= PrefixPoolMax {
 		return worktree.Prefix, AllocationSourceActiveReuse
+	}
+	if worktree, ok := repo.Worktrees[worktreeID]; ok && worktree.Status == WorktreeStatusCooldown && worktree.Prefix >= PrefixPoolMin && worktree.Prefix <= PrefixPoolMax {
+		if worktree.HoldUntil != nil && worktree.HoldUntil.After(now) {
+			return worktree.Prefix, AllocationSourceCooldown
+		}
 	}
 
 	blocked := map[int]struct{}{}
