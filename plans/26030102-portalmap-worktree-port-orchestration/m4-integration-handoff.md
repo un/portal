@@ -6,6 +6,7 @@ Branch: `opencode/quiet-eagle`
 ## Commit hashes to integrate
 
 1. `abee691` - feat: implement portalmap run wrapper lifecycle
+2. `271cc19` - docs: add M4 integration handoff report
 
 ## Milestone and steps completed
 
