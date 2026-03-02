@@ -8,6 +8,14 @@ Use this shared file for learnings that impact more than one track.
 
 Template:
 
+## 2026-03-02 - Handoff validation should bundle command evidence and scope proof
+
+- Agent/Track: env-integration
+- Context: M6 finalization required exact validation command evidence and explicit changed-path compliance before integrator cherry-pick.
+- Learning: capture required command outputs as reproducible artifacts (`/tmp/portalmap_m6_validation.json`, `/tmp/portalmap_m6_env_smoke.json`) and pair them with `origin/main...HEAD` file-scope verification so integrators can audit both behavior and repository-boundary adherence quickly.
+- Action taken: reran `go test ./...`, `go test -race ./...`, targeted env tests, run-wrapper env smoke, steps JSON validation, and git diff/log checks; updated `plans/26030102-portalmap-worktree-port-orchestration/m6-integration-handoff.md` with concrete evidence and path-scope statement.
+- Follow-up: M7 handoffs should keep the same artifact-first pattern and include failure-path diagnostics for doctor/status/gc outputs.
+
 ## 2026-03-02 - Env injection must resolve a repository-wide service suffix contract before child launch
 
 - Agent/Track: env-integration

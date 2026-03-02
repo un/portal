@@ -5,6 +5,14 @@ Code-write scope: only `apps/portalmap/**`, optional `packages/portalmap-npm/**`
 
 Prepend new entries at the top.
 
+## 2026-03-02 - Final handoff needs executable env smoke evidence
+
+- Context: M6 handoff had to prove injected env behavior, sibling URL/port vars, and `PORTALMAP_SERVICES_JSON` contract with exact validation command output.
+- Learning: a temporary git repo plus built `portalmap` binary gives deterministic smoke evidence for real wrapper execution (`PORT`, `PORT_<SAFE>`, `URL_<SAFE>`, JSON blob) without mutating tracked fixtures.
+- Action taken: ran and captured smoke output to `/tmp/portalmap_m6_env_smoke.json`, plus full validation run output in `/tmp/portalmap_m6_validation.json`, and linked those artifacts in `plans/26030102-portalmap-worktree-port-orchestration/m6-integration-handoff.md`.
+- Needs cross-track share: yes
+- Follow-up: M7 hardening should add failure-path env smoke variants (collisions, missing suffixes, disabled URL/JSON toggles).
+
 ## 2026-03-02 - Build sibling envs from service-intent packages
 
 - Context: M6 needed workspace graph discovery plus deterministic sibling env injection without forcing every workspace package to become a runtime service.
