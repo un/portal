@@ -6,6 +6,7 @@ Branch: `opencode/swift-garden`
 ## Commit hashes to integrate
 
 1. `2c1a23e` - feat: add monorepo env injection contracts
+2. `d0c56cd` - docs: record M6 env integration handoff
 
 ## Milestone and steps completed
 
