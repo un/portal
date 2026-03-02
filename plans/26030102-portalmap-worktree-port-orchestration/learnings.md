@@ -8,6 +8,14 @@ Use this shared file for learnings that impact more than one track.
 
 Template:
 
+## 2026-03-02 - Stale-lock stealing must not treat fresh parse errors as stale
+
+- Agent/Track: state-locking
+- Context: M2 concurrency tests exposed lock corruption risk under high contention when metadata parsing races with lock-file creation.
+- Learning: stale-lock steal logic must age-gate unreadable metadata (`mtime >= stale threshold`) before removal; otherwise a live writer can be preempted and atomic-write guarantees collapse.
+- Action taken: updated stale-lock logic in `apps/portalmap/internal/state/lock.go`, added contention regressions in `apps/portalmap/internal/state/store_test.go`, and verified with `go test ./...` plus `go test -race ./...` from `apps/portalmap`.
+- Follow-up: M3 and M4 should call the shared lock helper directly and avoid custom stale-lock parsing.
+
 ## 2026-03-01 - M1 integration handoff package finalized
 
 - Agent/Track: architecture-contracts integration handoff
