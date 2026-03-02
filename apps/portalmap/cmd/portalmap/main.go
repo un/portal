@@ -1,10 +1,11 @@
 package main
 
 import (
-	"fmt"
 	"os"
+
+	"github.com/un/portal/apps/portalmap/internal/cli"
 )
 
 func main() {
-	fmt.Fprintln(os.Stdout, "portalmap scaffold initialized")
+	os.Exit(cli.Run(os.Args[1:], os.Stdout, os.Stderr))
 }
