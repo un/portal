@@ -115,7 +115,7 @@
         "No unresolved behavior questions remain",
         "Main plan references locked decisions"
       ],
-      "completed": false
+      "completed": true
     },
     {
       "serial": 2,
@@ -126,7 +126,7 @@
         "Cross-module dependencies are minimal",
         "Boundaries are documented in architecture file"
       ],
-      "completed": false
+      "completed": true
     },
     {
       "serial": 3,
@@ -137,7 +137,7 @@
         "Worktree behavior is separated from branch metadata",
         "Contract includes edge-case guidance"
       ],
-      "completed": false
+      "completed": true
     },
     {
       "serial": 4,
@@ -148,7 +148,7 @@
         "Subcommand behavior is unambiguous",
         "Error code contract is listed"
       ],
-      "completed": false
+      "completed": true
     },
     {
       "serial": 5,
@@ -159,7 +159,7 @@
         "Validation constraints are explicit",
         "Unknown-key behavior is specified"
       ],
-      "completed": false
+      "completed": true
     },
     {
       "serial": 6,
@@ -170,7 +170,7 @@
         "Conflict handling is deterministic",
         "Doctor output requirements are defined"
       ],
-      "completed": false
+      "completed": true
     },
     {
       "serial": 7,
@@ -181,7 +181,7 @@
         "Normalization algorithm is fixed",
         "Collision strategy is explicit"
       ],
-      "completed": false
+      "completed": true
     },
     {
       "serial": 8,
@@ -192,7 +192,7 @@
         "Security constraints are included",
         "No hash-preservation requirement is recorded"
       ],
-      "completed": false
+      "completed": true
     },
     {
       "serial": 9,
@@ -203,7 +203,7 @@
         "No orphan discussion file remains",
         "Cross-track onboarding is clear"
       ],
-      "completed": false
+      "completed": true
     },
     {
       "serial": 10,
