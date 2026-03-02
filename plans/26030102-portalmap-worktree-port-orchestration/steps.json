@@ -1,0 +1,885 @@
+{
+  "plan": "26030102-portalmap-worktree-port-orchestration",
+  "milestones": [
+    {
+      "id": "M1",
+      "name": "Contract and architecture lock",
+      "step_range": [1, 9],
+      "depends_on": []
+    },
+    {
+      "id": "M2",
+      "name": "Global state and lock engine",
+      "step_range": [10, 18],
+      "depends_on": ["M1"]
+    },
+    {
+      "id": "M3",
+      "name": "Allocation lease cooldown core",
+      "step_range": [19, 27],
+      "depends_on": ["M1", "M2"]
+    },
+    {
+      "id": "M4",
+      "name": "CLI runtime wrapper",
+      "step_range": [28, 36],
+      "depends_on": ["M1", "M2", "M3"]
+    },
+    {
+      "id": "M5",
+      "name": "Navigator alias service",
+      "step_range": [37, 45],
+      "depends_on": ["M1", "M2", "M3"]
+    },
+    {
+      "id": "M6",
+      "name": "Env injection and monorepo integration",
+      "step_range": [46, 54],
+      "depends_on": ["M1", "M3", "M4"]
+    },
+    {
+      "id": "M7",
+      "name": "Hardening and failure-path validation",
+      "step_range": [55, 63],
+      "depends_on": ["M2", "M3", "M4", "M5", "M6"]
+    },
+    {
+      "id": "M8",
+      "name": "Packaging docs and release readiness",
+      "step_range": [64, 72],
+      "depends_on": ["M7"]
+    }
+  ],
+  "agent_tracks": [
+    {
+      "id": "architecture-contracts",
+      "milestones": ["M1"],
+      "local_learnings": "plans/26030102-portalmap-worktree-port-orchestration/agents/architecture-contracts/learnings.md"
+    },
+    {
+      "id": "state-locking",
+      "milestones": ["M2"],
+      "local_learnings": "plans/26030102-portalmap-worktree-port-orchestration/agents/state-locking/learnings.md"
+    },
+    {
+      "id": "allocator-leases",
+      "milestones": ["M3"],
+      "local_learnings": "plans/26030102-portalmap-worktree-port-orchestration/agents/allocator-leases/learnings.md"
+    },
+    {
+      "id": "cli-runtime",
+      "milestones": ["M4"],
+      "local_learnings": "plans/26030102-portalmap-worktree-port-orchestration/agents/cli-runtime/learnings.md"
+    },
+    {
+      "id": "navigator-http",
+      "milestones": ["M5"],
+      "local_learnings": "plans/26030102-portalmap-worktree-port-orchestration/agents/navigator-http/learnings.md"
+    },
+    {
+      "id": "env-integration",
+      "milestones": ["M6"],
+      "local_learnings": "plans/26030102-portalmap-worktree-port-orchestration/agents/env-integration/learnings.md"
+    },
+    {
+      "id": "testing-release",
+      "milestones": ["M7", "M8"],
+      "local_learnings": "plans/26030102-portalmap-worktree-port-orchestration/agents/testing-release/learnings.md"
+    }
+  ],
+  "shared_learnings": "plans/26030102-portalmap-worktree-port-orchestration/learnings.md",
+  "steps": [
+    {
+      "serial": 1,
+      "name": "Lock product decisions",
+      "description": "Record final decisions from stakeholder discussion including command name, config filename, state storage strategy, navigator behavior, and cooldown duration.",
+      "success_factors": [
+        "Decision list is complete",
+        "No unresolved behavior questions remain",
+        "Main plan references locked decisions"
+      ],
+      "completed": false
+    },
+    {
+      "serial": 2,
+      "name": "Define component boundaries",
+      "description": "Describe modules for CLI, state, allocator, navigator, and env injection and specify allowed dependencies between modules.",
+      "success_factors": [
+        "Module boundaries are explicit",
+        "Cross-module dependencies are minimal",
+        "Boundaries are documented in architecture file"
+      ],
+      "completed": false
+    },
+    {
+      "serial": 3,
+      "name": "Freeze identity contract",
+      "description": "Define exact derivation rules for repoId, worktreeId, and service identity using git-common-dir and canonical worktree path.",
+      "success_factors": [
+        "Identity keys are deterministic",
+        "Worktree behavior is separated from branch metadata",
+        "Contract includes edge-case guidance"
+      ],
+      "completed": false
+    },
+    {
+      "serial": 4,
+      "name": "Freeze CLI surface",
+      "description": "Finalize command syntax and output expectations for run, status, doctor, nav, and gc commands.",
+      "success_factors": [
+        "Primary run syntax is documented",
+        "Subcommand behavior is unambiguous",
+        "Error code contract is listed"
+      ],
+      "completed": false
+    },
+    {
+      "serial": 5,
+      "name": "Freeze config schema",
+      "description": "Define root portalmap.config.json and app package.json portalmap fields including versioning and validation rules.",
+      "success_factors": [
+        "Schema includes examples",
+        "Validation constraints are explicit",
+        "Unknown-key behavior is specified"
+      ],
+      "completed": false
+    },
+    {
+      "serial": 6,
+      "name": "Freeze precedence rules",
+      "description": "Lock suffix resolution order and conflict policy between CLI flags, app config, and root config.",
+      "success_factors": [
+        "Precedence order is final",
+        "Conflict handling is deterministic",
+        "Doctor output requirements are defined"
+      ],
+      "completed": false
+    },
+    {
+      "serial": 7,
+      "name": "Freeze env naming contract",
+      "description": "Define required injected variables, sibling variable format, normalization rules, and collision failure behavior.",
+      "success_factors": [
+        "Required env variables are listed",
+        "Normalization algorithm is fixed",
+        "Collision strategy is explicit"
+      ],
+      "completed": false
+    },
+    {
+      "serial": 8,
+      "name": "Freeze navigator behavior",
+      "description": "Lock alias port model, chooser-only policy, dynamic listener policy, and path and query preservation rules.",
+      "success_factors": [
+        "Navigator behavior has no ambiguity",
+        "Security constraints are included",
+        "No hash-preservation requirement is recorded"
+      ],
+      "completed": false
+    },
+    {
+      "serial": 9,
+      "name": "Publish contract index",
+      "description": "Create index links from main plan to each discussion contract so sub-agents can locate authoritative docs quickly.",
+      "success_factors": [
+        "All contract docs are linked",
+        "No orphan discussion file remains",
+        "Cross-track onboarding is clear"
+      ],
+      "completed": false
+    },
+    {
+      "serial": 10,
+      "name": "Define state schema v1",
+      "description": "Create machine-readable schema for repos, worktrees, services, statuses, timestamps, and version fields.",
+      "success_factors": [
+        "Schema covers all runtime entities",
+        "Version field is mandatory",
+        "Schema supports forward migration"
+      ],
+      "completed": false
+    },
+    {
+      "serial": 11,
+      "name": "Implement state file locator",
+      "description": "Implement default global path resolution with optional override for tests and diagnostics.",
+      "success_factors": [
+        "Default path resolves consistently",
+        "Override path works in tests",
+        "Directory creation is safe and idempotent"
+      ],
+      "completed": false
+    },
+    {
+      "serial": 12,
+      "name": "Implement lock acquire routine",
+      "description": "Build exclusive lock-file acquisition with retry backoff and timeout controls.",
+      "success_factors": [
+        "Exclusive writer semantics hold",
+        "Retries are bounded",
+        "Timeout errors are actionable"
+      ],
+      "completed": false
+    },
+    {
+      "serial": 13,
+      "name": "Add stale-lock detection",
+      "description": "Add lock metadata checks for dead pid and stale age and support safe lock stealing with warnings.",
+      "success_factors": [
+        "Stale lock is detectable",
+        "Live lock is never stolen",
+        "Steal events are logged"
+      ],
+      "completed": false
+    },
+    {
+      "serial": 14,
+      "name": "Implement atomic writer",
+      "description": "Write mutation output to temp file, fsync temp, rename atomically, and fsync directory before unlock.",
+      "success_factors": [
+        "No partial files are observed",
+        "Rename is atomic on supported systems",
+        "Durability steps are documented"
+      ],
+      "completed": false
+    },
+    {
+      "serial": 15,
+      "name": "Implement read snapshot",
+      "description": "Implement lock-free reader with parse validation and one-shot retry to handle rename races.",
+      "success_factors": [
+        "Readers do not require lock",
+        "Corrupt JSON is surfaced cleanly",
+        "Retry behavior is deterministic"
+      ],
+      "completed": false
+    },
+    {
+      "serial": 16,
+      "name": "Add state backup file",
+      "description": "Maintain latest known-good backup snapshot after successful writes to support repair flows.",
+      "success_factors": [
+        "Backup updates on successful writes",
+        "Backup restoration procedure is documented",
+        "Backup does not lag unexpectedly"
+      ],
+      "completed": false
+    },
+    {
+      "serial": 17,
+      "name": "Implement repair command skeleton",
+      "description": "Create gc and repair command scaffolding that can validate state and optionally restore from backup.",
+      "success_factors": [
+        "Command discovers corruption",
+        "Repair mode has safety prompts or dry-run output",
+        "Command output is machine-readable"
+      ],
+      "completed": false
+    },
+    {
+      "serial": 18,
+      "name": "Test lock and write stress",
+      "description": "Run high-concurrency mutation tests to prove no torn writes or deadlocks under contention.",
+      "success_factors": [
+        "Stress test passes repeatedly",
+        "No corruption appears",
+        "Metrics capture lock wait distribution"
+      ],
+      "completed": false
+    },
+    {
+      "serial": 19,
+      "name": "Define prefix pool contract",
+      "description": "Lock default prefix range and rules for reserved and available prefixes across repos.",
+      "success_factors": [
+        "Range and exclusions are explicit",
+        "Cross-repo uniqueness rule is documented",
+        "Exhaustion behavior is defined"
+      ],
+      "completed": false
+    },
+    {
+      "serial": 20,
+      "name": "Implement cleanup transitions",
+      "description": "Implement state cleanup pass that expires stale leases and cooldown records before new allocation.",
+      "success_factors": [
+        "Cleanup runs on each writer pass",
+        "Expired entries are removed predictably",
+        "Cleanup does not remove active entries"
+      ],
+      "completed": false
+    },
+    {
+      "serial": 21,
+      "name": "Implement active-prefix reuse",
+      "description": "Reuse existing active worktree prefix when another service in same worktree starts.",
+      "success_factors": [
+        "Same worktree shares one prefix",
+        "Service additions do not reassign prefix",
+        "Port calculations remain deterministic"
+      ],
+      "completed": false
+    },
+    {
+      "serial": 22,
+      "name": "Implement cooldown reclaim",
+      "description": "Allow same worktree to reclaim identical prefix when restart occurs within five-minute cooldown window.",
+      "success_factors": [
+        "Reclaim works within cooldown",
+        "Reclaimed port map matches prior run",
+        "Foreign worktree cannot reclaim"
+      ],
+      "completed": false
+    },
+    {
+      "serial": 23,
+      "name": "Implement next-available allocator",
+      "description": "Choose smallest available prefix not in active or valid cooldown sets when no reclaim candidate exists.",
+      "success_factors": [
+        "Selection is deterministic",
+        "Allocator skips blocked prefixes",
+        "Exhaustion emits stable error"
+      ],
+      "completed": false
+    },
+    {
+      "serial": 24,
+      "name": "Implement lease creation",
+      "description": "Write service lease entry at run start with package name, suffix, derived port, and startup metadata.",
+      "success_factors": [
+        "Lease includes required fields",
+        "Port math is correct",
+        "Lease uniqueness key is stable"
+      ],
+      "completed": false
+    },
+    {
+      "serial": 25,
+      "name": "Implement heartbeat updates",
+      "description": "Update lease heartbeat timestamps while child remains alive and mark lease stale after timeout.",
+      "success_factors": [
+        "Heartbeat interval is respected",
+        "Expired leases are detected",
+        "No runaway writer contention occurs"
+      ],
+      "completed": false
+    },
+    {
+      "serial": 26,
+      "name": "Implement cooldown transition",
+      "description": "When last service in a worktree stops, transition worktree to cooldown with hold_until set to now plus five minutes.",
+      "success_factors": [
+        "Cooldown transition triggers correctly",
+        "Hold-until timestamp is accurate",
+        "Status output reflects cooldown state"
+      ],
+      "completed": false
+    },
+    {
+      "serial": 27,
+      "name": "Add allocator invariant tests",
+      "description": "Write deterministic tests for uniqueness, reclaim, cooldown expiry, and cross-repo allocation fairness.",
+      "success_factors": [
+        "All invariants are covered",
+        "Tests are repeatable",
+        "Failure output pinpoints violated invariant"
+      ],
+      "completed": false
+    },
+    {
+      "serial": 28,
+      "name": "Implement arg parser",
+      "description": "Parse wrapper flags and child command segments with strict handling of separator and suffix flags.",
+      "success_factors": [
+        "Parser handles both -s and --suffix",
+        "Malformed invocations fail with help",
+        "Child args preserve original tokens"
+      ],
+      "completed": false
+    },
+    {
+      "serial": 29,
+      "name": "Implement repo discovery",
+      "description": "Resolve repo root and git-common-dir from current working directory and detect non-repo usage gracefully.",
+      "success_factors": [
+        "Repo root resolution is stable",
+        "Worktree support is validated",
+        "Non-git errors are actionable"
+      ],
+      "completed": false
+    },
+    {
+      "serial": 30,
+      "name": "Implement package discovery",
+      "description": "Find nearest package.json for current service and root package.json for repository metadata.",
+      "success_factors": [
+        "Service package name resolves correctly",
+        "Root package context is captured",
+        "Missing package name fails fast"
+      ],
+      "completed": false
+    },
+    {
+      "serial": 31,
+      "name": "Implement suffix resolver",
+      "description": "Apply precedence rules across CLI, app config, and root config and emit deterministic conflict diagnostics.",
+      "success_factors": [
+        "Resolution order matches contract",
+        "Conflicts are clearly reported",
+        "Unresolved suffix returns stable code"
+      ],
+      "completed": false
+    },
+    {
+      "serial": 32,
+      "name": "Implement run startup mutation",
+      "description": "Call allocator and lease subsystem to reserve prefix and write pre-launch lease state under lock.",
+      "success_factors": [
+        "Startup mutation is atomic",
+        "Lease includes prelaunch metadata",
+        "Concurrent starts stay consistent"
+      ],
+      "completed": false
+    },
+    {
+      "serial": 33,
+      "name": "Implement child launch and signals",
+      "description": "Spawn child process with injected env, forward termination signals, and mirror child exit codes.",
+      "success_factors": [
+        "Child receives expected env",
+        "Signal forwarding is correct",
+        "Exit codes remain transparent"
+      ],
+      "completed": false
+    },
+    {
+      "serial": 34,
+      "name": "Implement bind-failure retry",
+      "description": "Detect quick bind failures, reallocate prefix, and retry child launch with bounded attempt count.",
+      "success_factors": [
+        "Bind race is recoverable",
+        "Retry count is bounded",
+        "Final failure includes attempt diagnostics"
+      ],
+      "completed": false
+    },
+    {
+      "serial": 35,
+      "name": "Implement run shutdown mutation",
+      "description": "On child exit, close lease and transition worktree to cooldown if no active services remain.",
+      "success_factors": [
+        "Lease closes on normal exit",
+        "Lease closes on signal exit",
+        "Cooldown transition occurs when appropriate"
+      ],
+      "completed": false
+    },
+    {
+      "serial": 36,
+      "name": "Add CLI run integration tests",
+      "description": "Test end-to-end wrapper behavior with fixture child processes including normal start, failure, and restart paths.",
+      "success_factors": [
+        "Happy path test passes",
+        "Failure path test passes",
+        "Cooldown reclaim path passes"
+      ],
+      "completed": false
+    },
+    {
+      "serial": 37,
+      "name": "Implement nav command bootstrap",
+      "description": "Create navigator process startup that loads state snapshot and starts alias coordinator loop.",
+      "success_factors": [
+        "Nav command starts reliably",
+        "Initial state load is validated",
+        "Lifecycle logging is present"
+      ],
+      "completed": false
+    },
+    {
+      "serial": 38,
+      "name": "Implement active suffix scanner",
+      "description": "Build scanner that computes active suffix set from current active leases and updates on interval.",
+      "success_factors": [
+        "Scanner returns correct suffix set",
+        "Inactive suffixes are removed",
+        "Scan interval is configurable"
+      ],
+      "completed": false
+    },
+    {
+      "serial": 39,
+      "name": "Implement dynamic listener manager",
+      "description": "Open listeners for active alias ports and close listeners for suffixes no longer active.",
+      "success_factors": [
+        "Listeners match active suffix set",
+        "Close operations are graceful",
+        "Port conflict errors are isolated"
+      ],
+      "completed": false
+    },
+    {
+      "serial": 40,
+      "name": "Implement suffix extraction",
+      "description": "Derive suffix from incoming local alias port safely and reject out-of-band ports.",
+      "success_factors": [
+        "Suffix math is correct",
+        "Invalid ports are rejected",
+        "Extraction code is unit tested"
+      ],
+      "completed": false
+    },
+    {
+      "serial": 41,
+      "name": "Implement target resolver",
+      "description": "Resolve active targets for suffix and include repo, branch, path, and target port metadata for chooser.",
+      "success_factors": [
+        "Resolver returns only active targets",
+        "Metadata is complete",
+        "Ordering is deterministic"
+      ],
+      "completed": false
+    },
+    {
+      "serial": 42,
+      "name": "Implement chooser renderer",
+      "description": "Render simple HTML chooser page listing all targets with clickable links to mapped service URLs.",
+      "success_factors": [
+        "Chooser is readable and functional",
+        "All targets are represented",
+        "No unsafe HTML injection is possible"
+      ],
+      "completed": false
+    },
+    {
+      "serial": 43,
+      "name": "Preserve path and query",
+      "description": "Ensure chooser links append incoming request path and query exactly to every target link.",
+      "success_factors": [
+        "Path is preserved byte-for-byte",
+        "Query parameters are preserved",
+        "Encoded URL segments remain valid"
+      ],
+      "completed": false
+    },
+    {
+      "serial": 44,
+      "name": "Enforce localhost redirect safety",
+      "description": "Restrict generated targets to known localhost endpoints derived from active state and block host injection.",
+      "success_factors": [
+        "Only local targets are emitted",
+        "Unknown targets are dropped",
+        "Safety checks are test-covered"
+      ],
+      "completed": false
+    },
+    {
+      "serial": 45,
+      "name": "Add navigator integration tests",
+      "description": "Test dynamic listener behavior, chooser output, path and query preservation, and no-target scenarios.",
+      "success_factors": [
+        "Multi-target chooser test passes",
+        "Listener add/remove tests pass",
+        "No-target state renders cleanly"
+      ],
+      "completed": false
+    },
+    {
+      "serial": 46,
+      "name": "Implement package graph discovery",
+      "description": "Discover monorepo packages from workspace declarations and collect package names for sibling map generation.",
+      "success_factors": [
+        "Workspace packages are discovered",
+        "Package names are validated",
+        "Discovery handles root and app invocation"
+      ],
+      "completed": false
+    },
+    {
+      "serial": 47,
+      "name": "Implement suffix map builder",
+      "description": "Build map of package name to suffix using config precedence and validate duplicate suffix and missing entries.",
+      "success_factors": [
+        "Map includes expected services",
+        "Duplicate suffixes are rejected",
+        "Missing suffixes report clear remediation"
+      ],
+      "completed": false
+    },
+    {
+      "serial": 48,
+      "name": "Implement env name normalizer",
+      "description": "Normalize package names into safe env key tokens and detect collisions before launch.",
+      "success_factors": [
+        "Normalization is deterministic",
+        "Collision detection catches edge cases",
+        "Error output lists conflicting packages"
+      ],
+      "completed": false
+    },
+    {
+      "serial": 49,
+      "name": "Inject current service env",
+      "description": "Inject current service variables including PORT and portalmap metadata into child environment.",
+      "success_factors": [
+        "Current service gets expected vars",
+        "Values match allocated prefix and suffix",
+        "Vars do not leak into parent shell"
+      ],
+      "completed": false
+    },
+    {
+      "serial": 50,
+      "name": "Inject sibling service ports",
+      "description": "Inject PORT_SAFE_NAME variables for all known services using current prefix and mapped suffixes.",
+      "success_factors": [
+        "Sibling vars are complete",
+        "Port math is consistent",
+        "Unused services still receive deterministic values"
+      ],
+      "completed": false
+    },
+    {
+      "serial": 51,
+      "name": "Inject sibling service URLs",
+      "description": "Optionally inject URL_SAFE_NAME values for services using localhost and derived sibling ports.",
+      "success_factors": [
+        "URL vars match sibling ports",
+        "Feature can be toggled by config",
+        "URL format remains stable"
+      ],
+      "completed": false
+    },
+    {
+      "serial": 52,
+      "name": "Inject services JSON blob",
+      "description": "Inject PORTALMAP_SERVICES_JSON containing package-level suffix, port, and URL mappings for easy runtime parsing.",
+      "success_factors": [
+        "Blob includes all mapped services",
+        "JSON is valid and parseable",
+        "Blob matches sibling vars"
+      ],
+      "completed": false
+    },
+    {
+      "serial": 53,
+      "name": "Add env contract tests",
+      "description": "Create tests for normalization, collisions, and env payload correctness across realistic package name cases.",
+      "success_factors": [
+        "Collision tests cover scoped names",
+        "Payload tests verify all keys",
+        "Tests include URL and JSON toggles"
+      ],
+      "completed": false
+    },
+    {
+      "serial": 54,
+      "name": "Publish integration examples",
+      "description": "Document root and per-app script examples showing portalmap usage with explicit and config-driven suffix selection.",
+      "success_factors": [
+        "Examples cover root and app invocations",
+        "Examples use preferred command syntax",
+        "Examples include sibling env usage"
+      ],
+      "completed": false
+    },
+    {
+      "serial": 55,
+      "name": "Implement status command",
+      "description": "Implement human and JSON status output for repos, worktrees, services, cooldown timers, and alias state.",
+      "success_factors": [
+        "Output is deterministic",
+        "Cooldown data is visible",
+        "JSON schema is versioned"
+      ],
+      "completed": false
+    },
+    {
+      "serial": 56,
+      "name": "Implement doctor command",
+      "description": "Implement diagnostics checks for config conflicts, suffix gaps, unwrapped scripts, and state file health.",
+      "success_factors": [
+        "Doctor catches common adoption errors",
+        "Warnings are actionable",
+        "JSON output supports automation"
+      ],
+      "completed": false
+    },
+    {
+      "serial": 57,
+      "name": "Implement gc command",
+      "description": "Implement explicit cleanup command to expire stale leases, prune dead worktrees, and report reclaimed prefixes.",
+      "success_factors": [
+        "GC removes stale entries safely",
+        "GC output summarizes actions",
+        "GC does not impact active leases"
+      ],
+      "completed": false
+    },
+    {
+      "serial": 58,
+      "name": "Add lock contention harness",
+      "description": "Create harness that launches many concurrent run commands to measure lock wait times and verify correctness.",
+      "success_factors": [
+        "Harness reproduces contention",
+        "No deadlocks occur",
+        "Wait-time metrics are captured"
+      ],
+      "completed": false
+    },
+    {
+      "serial": 59,
+      "name": "Add crash-recovery tests",
+      "description": "Simulate abrupt process kills and verify stale lease cleanup, cooldown transitions, and next-run recovery.",
+      "success_factors": [
+        "Crash leaves recoverable state",
+        "Cleanup eventually converges",
+        "Subsequent run succeeds predictably"
+      ],
+      "completed": false
+    },
+    {
+      "serial": 60,
+      "name": "Add bind-race tests",
+      "description": "Force EADDRINUSE after allocation and verify bounded retry path reallocates or fails with clear diagnostics.",
+      "success_factors": [
+        "Race condition is reproducible",
+        "Retry path succeeds when possible",
+        "Exhausted retries emit stable error"
+      ],
+      "completed": false
+    },
+    {
+      "serial": 61,
+      "name": "Add corruption-recovery tests",
+      "description": "Inject malformed state snapshots and validate detection, backup restoration, and safe operator guidance.",
+      "success_factors": [
+        "Corruption is detected quickly",
+        "Backup restore path is validated",
+        "No silent data loss occurs"
+      ],
+      "completed": false
+    },
+    {
+      "serial": 62,
+      "name": "Add cross-repo conflict tests",
+      "description": "Validate that active or cooldown prefixes from one repo block claims by another repo until release.",
+      "success_factors": [
+        "Global uniqueness holds",
+        "Cooldown reservation is enforced",
+        "Post-expiry reuse is verified"
+      ],
+      "completed": false
+    },
+    {
+      "serial": 63,
+      "name": "Add navigator conflict tests",
+      "description": "Test alias bind conflicts and verify navigator continues serving other aliases while reporting unavailable ports.",
+      "success_factors": [
+        "Partial alias availability works",
+        "Status output reflects conflicts",
+        "Navigator process remains healthy"
+      ],
+      "completed": false
+    },
+    {
+      "serial": 64,
+      "name": "Create package scaffold",
+      "description": "Create publishable package directory, package.json metadata, and CLI bin wiring for portalmap.",
+      "success_factors": [
+        "Package metadata is complete",
+        "Bin points to executable entry",
+        "Workspace wiring is valid"
+      ],
+      "completed": false
+    },
+    {
+      "serial": 65,
+      "name": "Add build and test scripts",
+      "description": "Add package scripts for typecheck, unit tests, integration tests, and build artifacts required for npm publish.",
+      "success_factors": [
+        "Scripts run on clean checkout",
+        "CI-friendly command set exists",
+        "Build outputs are deterministic"
+      ],
+      "completed": false
+    },
+    {
+      "serial": 66,
+      "name": "Write user quickstart",
+      "description": "Document install steps, basic run examples, and minimal config setup for fast onboarding.",
+      "success_factors": [
+        "Quickstart is copy-ready",
+        "Examples match final CLI",
+        "Config file examples validate"
+      ],
+      "completed": false
+    },
+    {
+      "serial": 67,
+      "name": "Write config reference",
+      "description": "Publish full schema reference for root and app config with defaults, validation constraints, and migration notes.",
+      "success_factors": [
+        "All keys are documented",
+        "Defaults and limits are clear",
+        "Reference includes troubleshooting"
+      ],
+      "completed": false
+    },
+    {
+      "serial": 68,
+      "name": "Write operations runbook",
+      "description": "Document status, doctor, gc, repair, and common incident remediation workflows.",
+      "success_factors": [
+        "Runbook covers common failures",
+        "Commands include expected outputs",
+        "Recovery paths are actionable"
+      ],
+      "completed": false
+    },
+    {
+      "serial": 69,
+      "name": "Validate sample monorepo adoption",
+      "description": "Apply portalmap scripts to sample apps and verify root-invoked and app-invoked dev flows are consistent.",
+      "success_factors": [
+        "Root and app commands agree on ports",
+        "Sibling env vars resolve correctly",
+        "Navigator shows active targets"
+      ],
+      "completed": false
+    },
+    {
+      "serial": 70,
+      "name": "Run full regression suite",
+      "description": "Execute unit, integration, race, and resilience suites and archive pass and fail evidence.",
+      "success_factors": [
+        "All mandatory suites pass",
+        "Failures have triage artifacts",
+        "Suite runtime is within budget"
+      ],
+      "completed": false
+    },
+    {
+      "serial": 71,
+      "name": "Perform publish dry run",
+      "description": "Run npm pack and local install smoke test to validate package integrity and bin usability before release.",
+      "success_factors": [
+        "Package tarball installs cleanly",
+        "Bin command works after install",
+        "No missing files in publish artifact"
+      ],
+      "completed": false
+    },
+    {
+      "serial": 72,
+      "name": "Finalize release checklist",
+      "description": "Close out plan with final decision log, acceptance evidence links, and clear go or no-go recommendation.",
+      "success_factors": [
+        "Checklist references concrete evidence",
+        "Open risks are explicitly tracked",
+        "Release recommendation is documented"
+      ],
+      "completed": false
+    }
+  ]
+}
