@@ -64,6 +64,20 @@ type HeartbeatResult struct {
 	LeaseExpiresAt time.Time
 }
 
+type StopRequest struct {
+	RepoID             string
+	WorktreeID         string
+	ServicePackageName string
+	ServiceKey         string
+}
+
+type StopResult struct {
+	ServiceKey           string
+	LeaseFound           bool
+	TransitionedCooldown bool
+	CooldownHoldUntil    *time.Time
+}
+
 func NewManager(store *state.Store) *Manager {
 	return &Manager{
 		Store:    store,
@@ -244,6 +258,76 @@ func (m *Manager) Heartbeat(req HeartbeatRequest) (HeartbeatResult, error) {
 	})
 	if err != nil {
 		return HeartbeatResult{}, err
+	}
+	return result, nil
+}
+
+func (m *Manager) StopLease(req StopRequest) (StopResult, error) {
+	if m == nil || m.Store == nil {
+		return StopResult{}, fmt.Errorf("allocator manager is not configured")
+	}
+	if req.RepoID == "" {
+		return StopResult{}, fmt.Errorf("repo_id is required")
+	}
+	serviceKey := req.ServiceKey
+	if serviceKey == "" {
+		if req.WorktreeID == "" || req.ServicePackageName == "" {
+			return StopResult{}, fmt.Errorf("service_key or worktree_id + service package name is required")
+		}
+		serviceKey = identity.ServiceKey(req.WorktreeID, req.ServicePackageName)
+	}
+
+	now := m.now().UTC()
+	result := StopResult{ServiceKey: serviceKey}
+	_, err := m.Store.Mutate(func(snapshot state.Snapshot) (state.Snapshot, error) {
+		cleaned, _ := cleanupSnapshot(snapshot, now, m.pidAlive())
+		snapshot = cleaned
+
+		repo, ok := snapshot.Repos[req.RepoID]
+		if !ok {
+			return snapshot, nil
+		}
+		lease, ok := repo.Services[serviceKey]
+		if !ok {
+			snapshot.Repos[req.RepoID] = repo
+			snapshot.UpdatedAt = now
+			return snapshot, nil
+		}
+
+		result.LeaseFound = true
+		lease.LeaseStatus = LeaseStatusInactive
+		lease.LeaseExpiresAt = now
+		repo.Services[serviceKey] = lease
+
+		activeOnWorktree := false
+		for _, candidateLease := range repo.Services {
+			if candidateLease.WorktreeID == lease.WorktreeID && candidateLease.LeaseStatus == LeaseStatusActive {
+				activeOnWorktree = true
+				break
+			}
+		}
+
+		if !activeOnWorktree {
+			worktree := repo.Worktrees[lease.WorktreeID]
+			if worktree.WorktreeID == "" {
+				worktree.WorktreeID = lease.WorktreeID
+			}
+			holdUntil := now.Add(CooldownHoldDuration)
+			worktree.Status = WorktreeStatusCooldown
+			worktree.HoldUntil = &holdUntil
+			worktree.UpdatedAt = now
+			repo.Worktrees[lease.WorktreeID] = worktree
+			result.TransitionedCooldown = true
+			holdCopy := holdUntil
+			result.CooldownHoldUntil = &holdCopy
+		}
+
+		snapshot.Repos[req.RepoID] = repo
+		snapshot.UpdatedAt = now
+		return snapshot, nil
+	})
+	if err != nil {
+		return StopResult{}, err
 	}
 	return result, nil
 }
