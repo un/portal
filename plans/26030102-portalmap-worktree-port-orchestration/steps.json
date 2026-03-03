@@ -886,7 +886,7 @@
         "Bin command works after install",
         "No missing files in publish artifact"
       ],
-      "completed": false
+      "completed": true
     },
     {
       "serial": 72,
