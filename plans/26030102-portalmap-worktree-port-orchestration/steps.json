@@ -115,7 +115,7 @@
         "No unresolved behavior questions remain",
         "Main plan references locked decisions"
       ],
-      "completed": false
+      "completed": true
     },
     {
       "serial": 2,
