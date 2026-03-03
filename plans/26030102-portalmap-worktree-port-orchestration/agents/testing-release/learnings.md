@@ -5,6 +5,14 @@ Code-write scope: only `apps/portalmap/**`, optional `packages/portalmap-npm/**`
 
 Prepend new entries at the top.
 
+## 2026-03-03 - Root-invoked suffix tests must model repo-root package identity behavior
+
+- Context: M8 adoption validation required root-invoked and app-invoked flows to converge on deterministic ports.
+- Learning: root-invoked `portalmap -s <suffix> -- ...` from repo root can incorrectly treat the root package as the current service unless the runtime infers a concrete app service from the suffix mapping.
+- Action taken: added root-invocation service inference in `apps/portalmap/internal/cli/run_wrapper.go`, plus `TestMonorepoAdoptionRootAndAppInvocationDeterministicPorts` in `apps/portalmap/internal/cli/adoption_flow_test.go`.
+- Needs cross-track share: yes
+- Follow-up: publish clear docs for root invocation requirements (unique suffix mapping in root config/workspace metadata).
+
 ## 2026-03-03 - M7 hardening needs diagnostics-first assertions, not run-path-only failures
 
 - Context: M7 required production hardening for operator workflows (`status`, `doctor`, `gc`) and explicit failure-path validation beyond the runtime launch path.

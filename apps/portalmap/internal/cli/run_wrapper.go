@@ -9,6 +9,7 @@ import (
 	"os"
 	"os/exec"
 	"os/signal"
+	"sort"
 	"strconv"
 	"strings"
 	"syscall"
@@ -294,6 +295,15 @@ func resolveRunContext(invocation Invocation, deps runDeps) (runResolvedContext,
 	if err != nil {
 		return runResolvedContext{}, mapRunError("failed to resolve suffix", err)
 	}
+	if shouldInferRootInvocationService(packageCtx, suffixResolution) {
+		inferred, inferErr := inferRootInvocationServicePackage(repoCtx.RepoRoot, packageCtx.ServicePackage.Name, suffixResolution.Suffix)
+		if inferErr != nil {
+			return runResolvedContext{}, mapRunError("failed to infer root-invoked service package", inferErr)
+		}
+		if inferred != "" {
+			suffixResolution.PackageName = inferred
+		}
+	}
 	if strings.TrimSpace(suffixResolution.PackageName) == "" {
 		suffixResolution.PackageName = packageCtx.ServicePackage.Name
 		suffixResolution.RepoRoot = repoCtx.RepoRoot
@@ -304,9 +314,10 @@ func resolveRunContext(invocation Invocation, deps runDeps) (runResolvedContext,
 		return runResolvedContext{}, mapRunError("failed to build sibling suffix map", err)
 	}
 
-	currentService, ok := serviceSuffixMap.Services[packageCtx.ServicePackage.Name]
+	currentPackageName := suffixResolution.PackageName
+	currentService, ok := serviceSuffixMap.Services[currentPackageName]
 	if !ok {
-		return runResolvedContext{}, NewCodedError(CodeUsage, fmt.Sprintf("service %q is missing from resolved suffix map", packageCtx.ServicePackage.Name), nil)
+		return runResolvedContext{}, NewCodedError(CodeUsage, fmt.Sprintf("service %q is missing from resolved suffix map", currentPackageName), nil)
 	}
 
 	serviceSuffixes := make(map[string]int, len(serviceSuffixMap.Services))
@@ -334,7 +345,7 @@ func resolveRunContext(invocation Invocation, deps runDeps) (runResolvedContext,
 		repoPackageName = packageCtx.RootPackage.Name
 	}
 
-	servicePackageName := packageCtx.ServicePackage.Name
+	servicePackageName := currentPackageName
 	serviceKey := identity.ServiceKey(worktreeID, servicePackageName)
 
 	return runResolvedContext{
@@ -368,6 +379,61 @@ func resolveRunContext(invocation Invocation, deps runDeps) (runResolvedContext,
 		childCommand:      invocation.Run.Child,
 		runtimeWorkingDir: cwd,
 	}, nil
+}
+
+func shouldInferRootInvocationService(packageCtx config.PackageContext, suffixResolution config.SuffixResolution) bool {
+	if suffixResolution.Source != config.SourceCLI {
+		return false
+	}
+	if strings.TrimSpace(packageCtx.RootPackagePath) == "" {
+		return false
+	}
+	return packageCtx.ServicePackagePath == packageCtx.RootPackagePath
+}
+
+func inferRootInvocationServicePackage(repoRoot string, rootPackageName string, suffix int) (string, error) {
+	candidates := map[string]struct{}{}
+
+	rootConfig, err := config.LoadRootConfig(repoRoot)
+	if err != nil {
+		if !errors.Is(err, config.ErrConfigNotFound) {
+			return "", err
+		}
+	} else {
+		for packageName, service := range rootConfig.Services {
+			if service.Suffix != nil && *service.Suffix == suffix {
+				candidates[packageName] = struct{}{}
+			}
+		}
+	}
+
+	graph, graphErr := config.DiscoverPackageGraph(repoRoot)
+	if graphErr == nil {
+		for _, packageName := range graph.PackageNames {
+			pkg := graph.Packages[packageName]
+			if pkg.PackageJSON.Portalmap.Suffix != nil && *pkg.PackageJSON.Portalmap.Suffix == suffix {
+				candidates[packageName] = struct{}{}
+			}
+		}
+	}
+
+	delete(candidates, rootPackageName)
+
+	if len(candidates) == 0 {
+		return "", nil
+	}
+
+	names := make([]string, 0, len(candidates))
+	for packageName := range candidates {
+		names = append(names, packageName)
+	}
+	sort.Strings(names)
+
+	if len(names) > 1 {
+		return "", fmt.Errorf("%w: explicit suffix %02d matched multiple services in root invocation (%s); use app invocation or disambiguate suffix mapping", config.ErrSuffixCollision, suffix, strings.Join(names, ", "))
+	}
+
+	return names[0], nil
 }
 
 func normalizeRunDeps(deps runDeps) runDeps {

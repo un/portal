@@ -1,0 +1,24 @@
+{
+  "name": "@un/portalmap",
+  "version": "0.0.0-development",
+  "description": "Deterministic worktree-safe local port orchestration CLI",
+  "license": "UNLICENSED",
+  "type": "module",
+  "bin": {
+    "portalmap": "bin/portalmap.js"
+  },
+  "files": [
+    "bin/portalmap.js",
+    "bin/portalmap",
+    "README.md"
+  ],
+  "scripts": {
+    "clean": "node ./scripts/clean.mjs",
+    "build": "node ./scripts/build-go-binary.mjs",
+    "prepack": "node ./scripts/build-go-binary.mjs",
+    "pack:local": "npm pack"
+  },
+  "engines": {
+    "node": ">=18"
+  }
+}

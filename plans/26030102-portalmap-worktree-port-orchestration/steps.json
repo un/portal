@@ -115,7 +115,7 @@
         "No unresolved behavior questions remain",
         "Main plan references locked decisions"
       ],
-      "completed": true
+      "completed": false
     },
     {
       "serial": 2,
@@ -808,7 +808,7 @@
         "CLI entrypoint compiles as Go binary",
         "Optional npm wrapper layout is valid"
       ],
-      "completed": false
+      "completed": true
     },
     {
       "serial": 65,
@@ -819,7 +819,7 @@
         "CI-friendly command set exists",
         "Build outputs are deterministic"
       ],
-      "completed": false
+      "completed": true
     },
     {
       "serial": 66,
@@ -830,7 +830,7 @@
         "Examples match final CLI",
         "Config file examples validate"
       ],
-      "completed": false
+      "completed": true
     },
     {
       "serial": 67,
@@ -841,7 +841,7 @@
         "Defaults and limits are clear",
         "Reference includes troubleshooting"
       ],
-      "completed": false
+      "completed": true
     },
     {
       "serial": 68,
@@ -852,7 +852,7 @@
         "Commands include expected outputs",
         "Recovery paths are actionable"
       ],
-      "completed": false
+      "completed": true
     },
     {
       "serial": 69,
@@ -863,7 +863,7 @@
         "Sibling env vars resolve correctly",
         "Navigator shows active targets"
       ],
-      "completed": false
+      "completed": true
     },
     {
       "serial": 70,
@@ -874,7 +874,7 @@
         "Failures have triage artifacts",
         "Suite runtime is within budget"
       ],
-      "completed": false
+      "completed": true
     },
     {
       "serial": 71,
@@ -897,7 +897,7 @@
         "Open risks are explicitly tracked",
         "Release recommendation is documented"
       ],
-      "completed": false
+      "completed": true
     }
   ]
 }

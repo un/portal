@@ -8,6 +8,14 @@ Use this shared file for learnings that impact more than one track.
 
 Template:
 
+## 2026-03-03 - Root-invoked explicit suffix flows need service inference to avoid synthetic collisions
+
+- Agent/Track: testing-release
+- Context: M8 step 69 validation added a deterministic adoption test for app-invoked and root-invoked wrappers; root invocation from repo root with `-s` initially failed because current service resolved as root package and collided with real app suffixes.
+- Learning: when invocation source is CLI suffix and cwd resolves to repo-root package, infer current service package from unique suffix match across root config/workspace package metadata before building the service map.
+- Action taken: updated root invocation inference in `apps/portalmap/internal/cli/run_wrapper.go`, added deterministic adoption coverage in `apps/portalmap/internal/cli/adoption_flow_test.go`, and validated with `go test ./internal/cli -run TestMonorepoAdoptionRootAndAppInvocationDeterministicPorts -v`.
+- Follow-up: if multiple services intentionally share a suffix in root scripts, require explicit disambiguation mechanism rather than heuristic inference.
+
 ## 2026-03-03 - Surface env/suffix contract diagnostics outside runtime launch paths
 
 - Agent/Track: testing-release
