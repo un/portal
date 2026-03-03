@@ -150,6 +150,92 @@ func TestCooldownReclaimAndExpiry(t *testing.T) {
 	}
 }
 
+func TestCooldownReservationBlocksOtherRepoUntilExpiry(t *testing.T) {
+	h := newHarness(t)
+
+	first, err := h.manager.StartLease(StartRequest{
+		RepoID:             "repo-a",
+		WorktreeID:         "wt-a",
+		WorktreePath:       "/tmp/repo-a",
+		ServicePackageName: "web",
+		Suffix:             0,
+		PID:                3010,
+	})
+	if err != nil {
+		t.Fatalf("start first lease: %v", err)
+	}
+
+	if _, err := h.manager.StopLease(StopRequest{RepoID: "repo-a", WorktreeID: "wt-a", ServicePackageName: "web"}); err != nil {
+		t.Fatalf("stop first lease: %v", err)
+	}
+
+	blocked, err := h.manager.StartLease(StartRequest{
+		RepoID:             "repo-b",
+		WorktreeID:         "wt-b",
+		WorktreePath:       "/tmp/repo-b",
+		ServicePackageName: "web",
+		Suffix:             0,
+		PID:                3011,
+	})
+	if err != nil {
+		t.Fatalf("start blocked lease: %v", err)
+	}
+	if blocked.Prefix == first.Prefix {
+		t.Fatalf("expected cooldown reservation to block prefix %d", first.Prefix)
+	}
+
+	h.clock.Advance(CooldownHoldDuration + time.Second)
+	reused, err := h.manager.StartLease(StartRequest{
+		RepoID:             "repo-c",
+		WorktreeID:         "wt-c",
+		WorktreePath:       "/tmp/repo-c",
+		ServicePackageName: "web",
+		Suffix:             0,
+		PID:                3012,
+	})
+	if err != nil {
+		t.Fatalf("start reused lease: %v", err)
+	}
+	if reused.Prefix != first.Prefix {
+		t.Fatalf("expected prefix %d to be reusable after cooldown expiry, got %d", first.Prefix, reused.Prefix)
+	}
+}
+
+func TestStartLeaseAvoidPrefixesForBindRetry(t *testing.T) {
+	h := newHarness(t)
+
+	first, err := h.manager.StartLease(StartRequest{
+		RepoID:             "repo",
+		WorktreeID:         "wt",
+		WorktreePath:       "/tmp/repo-wt",
+		ServicePackageName: "web",
+		Suffix:             7,
+		PID:                4101,
+	})
+	if err != nil {
+		t.Fatalf("start first lease: %v", err)
+	}
+	if _, err := h.manager.StopLease(StopRequest{RepoID: "repo", WorktreeID: "wt", ServicePackageName: "web"}); err != nil {
+		t.Fatalf("stop first lease: %v", err)
+	}
+
+	retry, err := h.manager.StartLease(StartRequest{
+		RepoID:             "repo",
+		WorktreeID:         "wt",
+		WorktreePath:       "/tmp/repo-wt",
+		ServicePackageName: "web",
+		Suffix:             7,
+		PID:                4102,
+		AvoidPrefixes:      []int{first.Prefix},
+	})
+	if err != nil {
+		t.Fatalf("retry start lease: %v", err)
+	}
+	if retry.Prefix == first.Prefix {
+		t.Fatalf("expected retry allocation to avoid prefix %d", first.Prefix)
+	}
+}
+
 func TestPrefixPoolExhaustionReturnsStableCode(t *testing.T) {
 	h := newHarness(t)
 	prefixCount := PrefixPoolMax - PrefixPoolMin + 1
@@ -232,6 +318,51 @@ func TestStaleLeaseCleanupTransitionsToCooldown(t *testing.T) {
 	activeLease := repo.Services[activeStart.ServiceKey]
 	if activeLease.LeaseStatus != LeaseStatusActive {
 		t.Fatalf("expected active lease untouched, got %q", activeLease.LeaseStatus)
+	}
+}
+
+func TestDeadPIDCleanupRecoveryConverges(t *testing.T) {
+	h := newHarness(t)
+	h.manager.PIDAlive = func(pid int, _ time.Time) bool {
+		return pid != 9001
+	}
+
+	stale, err := h.manager.StartLease(StartRequest{
+		RepoID:             "repo",
+		WorktreeID:         "wt-stale",
+		WorktreePath:       "/tmp/repo-wt-stale",
+		ServicePackageName: "web",
+		Suffix:             0,
+		PID:                9001,
+	})
+	if err != nil {
+		t.Fatalf("start stale lease: %v", err)
+	}
+
+	if _, err := h.manager.StartLease(StartRequest{
+		RepoID:             "repo",
+		WorktreeID:         "wt-trigger",
+		WorktreePath:       "/tmp/repo-wt-trigger",
+		ServicePackageName: "api",
+		Suffix:             1,
+		PID:                9002,
+	}); err != nil {
+		t.Fatalf("start trigger lease: %v", err)
+	}
+
+	recovered, err := h.manager.StartLease(StartRequest{
+		RepoID:             "repo",
+		WorktreeID:         "wt-stale",
+		WorktreePath:       "/tmp/repo-wt-stale",
+		ServicePackageName: "web",
+		Suffix:             0,
+		PID:                9003,
+	})
+	if err != nil {
+		t.Fatalf("restart stale worktree lease: %v", err)
+	}
+	if recovered.Prefix != stale.Prefix {
+		t.Fatalf("expected stale worktree to converge by reclaiming prefix %d, got %d", stale.Prefix, recovered.Prefix)
 	}
 }
 

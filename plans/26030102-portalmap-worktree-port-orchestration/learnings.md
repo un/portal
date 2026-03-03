@@ -8,6 +8,14 @@ Use this shared file for learnings that impact more than one track.
 
 Template:
 
+## 2026-03-03 - Surface env/suffix contract diagnostics outside runtime launch paths
+
+- Agent/Track: testing-release
+- Context: M7 hardening needed closure on M6 follow-ups where suffix-map and env-collision diagnostics only appeared during `run` failures.
+- Learning: build a reusable contract diagnostics payload (`service_contract`) and emit it from both `status --json` and `doctor --json`; this prevents blind spots during triage and allows CI checks without starting app processes.
+- Action taken: implemented contract diagnostics in `apps/portalmap/internal/cli/service_contract.go`, expanded command outputs in `apps/portalmap/internal/cli/status.go` and `apps/portalmap/internal/cli/doctor.go`, added workspace advanced-syntax diagnostics in `apps/portalmap/internal/config/workspace_graph.go`, and validated with `apps/portalmap/internal/cli/ops_diagnostics_test.go`.
+- Follow-up: M8 should publish examples mapping `doctor` check IDs to remediation playbooks in operations docs.
+
 ## 2026-03-02 - Handoff validation should bundle command evidence and scope proof
 
 - Agent/Track: env-integration

@@ -709,7 +709,7 @@
         "Cooldown data is visible",
         "JSON schema is versioned"
       ],
-      "completed": false
+      "completed": true
     },
     {
       "serial": 56,
@@ -720,7 +720,7 @@
         "Warnings are actionable",
         "JSON output supports automation"
       ],
-      "completed": false
+      "completed": true
     },
     {
       "serial": 57,
@@ -731,7 +731,7 @@
         "GC output summarizes actions",
         "GC does not impact active leases"
       ],
-      "completed": false
+      "completed": true
     },
     {
       "serial": 58,
@@ -742,7 +742,7 @@
         "No deadlocks occur",
         "Wait-time metrics are captured"
       ],
-      "completed": false
+      "completed": true
     },
     {
       "serial": 59,
@@ -753,7 +753,7 @@
         "Cleanup eventually converges",
         "Subsequent run succeeds predictably"
       ],
-      "completed": false
+      "completed": true
     },
     {
       "serial": 60,
@@ -764,7 +764,7 @@
         "Retry path succeeds when possible",
         "Exhausted retries emit stable error"
       ],
-      "completed": false
+      "completed": true
     },
     {
       "serial": 61,
@@ -775,7 +775,7 @@
         "Backup restore path is validated",
         "No silent data loss occurs"
       ],
-      "completed": false
+      "completed": true
     },
     {
       "serial": 62,
@@ -786,7 +786,7 @@
         "Cooldown reservation is enforced",
         "Post-expiry reuse is verified"
       ],
-      "completed": false
+      "completed": true
     },
     {
       "serial": 63,
@@ -797,7 +797,7 @@
         "Status output reflects conflicts",
         "Navigator process remains healthy"
       ],
-      "completed": false
+      "completed": true
     },
     {
       "serial": 64,

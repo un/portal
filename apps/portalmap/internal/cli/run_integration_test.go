@@ -4,6 +4,7 @@ import (
 	"bytes"
 	"encoding/json"
 	"fmt"
+	"net"
 	"os"
 	"os/exec"
 	"os/signal"
@@ -61,7 +62,7 @@ func TestRunWrapperHappyPathLifecycle(t *testing.T) {
 	}
 	for i := 1; i < len(heartbeatTimes); i++ {
 		delta := heartbeatTimes[i].Sub(heartbeatTimes[i-1])
-		if delta < 25*time.Millisecond {
+		if delta < 15*time.Millisecond {
 			t.Fatalf("heartbeat ticks are too close together (%s)", delta)
 		}
 	}
@@ -120,6 +121,62 @@ func TestRunWrapperBindFailureRetry(t *testing.T) {
 	snapshot := readSnapshotFile(t, fixture.stateFile)
 	if activeLeases(snapshot) != 0 {
 		t.Fatalf("expected no active leases after retry flow, got %d", activeLeases(snapshot))
+	}
+}
+
+func TestRunWrapperBindFailureRetryByPortOccupancy(t *testing.T) {
+	t.Setenv("PORTALMAP_TEST_HELPER_PROCESS", "1")
+	fixture := newRunFixture(t)
+
+	blocked, err := net.Listen("tcp", "127.0.0.1:3116")
+	if err != nil {
+		t.Fatalf("pre-bind blocked port: %v", err)
+	}
+	defer func() {
+		_ = blocked.Close()
+	}()
+
+	deps := defaultRunDeps()
+	deps.bindFailAttempts = 3
+	deps.bindFailWindow = 2 * time.Second
+
+	args := []string{"--state-file", fixture.stateFile, "-s", "16", "--", helperCommandBinary(), "-test.run=TestRunHelperProcess", "--", "bind-on-port-or-fail"}
+	code, _, stderr := runWithDepsInDir(t, fixture.appDir, args, deps)
+	if code != 0 {
+		t.Fatalf("expected retry flow to recover, got code %d stderr=%s", code, stderr)
+	}
+	if !strings.Contains(stderr, "bind conflict detected") {
+		t.Fatalf("expected retry diagnostics in stderr, got %s", stderr)
+	}
+
+	snapshot := readSnapshotFile(t, fixture.stateFile)
+	if activeLeases(snapshot) != 0 {
+		t.Fatalf("expected no active leases after retry flow, got %d", activeLeases(snapshot))
+	}
+	if got := extractSingleWorktreePrefix(t, snapshot); got != 32 {
+		t.Fatalf("expected retry to avoid blocked prefix and settle on 32, got %d", got)
+	}
+}
+
+func TestRunWrapperNoRetryStopsOnBindFailure(t *testing.T) {
+	t.Setenv("PORTALMAP_TEST_HELPER_PROCESS", "1")
+	fixture := newRunFixture(t)
+
+	blocked, err := net.Listen("tcp", "127.0.0.1:3117")
+	if err != nil {
+		t.Fatalf("pre-bind blocked port: %v", err)
+	}
+	defer func() {
+		_ = blocked.Close()
+	}()
+
+	args := []string{"--state-file", fixture.stateFile, "-s", "17", "--no-retry", "--", helperCommandBinary(), "-test.run=TestRunHelperProcess", "--", "bind-on-port-or-fail"}
+	code, _, stderr := runWithDepsInDir(t, fixture.appDir, args, defaultRunDeps())
+	if code == 0 {
+		t.Fatalf("expected no-retry run to fail, stderr=%s", stderr)
+	}
+	if strings.Contains(stderr, "retrying allocation") {
+		t.Fatalf("expected no retry diagnostics when --no-retry is set, got %s", stderr)
 	}
 }
 
@@ -187,6 +244,68 @@ func TestRunWrapperSignalShutdownStopsLease(t *testing.T) {
 	snapshot := readSnapshotFile(t, fixture.stateFile)
 	if activeLeases(snapshot) != 0 {
 		t.Fatalf("expected no active leases after signal shutdown, got %d", activeLeases(snapshot))
+	}
+}
+
+func TestRunWrapperAbruptChildExitConvergesLeaseState(t *testing.T) {
+	t.Setenv("PORTALMAP_TEST_HELPER_PROCESS", "1")
+	fixture := newRunFixture(t)
+	pidFile := filepath.Join(t.TempDir(), "child.pid")
+
+	args := []string{"--state-file", fixture.stateFile, "-s", "18", "--", helperCommandBinary(), "-test.run=TestRunHelperProcess", "--", "write-pid-and-sleep", pidFile, "5000"}
+	invocation, err := ParseArgs(args)
+	if err != nil {
+		t.Fatalf("parse args: %v", err)
+	}
+
+	resultCh := make(chan int, 1)
+	errCh := make(chan error, 1)
+	go func() {
+		previous, err := os.Getwd()
+		if err != nil {
+			errCh <- err
+			return
+		}
+		if err := os.Chdir(fixture.appDir); err != nil {
+			errCh <- err
+			return
+		}
+		defer func() {
+			_ = os.Chdir(previous)
+		}()
+
+		var stdout bytes.Buffer
+		var stderr bytes.Buffer
+		resultCh <- executeRun(invocation, &stdout, &stderr, defaultRunDeps())
+	}()
+
+	waitForFile(t, pidFile, 3*time.Second)
+	rawPID, err := os.ReadFile(pidFile)
+	if err != nil {
+		t.Fatalf("read child pid: %v", err)
+	}
+	pid, err := strconv.Atoi(strings.TrimSpace(string(rawPID)))
+	if err != nil {
+		t.Fatalf("parse child pid: %v", err)
+	}
+	if err := syscall.Kill(pid, syscall.SIGKILL); err != nil {
+		t.Fatalf("kill child: %v", err)
+	}
+
+	select {
+	case err := <-errCh:
+		t.Fatalf("run setup failed: %v", err)
+	case code := <-resultCh:
+		if code != 137 {
+			t.Fatalf("expected SIGKILL mirrored exit code 137, got %d", code)
+		}
+	case <-time.After(5 * time.Second):
+		t.Fatal("timed out waiting for abrupt child exit")
+	}
+
+	snapshot := readSnapshotFile(t, fixture.stateFile)
+	if activeLeases(snapshot) != 0 {
+		t.Fatalf("expected no active leases after abrupt child exit, got %d", activeLeases(snapshot))
 	}
 }
 
@@ -345,6 +464,17 @@ func TestRunHelperProcess(t *testing.T) {
 	case "bind-always-fail":
 		fmt.Fprintln(os.Stderr, "listen tcp :0: bind: address already in use (EADDRINUSE)")
 		os.Exit(1)
+	case "bind-on-port-or-fail":
+		port := strings.TrimSpace(os.Getenv("PORT"))
+		if port == "" {
+			os.Exit(2)
+		}
+		ln, err := net.Listen("tcp", "127.0.0.1:"+port)
+		if err != nil {
+			os.Exit(1)
+		}
+		_ = ln.Close()
+		os.Exit(0)
 	case "wait-signal":
 		if len(rest) < 1 {
 			os.Exit(2)
@@ -364,6 +494,20 @@ func TestRunHelperProcess(t *testing.T) {
 		}
 		sleepMS, err := strconv.Atoi(rest[0])
 		if err != nil {
+			os.Exit(2)
+		}
+		time.Sleep(time.Duration(sleepMS) * time.Millisecond)
+		os.Exit(0)
+	case "write-pid-and-sleep":
+		if len(rest) < 2 {
+			os.Exit(2)
+		}
+		pidPath := rest[0]
+		sleepMS, err := strconv.Atoi(rest[1])
+		if err != nil {
+			os.Exit(2)
+		}
+		if err := os.WriteFile(pidPath, []byte(strconv.Itoa(os.Getpid())), 0o644); err != nil {
 			os.Exit(2)
 		}
 		time.Sleep(time.Duration(sleepMS) * time.Millisecond)

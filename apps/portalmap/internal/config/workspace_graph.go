@@ -23,6 +23,31 @@ type PackageGraph struct {
 	PackageNames []string
 }
 
+type WorkspacePatternRecord struct {
+	Pattern       string `json:"pattern"`
+	Source        string `json:"source"`
+	Support       string `json:"support"`
+	ExpandedCount int    `json:"expanded_count"`
+}
+
+type WorkspacePatternIssue struct {
+	Pattern     string `json:"pattern"`
+	Source      string `json:"source"`
+	Severity    string `json:"severity"`
+	Message     string `json:"message"`
+	Remediation string `json:"remediation"`
+}
+
+type WorkspacePatternDiagnostics struct {
+	Patterns []WorkspacePatternRecord `json:"patterns"`
+	Issues   []WorkspacePatternIssue  `json:"issues,omitempty"`
+}
+
+type workspacePatternSource struct {
+	Pattern string
+	Source  string
+}
+
 func DiscoverPackageGraph(repoRoot string) (PackageGraph, error) {
 	absRepoRoot, err := filepath.Abs(repoRoot)
 	if err != nil {
@@ -95,23 +120,15 @@ func DiscoverPackageGraph(repoRoot string) (PackageGraph, error) {
 }
 
 func discoverWorkspacePatterns(repoRoot string) ([]string, error) {
-	all := make([]string, 0, 8)
-
-	rootPatterns, err := rootPackageWorkspacePatterns(repoRoot)
+	sources, err := discoverWorkspacePatternSources(repoRoot)
 	if err != nil {
 		return nil, err
 	}
-	all = append(all, rootPatterns...)
-
-	pnpmPatterns, err := pnpmWorkspacePatterns(repoRoot)
-	if err != nil {
-		return nil, err
-	}
-	all = append(all, pnpmPatterns...)
 
 	seen := map[string]struct{}{}
-	patterns := make([]string, 0, len(all))
-	for _, pattern := range all {
+	patterns := make([]string, 0, len(sources))
+	for _, source := range sources {
+		pattern := source.Pattern
 		cleaned := strings.TrimSpace(pattern)
 		if cleaned == "" {
 			continue
@@ -126,7 +143,151 @@ func discoverWorkspacePatterns(repoRoot string) ([]string, error) {
 	return patterns, nil
 }
 
+func DiagnoseWorkspacePatterns(repoRoot string) (WorkspacePatternDiagnostics, error) {
+	absRepoRoot, err := filepath.Abs(repoRoot)
+	if err != nil {
+		return WorkspacePatternDiagnostics{}, fmt.Errorf("resolve repo root %q: %w", repoRoot, err)
+	}
+
+	sources, err := discoverWorkspacePatternSources(absRepoRoot)
+	if err != nil {
+		return WorkspacePatternDiagnostics{}, err
+	}
+
+	report := WorkspacePatternDiagnostics{
+		Patterns: make([]WorkspacePatternRecord, 0, len(sources)),
+		Issues:   make([]WorkspacePatternIssue, 0, len(sources)),
+	}
+
+	for _, source := range sources {
+		support, issue := classifyWorkspacePattern(source.Pattern, source.Source)
+		record := WorkspacePatternRecord{
+			Pattern: source.Pattern,
+			Source:  source.Source,
+			Support: support,
+		}
+
+		if issue != nil {
+			report.Issues = append(report.Issues, *issue)
+		}
+
+		if support == "unsupported" {
+			report.Patterns = append(report.Patterns, record)
+			continue
+		}
+
+		dirs, expandErr := expandWorkspacePattern(absRepoRoot, source.Pattern)
+		if expandErr != nil {
+			report.Issues = append(report.Issues, WorkspacePatternIssue{
+				Pattern:     source.Pattern,
+				Source:      source.Source,
+				Severity:    "error",
+				Message:     expandErr.Error(),
+				Remediation: "use repository-relative include patterns such as apps/* or packages/*",
+			})
+		} else {
+			record.ExpandedCount = len(dirs)
+		}
+
+		report.Patterns = append(report.Patterns, record)
+	}
+
+	return report, nil
+}
+
+func classifyWorkspacePattern(pattern string, source string) (string, *WorkspacePatternIssue) {
+	trimmed := strings.TrimSpace(pattern)
+	if trimmed == "" {
+		return "unsupported", &WorkspacePatternIssue{
+			Pattern:     pattern,
+			Source:      source,
+			Severity:    "warning",
+			Message:     "empty workspace pattern is ignored",
+			Remediation: "remove empty entries from workspace definitions",
+		}
+	}
+
+	if strings.HasPrefix(trimmed, "!") {
+		return "unsupported", &WorkspacePatternIssue{
+			Pattern:     pattern,
+			Source:      source,
+			Severity:    "warning",
+			Message:     "workspace exclusion patterns are not supported",
+			Remediation: "replace negated entries with explicit include-only patterns",
+		}
+	}
+
+	if strings.ContainsAny(trimmed, "{}") {
+		return "unsupported", &WorkspacePatternIssue{
+			Pattern:     pattern,
+			Source:      source,
+			Severity:    "warning",
+			Message:     "workspace brace expansion patterns are not supported",
+			Remediation: "expand brace patterns into explicit entries (for example apps/web and apps/api)",
+		}
+	}
+
+	if strings.Contains(trimmed, "**") {
+		return "partial", &WorkspacePatternIssue{
+			Pattern:     pattern,
+			Source:      source,
+			Severity:    "info",
+			Message:     "recursive ** pattern support is partial and may miss deep paths",
+			Remediation: "prefer one-level globs such as apps/* or multiple explicit depth patterns",
+		}
+	}
+
+	return "supported", nil
+}
+
+func discoverWorkspacePatternSources(repoRoot string) ([]workspacePatternSource, error) {
+	all := make([]workspacePatternSource, 0, 8)
+
+	rootPatterns, err := rootPackageWorkspacePatternSources(repoRoot)
+	if err != nil {
+		return nil, err
+	}
+	all = append(all, rootPatterns...)
+
+	pnpmPatterns, err := pnpmWorkspacePatternSources(repoRoot)
+	if err != nil {
+		return nil, err
+	}
+	all = append(all, pnpmPatterns...)
+
+	seen := map[string]struct{}{}
+	result := make([]workspacePatternSource, 0, len(all))
+	for _, source := range all {
+		key := source.Source + "\x00" + strings.TrimSpace(source.Pattern)
+		if _, ok := seen[key]; ok {
+			continue
+		}
+		seen[key] = struct{}{}
+		result = append(result, source)
+	}
+
+	sort.Slice(result, func(i int, j int) bool {
+		if result[i].Source != result[j].Source {
+			return result[i].Source < result[j].Source
+		}
+		return result[i].Pattern < result[j].Pattern
+	})
+	return result, nil
+}
+
 func rootPackageWorkspacePatterns(repoRoot string) ([]string, error) {
+	sources, err := rootPackageWorkspacePatternSources(repoRoot)
+	if err != nil {
+		return nil, err
+	}
+	result := make([]string, 0, len(sources))
+	for _, source := range sources {
+		result = append(result, source.Pattern)
+	}
+	return result, nil
+}
+
+func rootPackageWorkspacePatternSources(repoRoot string) ([]workspacePatternSource, error) {
 	rootPackagePath := filepath.Join(repoRoot, "package.json")
 	raw, err := os.ReadFile(rootPackagePath)
 	if err != nil {
@@ -149,20 +310,40 @@ func rootPackageWorkspacePatterns(repoRoot string) ([]string, error) {
 
 	var list []string
 	if err := json.Unmarshal(payload.Workspaces, &list); err == nil {
-		return list, nil
+		result := make([]workspacePatternSource, 0, len(list))
+		for _, pattern := range list {
+			result = append(result, workspacePatternSource{Pattern: pattern, Source: "package.json#workspaces"})
+		}
+		return result, nil
 	}
 
 	var object struct {
 		Packages []string `json:"packages"`
 	}
 	if err := json.Unmarshal(payload.Workspaces, &object); err == nil {
-		return object.Packages, nil
+		result := make([]workspacePatternSource, 0, len(object.Packages))
+		for _, pattern := range object.Packages {
+			result = append(result, workspacePatternSource{Pattern: pattern, Source: "package.json#workspaces.packages"})
+		}
+		return result, nil
 	}
 
 	return nil, fmt.Errorf("root package workspaces must be an array or object.packages array")
 }
 
 func pnpmWorkspacePatterns(repoRoot string) ([]string, error) {
+	sources, err := pnpmWorkspacePatternSources(repoRoot)
+	if err != nil {
+		return nil, err
+	}
+	result := make([]string, 0, len(sources))
+	for _, source := range sources {
+		result = append(result, source.Pattern)
+	}
+	return result, nil
+}
+
+func pnpmWorkspacePatternSources(repoRoot string) ([]workspacePatternSource, error) {
 	workspacePath := filepath.Join(repoRoot, "pnpm-workspace.yaml")
 	raw, err := os.ReadFile(workspacePath)
 	if err != nil {
@@ -172,7 +353,7 @@ func pnpmWorkspacePatterns(repoRoot string) ([]string, error) {
 		return nil, fmt.Errorf("read pnpm workspace %q: %w", workspacePath, err)
 	}
 
-	patterns := make([]string, 0, 8)
+	patterns := make([]workspacePatternSource, 0, 8)
 	lines := strings.Split(string(raw), "\n")
 	inPackages := false
 
@@ -200,7 +381,7 @@ func pnpmWorkspacePatterns(repoRoot string) ([]string, error) {
 		value := strings.TrimSpace(strings.TrimPrefix(trimmed, "-"))
 		value = strings.Trim(value, `"'`)
 		if value != "" {
-			patterns = append(patterns, value)
+			patterns = append(patterns, workspacePatternSource{Pattern: value, Source: "pnpm-workspace.yaml#packages"})
 		}
 	}
 

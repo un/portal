@@ -4,6 +4,7 @@ import (
 	"errors"
 	"os"
 	"path/filepath"
+	"strings"
 	"testing"
 )
 
@@ -102,6 +103,49 @@ func TestDiscoverPackageGraphSupportsRootAndAppInvocation(t *testing.T) {
 	if len(graph.PackageNames) != 1 || graph.PackageNames[0] != "@portal/web" {
 		t.Fatalf("expected @portal/web in graph, got %v", graph.PackageNames)
 	}
+}
+
+func TestDiagnoseWorkspacePatternsFlagsAdvancedSyntax(t *testing.T) {
+	repoRoot := t.TempDir()
+	initGitRepo(t, repoRoot)
+
+	if err := os.WriteFile(filepath.Join(repoRoot, "package.json"), []byte(`{"name":"@portal/root","workspaces":["apps/*","!apps/legacy","packages/{web,api}","apps/**"]}`), 0o644); err != nil {
+		t.Fatalf("write root package: %v", err)
+	}
+	writeWorkspacePackage(t, repoRoot, "apps/web", `{"name":"@portal/web","portalmap":{"suffix":7}}`)
+
+	report, err := DiagnoseWorkspacePatterns(repoRoot)
+	if err != nil {
+		t.Fatalf("diagnose workspace patterns: %v", err)
+	}
+
+	if len(report.Patterns) != 4 {
+		t.Fatalf("expected 4 workspace pattern records, got %d", len(report.Patterns))
+	}
+
+	issues := report.Issues
+	if len(issues) < 3 {
+		t.Fatalf("expected advanced syntax issues, got %v", issues)
+	}
+
+	if !containsIssueMessage(issues, "exclusion patterns are not supported") {
+		t.Fatalf("expected negation pattern warning, got %v", issues)
+	}
+	if !containsIssueMessage(issues, "brace expansion patterns are not supported") {
+		t.Fatalf("expected brace expansion warning, got %v", issues)
+	}
+	if !containsIssueMessage(issues, "recursive ** pattern support is partial") {
+		t.Fatalf("expected recursive pattern info, got %v", issues)
+	}
+}
+
+func containsIssueMessage(issues []WorkspacePatternIssue, needle string) bool {
+	for _, issue := range issues {
+		if strings.Contains(issue.Message, needle) {
+			return true
+		}
+	}
+	return false
 }
 
 func writeWorkspacePackage(t *testing.T, repoRoot string, relativeDir string, packageJSON string) {

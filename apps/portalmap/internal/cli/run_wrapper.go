@@ -5,6 +5,7 @@ import (
 	"errors"
 	"fmt"
 	"io"
+	"net"
 	"os"
 	"os/exec"
 	"os/signal"
@@ -112,6 +113,7 @@ func executeRun(invocation Invocation, stdout io.Writer, stderr io.Writer, deps 
 		startReq := ctx.startRequest
 		startReq.PID = deps.getpid()
 		startReq.PIDStartHint = deps.now().UTC()
+		startReq.AvoidPrefixes = append([]int(nil), attempted...)
 
 		startResult, err := manager.StartLease(startReq)
 		if err != nil {
@@ -225,7 +227,7 @@ func runChildAttempt(ctx runResolvedContext, deps runDeps, manager leaseManager,
 			}
 
 			runtime := deps.now().Sub(start)
-			retry := shouldRetryBindFailure(waited.exitCode, stderrCapture.String(), runtime, deps.bindFailWindow)
+			retry := shouldRetryBindFailure(waited.exitCode, stderrCapture.String(), runtime, deps.bindFailWindow, startResult.Port)
 			return waited.exitCode, nil, retry
 		}
 	}
@@ -474,7 +476,7 @@ func injectRunEnv(base []string, overrides map[string]string) []string {
 	return env
 }
 
-func shouldRetryBindFailure(exitCode int, stderrText string, runtime time.Duration, startupWindow time.Duration) bool {
+func shouldRetryBindFailure(exitCode int, stderrText string, runtime time.Duration, startupWindow time.Duration, bindPort int) bool {
 	if exitCode == 0 {
 		return false
 	}
@@ -492,6 +494,27 @@ func shouldRetryBindFailure(exitCode int, stderrText string, runtime time.Durati
 	if strings.Contains(normalized, "bind: only one usage") {
 		return true
 	}
+	if portAppearsOccupied(bindPort) {
+		return true
+	}
+	return false
+}
+
+func portAppearsOccupied(port int) bool {
+	if port <= 0 || port > 65535 {
+		return false
+	}
+	address := net.JoinHostPort("127.0.0.1", strconv.Itoa(port))
+	conn, err := net.DialTimeout("tcp", address, 75*time.Millisecond)
+	if err == nil {
+		_ = conn.Close()
+		return true
+	}
+	listener, listenErr := net.Listen("tcp", address)
+	if listenErr != nil {
+		return true
+	}
+	_ = listener.Close()
 	return false
 }
 
